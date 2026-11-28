@@ -1,1 +1,13 @@
-
+{
+  "name": "THE EYES",
+  "short_name": "THE EYES",
+  "id": "/hours/",
+  "description": "THE EYES Nigeria Election Monitoring and Reporting System",
+  "start_url": "/hours/",
+  "scope": "/hours/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0B5138",
+  "lang": "en"
+}
