@@ -98,22 +98,62 @@
     .assignment dl { margin:24px 0; }
     .assignment dt { margin-top:14px; font-size:13px; color:#50645a; }
     .assignment dd { margin:3px 0; font-weight:650; overflow-wrap:anywhere; }
+    /* Mobile login: keep the complete sign-in card centred in a fixed viewport. */
     @media (max-width: 760px) {
-      body { padding:14px; align-items:flex-start; }
-      .shell { grid-template-columns:1fr; min-height:0; border-radius:22px; max-width:500px; margin:auto; }
+      html, body { width:100%; height:100%; min-height:100%; overflow:hidden; }
+      body {
+        min-height:100svh;
+        height:100svh;
+        padding:clamp(8px, 1.8vh, 16px);
+        align-items:center;
+        justify-content:center;
+        overflow:hidden;
+      }
+      .shell {
+        width:100%;
+        max-width:500px;
+        min-height:0;
+        height:auto;
+        max-height:100%;
+        grid-template-columns:1fr;
+        border-radius:22px;
+        margin:0 auto;
+        overflow:hidden;
+      }
       .brand-panel { display:none; }
-      .form-panel { padding:28px 24px 24px; }
-      .mobile-brand { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:26px; }
-      .mobile-brand .logo-mark { width:49px; height:49px; flex-basis:49px; border-radius:15px; background:var(--green); }
-      .mobile-brand .logo-mark svg { width:38px; height:38px; }
-      .mobile-brand .brand-name { color:var(--green); font-size:22px; }
-      .mobile-brand .brand-sub { color:#718078; font-size:8px; }
-      .form-heading { margin-bottom:23px; }
-      .form-logo { width:92px; height:92px; margin-top:16px; border-radius:23px; }
-      .form-logo svg { width:78px; height:78px; }
-      .form-brand-name { font-size:24px; }
-      .form-brand-sub { font-size:9px; letter-spacing:1px; }
-      .form-heading h2 { font-size:26px; }
+      .form-panel {
+        min-height:0;
+        padding:clamp(16px, 2.4vh, 24px) clamp(18px, 5vw, 26px);
+        justify-content:center;
+      }
+      .mobile-brand { display:none; }
+      .form-heading { margin-bottom:clamp(12px, 2vh, 19px); }
+      .form-logo {
+        width:clamp(66px, 10vh, 82px);
+        height:clamp(66px, 10vh, 82px);
+        margin-top:10px;
+        border-radius:20px;
+      }
+      .form-logo svg { width:78%; height:78%; }
+      .form-brand-name { font-size:clamp(22px, 3.2vh, 26px); }
+      .form-brand-sub { margin-top:5px; font-size:8px; letter-spacing:.9px; }
+      .form-heading h2 { margin-top:5px; font-size:clamp(23px, 3.2vh, 26px); }
+      .field { margin-bottom:clamp(9px, 1.5vh, 13px); }
+      label { margin-bottom:6px; font-size:12px; }
+      input { height:clamp(44px, 6.4vh, 50px); font-size:14px; }
+      .login-btn { height:clamp(46px, 6.6vh, 52px); }
+      .status { margin-top:9px; padding:8px 10px; }
+    }
+    @media (max-width: 760px) and (max-height: 650px) {
+      body { padding:6px; }
+      .form-panel { padding:10px 18px; }
+      .form-heading { margin-bottom:8px; }
+      .form-logo { width:56px; height:56px; margin-top:5px; border-radius:15px; }
+      .form-heading h2 { font-size:21px; }
+      .field { margin-bottom:7px; }
+      label { margin-bottom:4px; }
+      input { height:40px; }
+      .login-btn { height:42px; }
     }
   </style>
 </head>
