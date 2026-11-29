@@ -402,20 +402,65 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
       <div style="text-align:center;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px">
         <div style="font-weight:900;color:#a52d2d;font-size:clamp(16px,4vw,22px);letter-spacing:.3px">THE EYES</div>
         <div style="font-weight:900;color:#a52d2d;font-size:clamp(12px,3vw,15px);line-height:1.4">VIOLENCE / INCIDENT REPORT</div>
-        <div style="font-weight:800;margin-top:8px">POLLING UNIT AGENT E-FORM</div>
+        <div style="font-weight:800;margin-top:8px">POLLING UNIT AGENT E-FORM · EC40G STRUCTURE</div>
       </div>
-      <h2>Incident information</h2>
+      <div class="field"><label for="vEc40gSerial">Form serial number (if available)</label><input id="vEc40gSerial" type="text" placeholder="Enter serial number shown on physical form"></div>
+      <div class="field" style="margin-top:14px"><label for="vEc40gElection">Election to</label><input id="vEc40gElection" required></div>
       <div class="form-grid" style="margin-top:14px">
-        <div class="field full"><label for="violenceType">Incident type</label><select id="violenceType" required><option value="">Select incident</option><option>Physical assault</option><option>Threat or intimidation</option><option>Vandalism</option><option>Disruption of voting</option><option>Destruction of election materials</option><option>Other</option></select></div>
-        <div class="field full"><label for="violenceTime">Time observed</label><input id="violenceTime" type="datetime-local" required></div>
+        <div class="field"><label for="vEc40gConstituency">Constituency</label><input id="vEc40gConstituency"></div>
+        <div class="field"><label for="vEc40gConstituencyCode">Constituency code</label><input id="vEc40gConstituencyCode"></div>
+        <div class="field"><label for="vEc40gState">State</label><input id="vEc40gState" readonly></div>
+        <div class="field"><label for="vEc40gStateCode">State code</label><input id="vEc40gStateCode" readonly></div>
+        <div class="field"><label for="vEc40gLga">Local Government Area</label><input id="vEc40gLga" readonly></div>
+        <div class="field"><label for="vEc40gLgaCode">LGA code</label><input id="vEc40gLgaCode"></div>
+        <div class="field"><label for="vEc40gRegistrationArea">Registration Area</label><input id="vEc40gRegistrationArea" readonly></div>
+        <div class="field"><label for="vEc40gRegistrationCode">Registration Area code</label><input id="vEc40gRegistrationCode"></div>
+        <div class="field full"><label for="vEc40gPollingUnit">Name of Polling Unit</label><input id="vEc40gPollingUnit" readonly></div>
+        <div class="field full"><label for="vEc40gPollingCode">Polling Unit code</label><input id="vEc40gPollingCode" readonly></div>
       </div>
     </div>
+
     <div class="panel">
-      <h2 style="color:#a52d2d">Incident description</h2>
-      <p class="desc">Provide factual details about the incident, people affected if known, and the current situation.</p>
-      <div class="field full"><label for="violenceDetails">Incident details</label><textarea id="violenceDetails" required placeholder="Describe the incident, persons affected if known, and current situation…"></textarea></div>
+      <h2>Voter information</h2>
+      <div class="form-grid">
+        <div class="field"><label for="vEc40gRegistered">Total number of registered voters (figures)</label><input id="vEc40gRegistered" type="number" min="0" step="1" required placeholder="Enter number"></div>
+        <div class="field"><label for="vEc40gRegisteredWords">Registered voters (in words)</label><input id="vEc40gRegisteredWords" readonly placeholder="Automatically written in words"></div>
+        <div class="field"><label for="vEc40gPvc">Total number of PVCs collected (figures)</label><input id="vEc40gPvc" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="vEc40gPvcWords">PVCs collected (in words)</label><input id="vEc40gPvcWords" readonly value="ZERO"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 style="color:#a52d2d">Reasons for election not held/cancelled (tick)</h2>
+      <p class="desc">Select the reason(s) recorded on the physical EC40G (PU) form in relation to this violence/incident report.</p>
+      <div class="form-grid" style="grid-template-columns:1fr">
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px"><input type="checkbox" name="violenceEc40gReason" value="Over Voting" style="width:20px;height:20px;accent-color:var(--green)"><strong>Over Voting</strong></label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px"><input type="checkbox" name="violenceEc40gReason" value="BVAS Not Replaced After Failure" style="width:20px;height:20px;accent-color:var(--green)"><strong>BVAS Not Replaced After Failure</strong></label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px"><input type="checkbox" name="violenceEc40gReason" value="Declared Emergency / Disruption" style="width:20px;height:20px;accent-color:var(--green)"><strong>Declared Emergency / Disruption</strong></label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px"><input type="checkbox" name="violenceEc40gReason" value="Unable to Deploy Men and Material" style="width:20px;height:20px;accent-color:var(--green)"><strong>Unable to Deploy Men and Material</strong></label>
+      </div>
+    </div>
+
+    <div class="panel" style="border-top:4px solid #a52d2d">
+      <h2 style="color:#a52d2d">Violence / incident details</h2>
+      <div class="form-grid" style="margin-top:14px">
+        <div class="field full"><label for="violenceType">Incident type</label><select id="violenceType" required><option value="">Select incident</option><option>Physical assault</option><option>Threat or intimidation</option><option>Vandalism</option><option>Disruption of voting</option><option>Destruction of election materials</option><option>Other</option></select></div>
+        <div class="field"><label for="violenceTime">Time observed</label><input id="violenceTime" type="datetime-local" required></div>
+        <div class="field"><label for="vEc40gDate">Report date</label><input id="vEc40gDate" type="date" required></div>
+        <div class="field"><label for="vEc40gTime">Report time</label><input id="vEc40gTime" type="time" required></div>
+        <div class="field full"><label for="violenceDetails">Incident details</label><textarea id="violenceDetails" required placeholder="Describe the incident, persons affected if known, and current situation…"></textarea></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Presiding Officer certification</h2>
+      <div class="form-grid">
+        <div class="field full"><label for="vEc40gOfficer">Name of Presiding Officer</label><input id="vEc40gOfficer" required placeholder="Enter presiding officer's full name"></div>
+        <div class="field full"><label for="vEc40gSignature">Signature / typed confirmation</label><input id="vEc40gSignature" required placeholder="Type presiding officer's name as signature"></div>
+        <div class="field full"><label for="vEc40gStamp">Stamp details (optional)</label><input id="vEc40gStamp" placeholder="Enter stamp details or reference"></div>
+      </div>
       <div class="form-actions">
-        <button class="btn" type="submit">Submit violence report</button>
+        <button class="btn" id="submitViolenceFormBtn" type="submit">Submit violence report</button>
         <button class="btn secondary" type="button" data-open="violence">Back</button>
       </div>
       <div class="notice" id="violenceNotice"></div>
@@ -674,6 +719,7 @@ function renderRoute(route) {
   if (view === "evidence-upload" && route.evidence !== activeEvidenceKey) configureEvidence(route.evidence);
   if (view === "ec8a-form") prepareEc8a();
   if (view === "ov-ec8a-form") prepareOvEc8a();
+  if (view === "violence-eform") prepareViolenceEc40g();
   renderView(view);
   $("sidebar").classList.toggle("open", Boolean(route.menu));
   $("overlay").classList.toggle("show", Boolean(route.menu));
@@ -1040,6 +1086,61 @@ function prepareOvEc8a(){
   $("ec40gRegisteredWords").value=$("ec40gRegistered").value===""?"":numberToWords($("ec40gRegistered").value);
   $("ec40gPvcWords").value=numberToWords($("ec40gPvc").value||0);
 }
+function prepareViolenceEc40g(){
+  const election=first(currentAgent?.electionName,electionNames[currentAgent?.electionType],"");
+  $("vEc40gElection").value=election;
+  $("vEc40gState").value=assignment.state||"";
+  $("vEc40gStateCode").value=assignment.stateCode||"";
+  $("vEc40gLga").value=assignment.lga||"";
+  $("vEc40gLgaCode").value=assignment.lgaCode||"";
+  $("vEc40gRegistrationArea").value=assignment.ward||"";
+  $("vEc40gRegistrationCode").value=assignment.wardCode||"";
+  $("vEc40gPollingUnit").value=assignment.pollingUnit||"";
+  $("vEc40gPollingCode").value=assignment.pollingUnitCode||"";
+  const geo=currentAgent?.geography||currentAgent?.assignedScope||{};
+  $("vEc40gConstituency").value=first(assignment.senatorialZone,assignment.federalConstituency,geo.senatorialZone,geo.federalConstituency,geo.constituencyName,geo.federalConstituencyName,geo.senatorialZoneName,currentAgent?.senatorialZone,currentAgent?.federalConstituency,currentAgent?.constituencyName,currentProfile?.senatorialZone,currentProfile?.federalConstituency,"");
+  $("vEc40gConstituencyCode").value=first(assignment.senatorialZoneCode,assignment.federalConstituencyCode,geo.senatorialZoneCode,geo.federalConstituencyCode,geo.constituencyCode,currentAgent?.senatorialZoneCode,currentAgent?.federalConstituencyCode,currentAgent?.constituencyCode,"");
+  const now=new Date();
+  $("vEc40gDate").value=now.toISOString().slice(0,10);
+  $("vEc40gTime").value=now.toTimeString().slice(0,5);
+  $("vEc40gRegisteredWords").value=$("vEc40gRegistered").value===""?"":numberToWords($("vEc40gRegistered").value);
+  $("vEc40gPvcWords").value=numberToWords($("vEc40gPvc").value||0);
+}
+function updateViolenceEc40gWords(){
+  const registered=$("vEc40gRegistered").value;
+  $("vEc40gRegisteredWords").value=registered===""?"":numberToWords(registered);
+  $("vEc40gPvcWords").value=numberToWords($("vEc40gPvc").value||0);
+}
+["vEc40gRegistered","vEc40gPvc"].forEach(id=>$(id).addEventListener("input",updateViolenceEc40gWords));
+$("violenceForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!currentUser||!currentAgent){notice("violenceNotice","Agent profile is not ready. Please sign in again.",true);return;}
+  if(!agentCandidateId()||!assignment.stateCode||!assignment.lgaCode||!assignment.wardCode||!assignment.pollingUnitCode){notice("violenceNotice","Your account is missing its candidate or complete polling-unit assignment. Contact the Super Admin before submitting.",true);return;}
+  const reasons=[...document.querySelectorAll('input[name="violenceEc40gReason"]:checked')].map(x=>x.value);
+  if(!reasons.length){notice("violenceNotice","Select at least one reason from the EC40G reason list.",true);return;}
+  const registered=Number($("vEc40gRegistered").value),pvc=Number($("vEc40gPvc").value);
+  if(!Number.isInteger(registered)||registered<0||!Number.isInteger(pvc)||pvc<0||pvc>registered){notice("violenceNotice","Enter valid voter and PVC figures. PVCs collected cannot exceed registered voters.",true);return;}
+  const formData={
+    formType:"THE-EYES-VIOLENCE-EC40G-STRUCTURE",serialNumber:$("vEc40gSerial").value.trim(),
+    electionTo:$("vEc40gElection").value.trim(),constituency:$("vEc40gConstituency").value.trim(),constituencyCode:$("vEc40gConstituencyCode").value.trim(),
+    state:$("vEc40gState").value,stateCode:$("vEc40gStateCode").value,localGovernmentArea:$("vEc40gLga").value,localGovernmentCode:$("vEc40gLgaCode").value.trim(),
+    registrationArea:$("vEc40gRegistrationArea").value,registrationAreaCode:$("vEc40gRegistrationCode").value.trim(),pollingUnit:$("vEc40gPollingUnit").value,pollingUnitCode:$("vEc40gPollingCode").value,
+    registeredVoters:{figures:registered,words:numberToWords(registered)},pvcsCollected:{figures:pvc,words:numberToWords(pvc)},reasons,
+    incidentType:$("violenceType").value,observationTime:$("violenceTime").value,incidentDetails:$("violenceDetails").value.trim(),
+    reportDate:$("vEc40gDate").value,reportTime:$("vEc40gTime").value,presidingOfficerName:$("vEc40gOfficer").value.trim(),signatureConfirmation:$("vEc40gSignature").value.trim(),stampDetails:$("vEc40gStamp").value.trim()
+  };
+  const payload=buildSubmissionPayload({reportType:"violence",category:"violence_ec40g_pu",formType:"THE-EYES-VIOLENCE-EC40G-STRUCTURE",incidentType:formData.incidentType,observationTime:formData.observationTime,details:JSON.stringify(formData),reasons,registeredVoters:formData.registeredVoters,pvcsCollected:formData.pvcsCollected});
+  const btn=$("submitViolenceFormBtn");btn.disabled=true;btn.textContent="Submitting…";
+  try{
+    await addCleanDoc(collection(db,"pollingUnitIncidentReports"),payload);
+    notice("violenceNotice","Violence E-Form submitted successfully.",false);
+    $("violenceForm").reset();prepareViolenceEc40g();
+  }catch(error){
+    console.error("Violence E-Form submission failed:",error);
+    notice("violenceNotice",error.code==="permission-denied"?"Firebase denied this violence report. Check the pollingUnitIncidentReports create rule and the agent's registered device.":"Could not submit Violence E-Form: "+(error.message||"Please try again."),true);
+  }finally{btn.disabled=false;btn.textContent="Submit violence report";}
+});
+
 function updateEc40gWords(){
   const registered=$("ec40gRegistered").value;
   $("ec40gRegisteredWords").value=registered===""?"":numberToWords(registered);
@@ -1260,11 +1361,7 @@ attachSubmission("alertForm","alertNotice","voteBuyingAlerts","alertPhoto","poll
   evidenceAvailable:[$("alertPhoto").files.length ? "Photo" : "", $("alertEvidence").value].filter(Boolean).join(", ") || "No evidence attached", details:$("alertDetails").value.trim()
 }));
 
-attachIncident("violenceForm","violenceNotice","pollingUnitIncidentReports","violence",()=>({
-  incidentType:$("violenceType").value,
-  observationTime:$("violenceTime").value,
-  details:$("violenceDetails").value.trim()
-}));
+// Violence E-Form has its own EC40G-structured submission handler above.
 </script>
 </body>
 </html>
