@@ -283,57 +283,78 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 </section>
 
 <section class="view-section" id="view-ov-ec8a-form">
-  <div class="role-label">Over-voting result entry</div><h1 id="ovEc8aHeading">Over Voting — Presidential Election</h1>
-  <p class="subtitle">Enter the structured polling-unit result directly. This digital record is separate from uploaded physical EC8A evidence.</p>
-  <div class="panel">
-    <h2>Election information</h2>
-    <div class="context-grid">
-      <div class="context-item"><small>Structured form</small><strong>EC8A - Polling Unit</strong></div>
-      <div class="context-item"><small>Election</small><strong id="ovEc8aElection">—</strong></div>
-      <div class="context-item"><small>State</small><strong id="ovEc8aState">—</strong></div>
-      <div class="context-item"><small>Local Government Area / Ward</small><strong id="ovEc8aLgaWard">—</strong></div>
-      <div class="context-item"><small>Polling Unit</small><strong id="ovEc8aPollingUnit">—</strong></div>
-      <div class="context-item"><small>Polling Unit Code</small><strong id="ovEc8aPollingCode">—</strong></div>
-      <div class="context-item"><small>Candidate</small><strong id="ovEc8aCandidate">—</strong></div>
-    </div>
-  </div>
+  <div class="role-label">INEC polling unit form</div>
+  <h1>Form EC40G (PU)</h1>
+  <p class="subtitle">Record of election not held/cancelled at polling unit level.</p>
   <form id="ovEc8aForm">
-    <div class="panel">
-      <h2>Ballot accounting</h2>
-      <div class="form-grid">
-        <div class="field"><label for="ovEc8aVoters">Number of voters</label><input id="ovEc8aVoters" type="number" min="0" step="1" value="0" required></div>
-        <div class="field"><label for="ovEc8aAccredited">Number of accredited voters</label><input id="ovEc8aAccredited" type="number" min="0" step="1" value="0" required></div>
-        <div class="field"><label for="ovEc8aIssued">Number of ballot papers issued to the polling unit</label><input id="ovEc8aIssued" type="number" min="0" step="1" value="0" required></div>
-        <div class="field"><label for="ovEc8aUnused">Number of unused ballot papers</label><input id="ovEc8aUnused" type="number" min="0" step="1" value="0" required></div>
-        <div class="field"><label for="ovEc8aSpoilt">Number of spoilt ballot papers</label><input id="ovEc8aSpoilt" type="number" min="0" step="1" value="0" required></div>
-        <div class="field"><label for="ovEc8aRejected">Number of rejected ballots</label><input id="ovEc8aRejected" type="number" min="0" step="1" value="0" required></div>
-        <div class="field"><label for="ovEc8aUsed">Total number of used ballot papers</label><input id="ovEc8aUsed" type="number" readonly value="0"></div>
-        <div class="field"><label for="ovEc8aValid">Total valid votes</label><input id="ovEc8aValid" type="number" readonly value="0"></div>
-        <div class="field"><label for="ovEc8aExcess">Excess votes (over-voting)</label><input id="ovEc8aExcess" type="number" readonly value="0"></div>
-        <div class="field"><label for="ovEc8aExcessWords">Excess votes in words</label><input id="ovEc8aExcessWords" type="text" readonly value="ZERO"></div>
+    <div class="panel" style="border-top:5px solid var(--green)">
+      <div style="text-align:center;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px">
+        <div style="font-weight:900;color:var(--green);font-size:clamp(16px,4vw,22px);letter-spacing:.3px">INDEPENDENT NATIONAL ELECTORAL COMMISSION</div>
+        <div style="font-weight:900;color:#a52d2d;font-size:clamp(12px,3vw,15px);line-height:1.4">RECORD OF ELECTION NOT HELD/CANCELLED AT POLLING UNIT LEVEL</div>
+        <div style="font-weight:800;margin-top:8px">FORM EC40G (PU)</div>
       </div>
-      <div class="notice" id="ovEc8aAccountingNotice"></div>
-    </div>
-    <div class="panel">
-      <h2>Political-party results</h2>
-      <p class="desc">Enter the votes recorded for each political party and the polling agent's name.</p>
-      <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;min-width:680px;font-size:12px">
-          <thead><tr style="background:#f0f7f3;text-align:left"><th style="padding:11px">S/N</th><th style="padding:11px">Political Party</th><th style="padding:11px">Votes in Figures</th><th style="padding:11px">Votes in Words</th><th style="padding:11px">Name of Polling Agent</th></tr></thead>
-          <tbody id="ovEc8aPartyRows"></tbody>
-          <tfoot><tr style="background:#f0f7f3;font-weight:800"><td colspan="2" style="padding:12px">Total valid votes</td><td id="ovEc8aPartyTotal" style="padding:12px">0</td><td id="ovEc8aPartyTotalWords" style="padding:12px;font-weight:600">ZERO</td><td></td></tr></tfoot>
-        </table>
+      <div class="field"><label for="ec40gSerial">Form serial number (if available)</label><input id="ec40gSerial" type="text" placeholder="Enter serial number shown on physical form"></div>
+      <div class="field" style="margin-top:14px"><label for="ec40gElection">Election to</label><input id="ec40gElection" required></div>
+      <div class="form-grid" style="margin-top:14px">
+        <div class="field"><label for="ec40gConstituency">Constituency</label><input id="ec40gConstituency"></div>
+        <div class="field"><label for="ec40gConstituencyCode">Constituency code</label><input id="ec40gConstituencyCode"></div>
+        <div class="field"><label for="ec40gState">State</label><input id="ec40gState" readonly></div>
+        <div class="field"><label for="ec40gStateCode">State code</label><input id="ec40gStateCode" readonly></div>
+        <div class="field"><label for="ec40gLga">Local Government Area</label><input id="ec40gLga" readonly></div>
+        <div class="field"><label for="ec40gLgaCode">LGA code</label><input id="ec40gLgaCode"></div>
+        <div class="field"><label for="ec40gRegistrationArea">Registration Area</label><input id="ec40gRegistrationArea" readonly></div>
+        <div class="field"><label for="ec40gRegistrationCode">Registration Area code</label><input id="ec40gRegistrationCode"></div>
+        <div class="field full"><label for="ec40gPollingUnit">Name of Polling Unit</label><input id="ec40gPollingUnit" readonly></div>
+        <div class="field full"><label for="ec40gPollingCode">Polling Unit code</label><input id="ec40gPollingCode" readonly></div>
       </div>
     </div>
+
     <div class="panel">
-      <h2>Certification</h2>
+      <h2>Voter information</h2>
       <div class="form-grid">
-        <div class="field"><label for="ovEc8aOfficer">Name of Presiding Officer</label><input id="ovEc8aOfficer" required placeholder="Enter presiding officer's name"></div>
-        <div class="field"><label for="ovEc8aSignature">Presiding Officer signature / confirmation</label><input id="ovEc8aSignature" required placeholder="Type name as confirmation"></div>
-        <div class="field"><label for="ovEc8aDate">Form date</label><input id="ovEc8aDate" type="date" required></div>
-        <div class="field"><label>Report status</label><input value="Over Voting" readonly></div>
+        <div class="field"><label for="ec40gRegistered">Total number of registered voters (figures)</label><input id="ec40gRegistered" type="number" min="0" step="1" required placeholder="Enter number"></div>
+        <div class="field"><label for="ec40gRegisteredWords">Registered voters (in words)</label><input id="ec40gRegisteredWords" readonly placeholder="Automatically written in words"></div>
+        <div class="field"><label for="ec40gPvc">Total number of PVCs collected (figures)</label><input id="ec40gPvc" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="ec40gPvcWords">PVCs collected (in words)</label><input id="ec40gPvcWords" readonly value="ZERO"></div>
       </div>
-      <div class="form-actions"><button class="btn" id="saveOvEc8aBtn" type="submit">Save Over Voting EC8A</button><button class="btn secondary" type="button" data-open="over-voting">Back</button></div>
+    </div>
+
+    <div class="panel">
+      <h2 style="color:#a52d2d">Reasons for election not held/cancelled (tick)</h2>
+      <p class="desc">Select the reason(s) recorded on the physical EC40G (PU) form.</p>
+      <div class="form-grid" style="grid-template-columns:1fr">
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px">
+          <input type="checkbox" name="ec40gReason" value="Over Voting" style="width:20px;height:20px;accent-color:var(--green)">
+          <strong>Over Voting</strong>
+        </label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px">
+          <input type="checkbox" name="ec40gReason" value="BVAS Not Replaced After Failure" style="width:20px;height:20px;accent-color:var(--green)">
+          <strong>BVAS Not Replaced After Failure</strong>
+        </label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px">
+          <input type="checkbox" name="ec40gReason" value="Declared Emergency / Disruption" style="width:20px;height:20px;accent-color:var(--green)">
+          <strong>Declared Emergency / Disruption</strong>
+        </label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px">
+          <input type="checkbox" name="ec40gReason" value="Unable to Deploy Men and Material" style="width:20px;height:20px;accent-color:var(--green)">
+          <strong>Unable to Deploy Men and Material</strong>
+        </label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Presiding Officer certification</h2>
+      <div class="form-grid">
+        <div class="field full"><label for="ec40gOfficer">Name of Presiding Officer</label><input id="ec40gOfficer" required placeholder="Enter presiding officer's full name"></div>
+        <div class="field"><label for="ec40gDate">Date</label><input id="ec40gDate" type="date" required></div>
+        <div class="field"><label for="ec40gTime">Time</label><input id="ec40gTime" type="time" required></div>
+        <div class="field full"><label for="ec40gSignature">Signature / typed confirmation</label><input id="ec40gSignature" required placeholder="Type presiding officer's name as signature"></div>
+        <div class="field full"><label for="ec40gStamp">Stamp details (optional)</label><input id="ec40gStamp" placeholder="Enter stamp details or reference"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn" id="saveOvEc8aBtn" type="submit">Submit Form EC40G (PU)</button>
+        <button class="btn secondary" type="button" data-open="over-voting">Back</button>
+      </div>
       <div class="notice" id="ovEc8aNotice"></div>
     </div>
   </form>
@@ -341,10 +362,10 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 
 <section class="view-section" id="view-over-voting">
   <div class="role-label">Election result reporting</div><h1>Over Voting</h1>
-  <p class="subtitle">Choose how to submit over-voting evidence or complete the digital EC8A form.</p>
+  <p class="subtitle">Choose how to submit Form EC40G (PU) evidence or complete the digital form.</p>
   <div class="cards">
-    <button class="action-card" data-action="ov-ec8a-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Form EC8A</strong><small>Open the upload page, choose a physical EC8A photo, then submit</small></span><span class="chevron">›</span></button>
-    <button class="action-card" data-open="ov-ec8a-form"><span class="action-icon">☷</span><span class="action-text"><strong>Fill E-Form</strong><small>Open the digital Over Voting EC8A form</small></span><span class="chevron">›</span></button>
+    <button class="action-card" data-action="ov-ec8a-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Form EC40G (PU)</strong><small>Upload a photo of the physical EC40G polling-unit form</small></span><span class="chevron">›</span></button>
+    <button class="action-card" data-open="ov-ec8a-form"><span class="action-icon">☷</span><span class="action-text"><strong>Fill E-Form</strong><small>Complete the digital Form EC40G (PU)</small></span><span class="chevron">›</span></button>
     <button class="action-card" data-action="ov-video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong><small>Open the upload page, choose a video, then submit</small></span><span class="chevron">›</span></button>
     <button class="action-card" data-action="ov-duplicate-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Duplicate Copy</strong><small>Open the upload page, choose a duplicate copy, then submit</small></span><span class="chevron">›</span></button>
   </div>
@@ -771,7 +792,7 @@ const evidencePageSettings={
   ec8a:{title:"Upload Form EC8A",subtitle:"Select a clear photo of the completed physical EC8A form from your phone gallery.",accept:"image/*",resource:"image",type:"successful_ec8a_photo",returnView:"successful"},
   video:{title:"Upload Video",subtitle:"Open the upload page, choose a video, then submit.",accept:"video/*",resource:"video",type:"successful_election_video",returnView:"successful"},
   duplicate:{title:"Upload Duplicate Copy",subtitle:"Select a duplicate EC8A photo or PDF copy.",accept:"image/*,.pdf",resource:"image",type:"successful_ec8a_duplicate",returnView:"successful"},
-  "ov-ec8a":{title:"Upload Form EC8A — Over Voting",subtitle:"Select a photo of the physical EC8A form for the Over Voting report.",accept:"image/*",resource:"image",type:"over_voting_ec8a_photo",returnView:"over-voting"},
+  "ov-ec8a":{title:"Upload Form EC40G (PU) — Over Voting",subtitle:"Select a photo of the physical EC40G (PU) form for the Over Voting report.",accept:"image/*",resource:"image",type:"over_voting_ec40g_pu_photo",returnView:"over-voting"},
   "ov-video":{title:"Upload Video — Over Voting",subtitle:"Select video evidence for the Over Voting report.",accept:"video/*",resource:"video",type:"over_voting_video",returnView:"over-voting"},
   "ov-duplicate":{title:"Upload Duplicate Copy — Over Voting",subtitle:"Select a duplicate EC8A photo or PDF copy for the Over Voting report.",accept:"image/*,.pdf",resource:"image",type:"over_voting_ec8a_duplicate",returnView:"over-voting"},
   "violence-ec40g":{title:"Upload Form EC40G",subtitle:"Select a clear photo of the completed physical EC40G violence report form from your phone gallery.",accept:"image/*",resource:"image",type:"violence_ec40g_photo",returnView:"violence"},
@@ -945,78 +966,99 @@ function prepareEc8a(){
 }
 renderPartyRows();
 
-function renderOvEc8aPartyRows(){
-  $("ovEc8aPartyRows").innerHTML=partyCodes.map((party,i)=>`<tr><td>${i+1}</td><td><strong>${party}</strong></td><td><input type="number" min="0" step="1" value="0" data-ov-party-votes="${party}" aria-label="${party} over-voting votes"></td><td class="words" data-ov-party-words="${party}">ZERO</td><td><input type="text" data-ov-party-agent="${party}" aria-label="${party} polling agent name"></td></tr>`).join("");
-  $("ovEc8aPartyRows").querySelectorAll("[data-ov-party-votes]").forEach(input=>input.addEventListener("input",updateOvEc8aTotals));
-  updateOvEc8aTotals();
-}
-function updateOvEc8aTotals(){
-  let total=0;
-  partyCodes.forEach(p=>{
-    const v=Math.max(0,Number(document.querySelector(`[data-ov-party-votes="${p}"]`)?.value)||0);
-    total+=v;
-    const words=document.querySelector(`[data-ov-party-words="${p}"]`);
-    if(words)words.textContent=numberToWords(v);
-  });
-  $("ovEc8aPartyTotal").textContent=String(total);
-  $("ovEc8aPartyTotalWords").textContent=numberToWords(total);
-  const rejected=readNum("ovEc8aRejected"),used=total+rejected;
-  $("ovEc8aValid").value=String(total);
-  $("ovEc8aUsed").value=String(used);
-  const accredited=readNum("ovEc8aAccredited"),voters=readNum("ovEc8aVoters");
-  const excess=Math.max(0,used-accredited);
-  $("ovEc8aExcess").value=String(excess);
-  $("ovEc8aExcessWords").textContent=numberToWords(excess);
-  const warnings=[];
-  if(accredited>voters)warnings.push("Accredited voters cannot exceed the number of voters.");
-  if(used>accredited)warnings.push(`OVER-VOTING DETECTED: total votes cast exceed accredited voters by ${excess}.`);
-  else warnings.push("No over-voting detected from the figures entered so far.");
-  if(readNum("ovEc8aIssued")<readNum("ovEc8aUnused")+readNum("ovEc8aSpoilt")+used)warnings.push("Issued ballot papers are fewer than unused + spoilt + total used ballot papers.");
-  const n=$("ovEc8aAccountingNotice");
-  n.textContent=warnings.join(" ");
-  n.className="notice show "+(used>accredited||accredited>voters?"error":"");
-}
-["ovEc8aVoters","ovEc8aAccredited","ovEc8aIssued","ovEc8aUnused","ovEc8aSpoilt","ovEc8aRejected"].forEach(id=>$(id).addEventListener("input",updateOvEc8aTotals));
 function prepareOvEc8a(){
-  text("ovEc8aHeading",`Over Voting — ${first(currentAgent?.electionName,electionNames[currentAgent?.electionType],"Election")}`);
-  text("ovEc8aElection",first(currentAgent?.electionName,electionNames[currentAgent?.electionType]));
-  text("ovEc8aState",assignment.state);
-  text("ovEc8aLgaWard",[assignment.lga,assignment.ward].filter(Boolean).join(" / "));
-  text("ovEc8aPollingUnit",assignment.pollingUnit);
-  text("ovEc8aPollingCode",assignment.pollingUnitCode);
-  text("ovEc8aCandidate",first(currentAgent?.candidateName,"Not assigned"));
-  renderOvEc8aPartyRows();
+  const election=first(currentAgent?.electionName,electionNames[currentAgent?.electionType],"");
+  $("ec40gElection").value=election;
+  $("ec40gState").value=assignment.state||"";
+  $("ec40gStateCode").value=assignment.stateCode||"";
+  $("ec40gLga").value=assignment.lga||"";
+  $("ec40gLgaCode").value=assignment.lgaCode||"";
+  $("ec40gRegistrationArea").value=assignment.ward||"";
+  $("ec40gRegistrationCode").value=assignment.wardCode||"";
+  $("ec40gPollingUnit").value=assignment.pollingUnit||"";
+  $("ec40gPollingCode").value=assignment.pollingUnitCode||"";
+  const geo=currentAgent?.geography||currentAgent?.assignedScope||{};
+  $("ec40gConstituency").value=first(geo.constituencyName,geo.federalConstituencyName,geo.senatorialZoneName,currentAgent?.constituencyName,"");
+  $("ec40gConstituencyCode").value=first(geo.constituencyCode,geo.federalConstituencyCode,geo.senatorialZoneCode,currentAgent?.constituencyCode,"");
+  $("ec40gDate").value=new Date().toISOString().slice(0,10);
+  $("ec40gTime").value=new Date().toTimeString().slice(0,5);
+  $("ec40gRegisteredWords").value=$("ec40gRegistered").value===""?"":numberToWords($("ec40gRegistered").value);
+  $("ec40gPvcWords").value=numberToWords($("ec40gPvc").value||0);
 }
+function updateEc40gWords(){
+  const registered=$("ec40gRegistered").value;
+  $("ec40gRegisteredWords").value=registered===""?"":numberToWords(registered);
+  $("ec40gPvcWords").value=numberToWords($("ec40gPvc").value||0);
+}
+["ec40gRegistered","ec40gPvc"].forEach(id=>$(id).addEventListener("input",updateEc40gWords));
 $("ovEc8aForm").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!currentUser||!currentAgent){notice("ovEc8aNotice","Agent profile is not ready. Please sign in again.",true);return;}
-  updateOvEc8aTotals();
   if(!agentCandidateId()||!assignment.stateCode||!assignment.lgaCode||!assignment.wardCode||!assignment.pollingUnitCode){
     notice("ovEc8aNotice","Your account is missing its candidate or complete polling-unit assignment. Contact the Super Admin before submitting.",true);return;
   }
-  const voters=readNum("ovEc8aVoters"),accredited=readNum("ovEc8aAccredited");
-  const issued=readNum("ovEc8aIssued"),unused=readNum("ovEc8aUnused"),spoilt=readNum("ovEc8aSpoilt");
-  const rejected=readNum("ovEc8aRejected"),validVotes=readNum("ovEc8aValid"),used=readNum("ovEc8aUsed");
-  if(accredited>voters){notice("ovEc8aNotice","Accredited voters cannot exceed the number of voters.",true);return;}
-  if(used<=accredited){notice("ovEc8aNotice","The figures do not currently establish over-voting. Check accredited voters, valid votes and rejected ballots.",true);return;}
-  if(issued<unused+spoilt+used){notice("ovEc8aNotice","Issued ballot papers are fewer than unused + spoilt + total used ballot papers. Correct the ballot accounting before saving.",true);return;}
-  const parties=partyCodes.map(p=>({party:p,votes:Number(document.querySelector(`[data-ov-party-votes="${p}"]`).value)||0,votesInWords:numberToWords(document.querySelector(`[data-ov-party-votes="${p}"]`).value),pollingAgentName:document.querySelector(`[data-ov-party-agent="${p}"]`).value.trim()}));
+  const reasons=[...document.querySelectorAll('input[name="ec40gReason"]:checked')].map(x=>x.value);
+  if(!reasons.length){notice("ovEc8aNotice","Select at least one reason for election not held/cancelled.",true);return;}
+  const registered=Number($("ec40gRegistered").value);
+  const pvc=Number($("ec40gPvc").value);
+  if(!Number.isInteger(registered)||registered<0||!Number.isInteger(pvc)||pvc<0||pvc>registered){
+    notice("ovEc8aNotice","Enter valid voter and PVC figures. PVCs collected cannot exceed registered voters.",true);return;
+  }
+  const formData={
+    formType:"EC40G-PU",
+    serialNumber:$("ec40gSerial").value.trim(),
+    electionTo:$("ec40gElection").value.trim(),
+    constituency:$("ec40gConstituency").value.trim(),
+    constituencyCode:$("ec40gConstituencyCode").value.trim(),
+    state:$("ec40gState").value,
+    stateCode:$("ec40gStateCode").value,
+    localGovernmentArea:$("ec40gLga").value,
+    localGovernmentCode:$("ec40gLgaCode").value.trim(),
+    registrationArea:$("ec40gRegistrationArea").value,
+    registrationAreaCode:$("ec40gRegistrationCode").value.trim(),
+    pollingUnit:$("ec40gPollingUnit").value,
+    pollingUnitCode:$("ec40gPollingCode").value,
+    registeredVoters:{figures:registered,words:numberToWords(registered)},
+    pvcsCollected:{figures:pvc,words:numberToWords(pvc)},
+    reasons,
+    presidingOfficerName:$("ec40gOfficer").value.trim(),
+    date:$("ec40gDate").value,
+    time:$("ec40gTime").value,
+    signatureConfirmation:$("ec40gSignature").value.trim(),
+    stampDetails:$("ec40gStamp").value.trim()
+  };
   const payload={
-    formType:"EC8A-Polling-Unit",reportType:"over_voting",reportStatus:"Over Voting",
-    agentUid:currentUser.uid,userId:currentUser.uid,fullName:first(currentProfile?.fullName,currentAgent?.fullName,currentUser.displayName,""),
-    email:first(currentProfile?.email,currentAgent?.email,currentUser.email,""),role:"polling_unit_agent",agentRole:"polling_unit_agent",
-    electionType:first(currentAgent.electionType,""),electionName:first(currentAgent.electionName,electionNames[currentAgent.electionType],""),
+    agentUid:currentUser.uid,userId:currentUser.uid,
+    fullName:first(currentProfile?.fullName,currentAgent?.fullName,currentUser.displayName,""),
+    email:first(currentProfile?.email,currentAgent?.email,currentUser.email,""),
+    role:"polling_unit_agent",agentRole:"polling_unit_agent",
+    electionType:first(currentAgent.electionType,""),
+    electionName:first(currentAgent.electionName,electionNames[currentAgent.electionType],""),
     candidateId:agentCandidateId(),candidateName:agentCandidateName(),
-    geography:{...assignment},stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,pollingUnitCode:assignment.pollingUnitCode,
-    state:assignment.state,lga:assignment.lga,ward:assignment.ward,pollingUnit:assignment.pollingUnit,
-    ballotAccounting:{voters,accreditedVoters:accredited,ballotPapersIssued:issued,unusedBallotPapers:unused,spoiltBallotPapers:spoilt,rejectedBallots:rejected,totalUsedBallotPapers:used,totalValidVotes:validVotes,excessVotes:Math.max(0,used-accredited)},
-    partyResults:parties,certification:{presidingOfficerName:$("ovEc8aOfficer").value.trim(),signatureConfirmation:$("ovEc8aSignature").value.trim(),formDate:$("ovEc8aDate").value},
+    geography:{...assignment},
+    stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,
+    wardCode:assignment.wardCode,pollingUnitCode:assignment.pollingUnitCode,
+    state:assignment.state,lga:assignment.lga,ward:assignment.ward,
+    pollingUnit:assignment.pollingUnit,
+    category:"over_voting_ec40g_pu",
+    details:JSON.stringify(formData),
+    formType:"EC40G-PU",reportType:"over_voting",
     status:"submitted",createdAt:serverTimestamp()
   };
-  const btn=$("saveOvEc8aBtn");btn.disabled=true;btn.textContent="Saving…";
-  try{await addCleanDoc(collection(db,"ec8aResults"),payload);notice("ovEc8aNotice","Over Voting EC8A result saved successfully.",false);}
-  catch(error){console.error("Over Voting EC8A save failed:",error);notice("ovEc8aNotice",error.code==="permission-denied"?"Firebase denied this save. Firestore rules must permit authorised agents to create over_voting ec8aResults records.":"Could not save Over Voting EC8A: "+(error.message||"Please try again."),true);}
-  finally{btn.disabled=false;btn.textContent="Save Over Voting EC8A";}
+  const btn=$("saveOvEc8aBtn");btn.disabled=true;btn.textContent="Submitting…";
+  try{
+    await addCleanDoc(collection(db,"pollingUnitReports"),payload);
+    notice("ovEc8aNotice","Form EC40G (PU) submitted successfully.",false);
+    $("ovEc8aForm").reset();
+    prepareOvEc8a();
+  }catch(error){
+    console.error("EC40G (PU) submission failed:",error);
+    notice("ovEc8aNotice",error.code==="permission-denied"
+      ?"Firebase denied this submission. Check the pollingUnitReports create rule and the agent's registered device."
+      :"Could not submit Form EC40G (PU): "+(error.message||"Please try again."),true);
+  }finally{
+    btn.disabled=false;btn.textContent="Submit Form EC40G (PU)";
+  }
 });
 
 $("ec8aForm").addEventListener("submit",async event=>{
