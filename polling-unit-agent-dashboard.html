@@ -31,6 +31,8 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}
 .menu-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;color:var(--green);border-radius:9px;padding:clamp(7px,.8vw,11px) clamp(10px,1.2vw,15px);font-weight:700;font-size:clamp(11px,1vw,14px)}
 .topbar-title{font-weight:750;font-size:clamp(12px,1.1vw,15px);white-space:nowrap}
 .top-actions{display:flex;align-items:center;gap:10px}
+.top-logout{border:0;background:var(--green);color:#fff;border-radius:9px;padding:8px 13px;font-size:12px;font-weight:750;box-shadow:0 2px 7px rgba(8,115,79,.16)}
+.top-logout:active{background:var(--green-dark);transform:translateY(1px)}
 .tag{font-size:clamp(8px,.7vw,10px);letter-spacing:.8px;text-transform:uppercase;color:#6b9b83;background:#f0f8f3;border:1px solid #dceee3;border-radius:30px;padding:8px 12px;white-space:nowrap}
 .content{width:100%;max-width:1500px;padding:2.5% 3% 4%;margin:0 auto}
 .view-section{display:none}.view-section.active{display:block}
@@ -133,7 +135,6 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   <nav class="nav">
     <button class="active" data-view="dashboard"><span class="nav-icon">▦</span> Dashboard</button>
     <button data-view="upload"><span class="nav-icon">↑</span> Upload</button>
-    <button id="logoutBtn"><span class="nav-icon">↗</span> Log Out</button>
   </nav>
   <div class="sidebar-bottom">THE EYES · Election Monitoring &amp; Reporting System<br>Authorized polling unit reporting portal</div>
 </aside>
@@ -142,17 +143,14 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 <header class="topbar">
   <div class="topbar-left">
     <button class="menu-btn" id="menuBtn" aria-label="Toggle navigation">☰ Menu</button>
-    <div class="topbar-title" id="topTitle">Operations overview</div>
+    <div class="topbar-title" id="topTitle">Polling Unit Agent</div>
   </div>
-  <div class="top-actions"><span class="tag">Polling unit agent portal</span></div>
+  <div class="top-actions"><button class="top-logout" id="topLogoutBtn" type="button">Log out ↗</button></div>
 </header>
 <div class="content">
 <section class="view-section active" id="view-dashboard">
-  <div class="role-label">Polling Unit Agent</div>
   <h1>Welcome, <span id="welcomeName">…</span>.</h1>
-  <p class="subtitle">Your assigned polling unit operations and reporting workspace.</p>
   <div class="assigned-card">
-    <div class="label">Assigned context · Verified from your Super Admin agent profile</div>
     <h3 id="assignedUnit">Loading assigned polling unit…</h3>
     <p id="assignedAddress">Loading ward, local government and state…</p>
     <div class="context-grid">
@@ -173,7 +171,6 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <button class="action-card" data-open="upload-report"><span class="action-icon">▤</span><span class="action-text"><strong>Election Status</strong><small>Update the stage reached at your polling unit</small></span><span class="chevron">›</span></button>
     <button class="action-card" data-open="backup"><span class="action-icon" aria-hidden="true">⚑</span><span class="action-text"><strong>Backup Request</strong><small>Describe the support you need</small></span><span class="chevron">›</span></button>
     <button class="action-card" data-open="vote-alert"><span class="action-icon" aria-hidden="true">!</span><span class="action-text"><strong>Vote Buying Alert</strong><small>Report suspected vote buying at your polling unit</small></span><span class="chevron">›</span></button>
-    <button class="action-card" data-action="logout"><span class="action-icon">↗</span><span class="action-text"><strong>Log Out</strong><small>End your secure session</small></span><span class="chevron">›</span></button>
   </div>
 </section>
 
@@ -660,7 +657,7 @@ window.addEventListener("popstate", event => {
 function renderView(view){
   document.querySelectorAll(".view-section").forEach(section=>section.classList.toggle("active",section.id===`view-${view}`));
   document.querySelectorAll(".nav button[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
-  const titles={dashboard:"Operations overview",upload:"Upload","upload-report":"Election Status","evidence-upload":"Upload evidence",successful:"Successful Election","ec8a-form":"Digital EC8A","ov-ec8a-form":"Over Voting E-Form","over-voting":"Over Voting",violence:"Violence","violence-eform":"Violence E-Form",backup:"Backup request","vote-alert":"Vote buying alert",profile:"User profile"};
+  const titles={dashboard:"Polling Unit Agent",upload:"Upload","upload-report":"Election Status","evidence-upload":"Upload evidence",successful:"Successful Election","ec8a-form":"Digital EC8A","ov-ec8a-form":"Over Voting E-Form","over-voting":"Over Voting",violence:"Violence","violence-eform":"Violence E-Form",backup:"Backup request","vote-alert":"Vote buying alert",profile:"User profile"};
   text("topTitle",titles[view]||"Operations overview");
   const timeInput = view === "upload-report" ? $("reportTime") : view === "vote-alert" ? $("alertTime") : null;
   if (timeInput && !timeInput.value) {
@@ -672,7 +669,7 @@ function renderView(view){
 function closeMenu(){$("sidebar").classList.remove("open");$("overlay").classList.remove("show")}
 document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
 document.querySelectorAll("[data-open]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.open)));
-document.querySelectorAll("[data-action='logout'],#logoutBtn").forEach(btn=>btn.addEventListener("click",logout));
+$("topLogoutBtn").addEventListener("click",logout);
 $("menuBtn").addEventListener("click",()=>{
   if(window.matchMedia("(max-width:650px)").matches){
     const current = history.state;
