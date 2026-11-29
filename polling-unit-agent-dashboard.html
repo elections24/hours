@@ -441,17 +441,6 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
       </div>
     </div>
 
-    <div class="panel" style="border-top:4px solid #a52d2d">
-      <h2 style="color:#a52d2d">Violence / incident details</h2>
-      <div class="form-grid" style="margin-top:14px">
-        <div class="field full"><label for="violenceType">Incident type</label><select id="violenceType" required><option value="">Select incident</option><option>Physical assault</option><option>Threat or intimidation</option><option>Vandalism</option><option>Disruption of voting</option><option>Destruction of election materials</option><option>Other</option></select></div>
-        <div class="field"><label for="violenceTime">Time observed</label><input id="violenceTime" type="datetime-local" required></div>
-        <div class="field"><label for="vEc40gDate">Report date</label><input id="vEc40gDate" type="date" required></div>
-        <div class="field"><label for="vEc40gTime">Report time</label><input id="vEc40gTime" type="time" required></div>
-        <div class="field full"><label for="violenceDetails">Incident details</label><textarea id="violenceDetails" required placeholder="Describe the incident, persons affected if known, and current situation…"></textarea></div>
-      </div>
-    </div>
-
     <div class="panel">
       <h2>Presiding Officer certification</h2>
       <div class="form-grid">
@@ -1100,9 +1089,6 @@ function prepareViolenceEc40g(){
   const geo=currentAgent?.geography||currentAgent?.assignedScope||{};
   $("vEc40gConstituency").value=first(assignment.senatorialZone,assignment.federalConstituency,geo.senatorialZone,geo.federalConstituency,geo.constituencyName,geo.federalConstituencyName,geo.senatorialZoneName,currentAgent?.senatorialZone,currentAgent?.federalConstituency,currentAgent?.constituencyName,currentProfile?.senatorialZone,currentProfile?.federalConstituency,"");
   $("vEc40gConstituencyCode").value=first(assignment.senatorialZoneCode,assignment.federalConstituencyCode,geo.senatorialZoneCode,geo.federalConstituencyCode,geo.constituencyCode,currentAgent?.senatorialZoneCode,currentAgent?.federalConstituencyCode,currentAgent?.constituencyCode,"");
-  const now=new Date();
-  $("vEc40gDate").value=now.toISOString().slice(0,10);
-  $("vEc40gTime").value=now.toTimeString().slice(0,5);
   $("vEc40gRegisteredWords").value=$("vEc40gRegistered").value===""?"":numberToWords($("vEc40gRegistered").value);
   $("vEc40gPvcWords").value=numberToWords($("vEc40gPvc").value||0);
 }
@@ -1126,10 +1112,9 @@ $("violenceForm").addEventListener("submit",async event=>{
     state:$("vEc40gState").value,stateCode:$("vEc40gStateCode").value,localGovernmentArea:$("vEc40gLga").value,localGovernmentCode:$("vEc40gLgaCode").value.trim(),
     registrationArea:$("vEc40gRegistrationArea").value,registrationAreaCode:$("vEc40gRegistrationCode").value.trim(),pollingUnit:$("vEc40gPollingUnit").value,pollingUnitCode:$("vEc40gPollingCode").value,
     registeredVoters:{figures:registered,words:numberToWords(registered)},pvcsCollected:{figures:pvc,words:numberToWords(pvc)},reasons,
-    incidentType:$("violenceType").value,observationTime:$("violenceTime").value,incidentDetails:$("violenceDetails").value.trim(),
-    reportDate:$("vEc40gDate").value,reportTime:$("vEc40gTime").value,presidingOfficerName:$("vEc40gOfficer").value.trim(),signatureConfirmation:$("vEc40gSignature").value.trim(),stampDetails:$("vEc40gStamp").value.trim()
+    presidingOfficerName:$("vEc40gOfficer").value.trim(),signatureConfirmation:$("vEc40gSignature").value.trim(),stampDetails:$("vEc40gStamp").value.trim()
   };
-  const payload=buildSubmissionPayload({reportType:"violence",category:"violence_ec40g_pu",formType:"THE-EYES-VIOLENCE-EC40G-STRUCTURE",incidentType:formData.incidentType,observationTime:formData.observationTime,details:JSON.stringify(formData),reasons,registeredVoters:formData.registeredVoters,pvcsCollected:formData.pvcsCollected});
+  const payload=buildSubmissionPayload({reportType:"violence",category:"violence_ec40g_pu",formType:"THE-EYES-VIOLENCE-EC40G-STRUCTURE",details:JSON.stringify(formData),reasons,registeredVoters:formData.registeredVoters,pvcsCollected:formData.pvcsCollected});
   const btn=$("submitViolenceFormBtn");btn.disabled=true;btn.textContent="Submitting…";
   try{
     await addCleanDoc(collection(db,"pollingUnitIncidentReports"),payload);
