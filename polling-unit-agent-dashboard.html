@@ -44,6 +44,12 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 .assigned-card h3{font-size:clamp(13px,1.15vw,16px);margin:0 0 7px;line-height:1.45}
 .assigned-card p{font-size:clamp(11px,.9vw,13px);color:var(--muted);margin:0;line-height:1.6}
 .context-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:16px}
+.context-scroll{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;margin-top:16px;padding-bottom:8px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#9fcab4 #edf4f0}
+.context-grid-horizontal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(92px,auto));grid-auto-columns:minmax(190px, min(42vw,250px));grid-template-columns:none;gap:9px;margin-top:0;width:max-content;min-width:100%}
+.context-grid-horizontal .context-item{min-height:92px;display:flex;flex-direction:column;justify-content:flex-start}
+.context-scroll::-webkit-scrollbar{height:5px}
+.context-scroll::-webkit-scrollbar-track{background:#edf4f0;border-radius:10px}
+.context-scroll::-webkit-scrollbar-thumb{background:#9fcab4;border-radius:10px}
 .context-item{background:#f8faf9;border:1px solid #edf1ee;border-radius:10px;padding:10px 12px;min-width:0}
 .context-item small{display:block;color:var(--muted);font-size:9px;margin-bottom:5px}
 .context-item strong{display:block;font-size:clamp(10px,.9vw,12px);overflow-wrap:anywhere;line-height:1.4}
@@ -153,7 +159,8 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   <div class="assigned-card">
     <h3 id="assignedUnit">Loading assigned polling unit…</h3>
     <p id="assignedAddress">Loading ward, local government and state…</p>
-    <div class="context-grid">
+    <div class="context-scroll" aria-label="Assigned polling unit details. Swipe horizontally to view all details">
+    <div class="context-grid context-grid-horizontal">
       <div class="context-item"><small>Election</small><strong id="ctxElection">—</strong></div>
       <div class="context-item"><small>Candidate</small><strong id="ctxCandidate">—</strong></div>
       <div class="context-item"><small>State</small><strong id="ctxState">—</strong></div>
@@ -164,6 +171,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
       <div class="context-item"><small>Agent Status</small><strong id="ctxStatus">—</strong>
         <small class="election-status-label">Election Status</small>
         <strong id="ctxElectionStatus" aria-live="polite">Loading…</strong></div>
+    </div>
     </div>
   </div>
   <div class="cards">
