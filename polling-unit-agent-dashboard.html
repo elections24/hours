@@ -204,11 +204,10 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   <div class="evidence-upload-card">
     <label for="sharedEvidenceFileInput">Evidence file</label>
     <input id="sharedEvidenceFileInput" type="file" accept="image/*">
-    <p class="evidence-upload-help" id="sharedEvidenceHelp">Choose a photo or video, then upload it. Review the preview before final submission.</p>
-    <div id="sharedEvidenceProgressWrap" hidden style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:7px"><strong id="sharedEvidenceProgressLabel">Uploading</strong><strong id="sharedEvidenceProgressValue">0%</strong></div><div style="height:10px;background:#e7eee9;border-radius:99px;overflow:hidden"><div id="sharedEvidenceProgressBar" style="height:100%;width:0%;background:#087a57;border-radius:99px;transition:width .12s"></div></div></div>
+    <p class="evidence-upload-help" id="sharedEvidenceHelp">Choose a photo or video from your phone gallery. After selecting it, press Submit to upload.</p>
     <div id="sharedEvidencePreview"><div id="sharedEvidencePreviewContent"></div><div class="file-meta" id="sharedEvidenceFileMeta"></div></div>
     <div id="sharedEvidenceStatus" aria-live="polite"></div>
-    <button class="btn" type="button" id="sharedEvidenceSubmit">Upload</button>
+    <button class="btn" type="button" id="sharedEvidenceSubmit">Submit evidence</button>
   </div>
   <div class="form-actions"></div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
@@ -892,33 +891,30 @@ const evidencePageSettings={
 };
 
 function openEvidenceUpload(key){ showView("evidence-upload",key); }
-let pendingEvidenceUpload=null;
-let evidenceUploadInProgress=false;
-let evidenceOfficiallySubmitted=false;
-function resetEvidenceProgress(){
-  const wrap=$("sharedEvidenceProgressWrap");if(wrap)wrap.hidden=true;
-  text("sharedEvidenceProgressLabel","Uploading");text("sharedEvidenceProgressValue","0%");
-  const bar=$("sharedEvidenceProgressBar");if(bar)bar.style.width="0%";
-}
 function configureEvidence(key){
   const cfg=evidencePageSettings[key];
   if(!cfg)return;
-  activeEvidenceKey=key;activeEvidenceReturnView=cfg.returnView;
+  activeEvidenceKey=key;
+  activeEvidenceReturnView=cfg.returnView;
   if(evidenceUrls.shared){URL.revokeObjectURL(evidenceUrls.shared);delete evidenceUrls.shared;}
-  pendingEvidenceUpload=null;evidenceUploadInProgress=false;evidenceOfficiallySubmitted=false;
-  sharedEvidenceInput.value="";sharedEvidenceInput.disabled=false;
+  sharedEvidenceInput.value="";
   sharedEvidenceInput.accept=cfg.accept;
-  sharedEvidencePreview.classList.remove("show");sharedEvidencePreviewContent.replaceChildren();
-  $("sharedEvidenceFileMeta").textContent="";sharedEvidenceStatus.textContent="";
-  sharedEvidenceSubmit.disabled=false;sharedEvidenceSubmit.textContent="Upload";
-  resetEvidenceProgress();
-  text("sharedEvidenceTitle",cfg.title);text("sharedEvidenceSubtitle",cfg.subtitle);
+  sharedEvidencePreview.classList.remove("show");
+  sharedEvidencePreviewContent.replaceChildren();
+  $("sharedEvidenceFileMeta").textContent="";
+  sharedEvidenceStatus.textContent="";
+  sharedEvidenceSubmit.disabled=false;
+  sharedEvidenceSubmit.textContent="Submit";
+  text("sharedEvidenceTitle",cfg.title);
+  text("sharedEvidenceSubtitle",cfg.subtitle);
   $("sharedEvidenceSubtitle").hidden=!cfg.subtitle;
   const evidenceHelp=$("sharedEvidenceHelp");
   evidenceHelp.hidden=key==="ec8a"||key==="video"||key==="ov-video"||key==="violence-video"||key.includes("duplicate");
-  text("sharedEvidenceHelp","Choose a file, upload it, preview it, then submit once.");
+  text("sharedEvidenceHelp","");
 }
-function showUploadedEvidencePreview(file,url){
+function previewSharedEvidence(file){
+  if(evidenceUrls.shared)URL.revokeObjectURL(evidenceUrls.shared);
+  const url=URL.createObjectURL(file);evidenceUrls.shared=url;
   sharedEvidencePreviewContent.replaceChildren();
   if(file.type.startsWith("image/")){
     const img=document.createElement("img");img.src=url;img.alt=file.name;sharedEvidencePreviewContent.appendChild(img);
@@ -929,110 +925,78 @@ function showUploadedEvidencePreview(file,url){
   }
   $("sharedEvidenceFileMeta").textContent=`${file.name} · ${formatFileSize(file.size)} · ${file.type||"File"}`;
   sharedEvidencePreview.classList.add("show");
+  sharedEvidenceStatus.textContent="File selected. Press Submit to upload it.";
 }
 sharedEvidenceInput.addEventListener("change",()=>{
-  const file=sharedEvidenceInput.files?.[0];if(!file)return;
+  const file=sharedEvidenceInput.files?.[0];
+  if(!file)return;
   const cfg=evidencePageSettings[activeEvidenceKey];
   const valid=cfg.resource==="video"?file.type.startsWith("video/"):
     (file.type.startsWith("image/")||(activeEvidenceKey.includes("duplicate")&&(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf"))));
   if(!valid){sharedEvidenceInput.value="";sharedEvidenceStatus.textContent="This file type is not supported for this upload.";return;}
-  pendingEvidenceUpload=null;evidenceOfficiallySubmitted=false;
-  sharedEvidencePreview.classList.remove("show");sharedEvidencePreviewContent.replaceChildren();
-  $("sharedEvidenceFileMeta").textContent="";resetEvidenceProgress();
-  sharedEvidenceSubmit.disabled=false;sharedEvidenceSubmit.textContent="Upload";
-  sharedEvidenceStatus.textContent="File selected. Press Upload to send it to the server.";
+  previewSharedEvidence(file);
 });
 
-async function evidenceRecordId(file,cfg){
-  // Hash the actual file bytes so re-uploading the same evidence under a new Cloudinary
-  // public ID still resolves to the same Firestore document for this agent and evidence type.
-  const digest=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());
-  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-  return `ev_${currentUser.uid}_${cfg.type}_${hash}`.slice(0,1400);
-}
-async function uploadSelectedEvidence(){
+async function submitSharedEvidence(){
   const cfg=evidencePageSettings[activeEvidenceKey],file=sharedEvidenceInput.files?.[0];
   if(!cfg){sharedEvidenceStatus.textContent="Select an upload option first.";return;}
-  if(!file){sharedEvidenceStatus.textContent="Please choose a file from your phone first.";return;}
+  if(!file){sharedEvidenceStatus.textContent="Please choose a file from your phone before submitting.";return;}
   if(!currentUser){sharedEvidenceStatus.textContent="Your login session has expired. Sign in again.";return;}
-  if(evidenceUploadInProgress)return;
-  evidenceUploadInProgress=true;sharedEvidenceSubmit.disabled=true;sharedEvidenceSubmit.textContent="Uploading…";
-  $("sharedEvidenceProgressWrap").hidden=false;text("sharedEvidenceProgressLabel","Uploading to server");
-  text("sharedEvidenceProgressValue","0%");$("sharedEvidenceProgressBar").style.width="0%";
+  sharedEvidenceSubmit.disabled=true;sharedEvidenceSubmit.textContent="Uploading…";
   sharedEvidenceStatus.textContent="Preparing upload…";
-  const formData=new FormData();formData.append("file",file);formData.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);
+  const formData=new FormData();
+  formData.append("file",file);
+  formData.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);
   formData.append("folder","the-eyes/election-evidence");
   formData.append("context",`evidence_type=${cfg.type}|agent_uid=${currentUser.uid}|polling_unit_code=${assignment.pollingUnitCode||""}`);
   const xhr=new XMLHttpRequest();
   xhr.open("POST",`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${cfg.resource}/upload`,true);
   xhr.upload.addEventListener("progress",event=>{
-    if(event.lengthComputable){const pct=Math.min(100,Math.round(event.loaded/event.total*100));text("sharedEvidenceProgressValue",pct+"%");$("sharedEvidenceProgressBar").style.width=pct+"%";sharedEvidenceStatus.textContent=`Uploading evidence… ${pct}%`;}
+    if(event.lengthComputable)sharedEvidenceStatus.textContent=`Uploading… ${Math.round(event.loaded/event.total*100)}%`;
   });
-  xhr.onload=()=>{
+  xhr.onload=async()=>{
     try{
       const result=JSON.parse(xhr.responseText||"{}");
       if(xhr.status<200||xhr.status>=300)throw new Error(result.error?.message||`Cloudinary upload failed (${xhr.status}).`);
-      if(!result.secure_url||!result.public_id)throw new Error("The server did not return a valid uploaded file.");
-      pendingEvidenceUpload={file,secureUrl:result.secure_url,publicId:result.public_id,resourceType:result.resource_type||cfg.resource,format:result.format||"",fileName:file.name,fileType:file.type||"",fileSize:file.size,uploadedAt:new Date().toISOString()};
-      text("sharedEvidenceProgressValue","100%");$("sharedEvidenceProgressBar").style.width="100%";
-      text("sharedEvidenceProgressLabel","Upload complete");
-      showUploadedEvidencePreview(file,result.secure_url);
-      sharedEvidenceInput.disabled=true;sharedEvidenceSubmit.disabled=false;sharedEvidenceSubmit.textContent="Submit";
-      sharedEvidenceStatus.textContent="Upload complete. Review your photo or file preview, then press Submit to officially submit it.";
+      const record={
+        agentUid:currentUser.uid,userId:currentUser.uid,
+        fullName:first(currentProfile?.fullName,currentAgent?.fullName,currentUser.displayName,""),
+        email:first(currentProfile?.email,currentAgent?.email,currentUser.email,""),
+        role:"polling_unit_agent",agentRole:"polling_unit_agent",
+        electionType:first(currentAgent?.electionType,""),
+        electionName:first(currentAgent?.electionName,electionNames[currentAgent?.electionType],""),
+        candidateId:agentCandidateId(),
+        candidateName:agentCandidateName(),
+        geography:{...assignment},stateCode:assignment.stateCode||"",lgaCode:assignment.lgaCode||"",
+        wardCode:assignment.wardCode||"",pollingUnitCode:assignment.pollingUnitCode||"",
+        state:assignment.state||"",lga:assignment.lga||"",ward:assignment.ward||"",pollingUnit:assignment.pollingUnit||"",
+        evidenceType:cfg.type,reportType:activeEvidenceKey.startsWith("ov-")?"over_voting":"successful_election",
+        fileName:file.name,fileType:file.type||"",fileSize:file.size,
+        cloudinaryUrl:result.secure_url||"",cloudinaryPublicId:result.public_id||"",
+        cloudinaryResourceType:result.resource_type||cfg.resource,cloudinaryFormat:result.format||"",
+        status:"uploaded",createdAt:serverTimestamp()
+      };
+      try{
+        await addCleanDoc(collection(db,"evidenceUploads"),record);
+        sharedEvidenceStatus.textContent="Upload successful. Your evidence has been uploaded and its record saved.";
+      }catch(saveError){
+        console.error("Evidence uploaded but Firestore save failed:",saveError);
+        sharedEvidenceStatus.textContent=`File uploaded to Cloudinary, but Firebase could not save its record. URL: ${record.cloudinaryUrl}`;
+      }
     }catch(error){
-      console.error("Evidence upload failed:",error);sharedEvidenceStatus.textContent=`Upload failed: ${error.message||"Please try again."}`;
-      sharedEvidenceSubmit.disabled=false;sharedEvidenceSubmit.textContent="Retry Upload";
-    }finally{evidenceUploadInProgress=false;}
+      console.error("Evidence upload failed:",error);
+      sharedEvidenceStatus.textContent=`Upload failed: ${error.message||"Please try again."}`;
+    }finally{
+      sharedEvidenceSubmit.disabled=false;sharedEvidenceSubmit.textContent="Submit";
+    }
   };
-  xhr.onerror=()=>{evidenceUploadInProgress=false;sharedEvidenceStatus.textContent="Network error. Check your internet connection and try again.";sharedEvidenceSubmit.disabled=false;sharedEvidenceSubmit.textContent="Retry Upload";};
+  xhr.onerror=()=>{
+    sharedEvidenceStatus.textContent="Network error. Check your internet connection and try again.";
+    sharedEvidenceSubmit.disabled=false;sharedEvidenceSubmit.textContent="Submit";
+  };
   xhr.send(formData);
 }
-async function finalizeEvidenceSubmission(){
-  if(!pendingEvidenceUpload||!currentUser){sharedEvidenceStatus.textContent="Upload the evidence first, then submit it.";return;}
-  if(evidenceOfficiallySubmitted)return;
-  const accepted=window.confirm("Are you sure you want to submit? You can only submit this evidence once. After submission, you cannot submit the same evidence again.");
-  if(!accepted)return;
-  sharedEvidenceSubmit.disabled=true;sharedEvidenceSubmit.textContent="Submitting…";sharedEvidenceStatus.textContent="Saving your official evidence submission…";
-  const cfg=evidencePageSettings[activeEvidenceKey],uploaded=pendingEvidenceUpload;
-  const record={
-    agentUid:currentUser.uid,userId:currentUser.uid,
-    fullName:first(currentProfile?.fullName,currentAgent?.fullName,currentUser.displayName,""),
-    email:first(currentProfile?.email,currentAgent?.email,currentUser.email,""),
-    role:"polling_unit_agent",agentRole:"polling_unit_agent",
-    electionType:first(currentAgent?.electionType,""),electionName:first(currentAgent?.electionName,electionNames[currentAgent?.electionType],""),
-    candidateId:agentCandidateId(),candidateName:agentCandidateName(),
-    geography:{...assignment},stateCode:assignment.stateCode||"",lgaCode:assignment.lgaCode||"",wardCode:assignment.wardCode||"",pollingUnitCode:assignment.pollingUnitCode||"",
-    state:assignment.state||"",lga:assignment.lga||"",ward:assignment.ward||"",pollingUnit:assignment.pollingUnit||"",
-    evidenceType:cfg.type,
-    reportType:activeEvidenceKey.startsWith("ov-")?"over_voting":"successful_election",
-    fileName:uploaded.fileName,fileType:uploaded.fileType,fileSize:uploaded.fileSize,
-    cloudinaryUrl:uploaded.secureUrl,cloudinaryPublicId:uploaded.publicId,cloudinaryResourceType:uploaded.resourceType,cloudinaryFormat:uploaded.format,
-    status:"uploaded",createdAt:serverTimestamp()
-  };
-  try{
-    const stableRecordId=await evidenceRecordId(uploaded.file,cfg);
-    const recordRef=doc(db,"evidenceUploads",stableRecordId);
-    const existing=await getDoc(recordRef);
-    if(existing.exists()){
-      evidenceOfficiallySubmitted=true;sharedEvidenceSubmit.textContent="Already Submitted";
-      sharedEvidenceStatus.textContent="This evidence has already been submitted. Duplicate submission is blocked.";
-      return;
-    }
-    await setDoc(recordRef,stripUndefined(record));
-    evidenceOfficiallySubmitted=true;sharedEvidenceSubmit.textContent="Submitted";
-    sharedEvidenceStatus.textContent="Submission successful. Your evidence has been officially submitted and duplicate submission is blocked.";
-    sharedEvidenceInput.disabled=true;
-  }catch(error){
-    console.error("Evidence submission failed:",error);
-    sharedEvidenceStatus.textContent=error.code==="permission-denied"?"Firebase denied the submission. Contact the Super Admin; your uploaded file is still available for retry.":`Could not submit evidence: ${error.message||"Please try again."}`;
-    sharedEvidenceSubmit.disabled=false;sharedEvidenceSubmit.textContent="Retry Submit";
-  }
-}
-sharedEvidenceSubmit.addEventListener("click",()=>{
-  if(evidenceOfficiallySubmitted)return;
-  if(pendingEvidenceUpload){finalizeEvidenceSubmission();return;}
-  uploadSelectedEvidence();
-});
+sharedEvidenceSubmit.addEventListener("click",submitSharedEvidence);
 
 document.querySelectorAll('[data-action="ec8a-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("ec8a")));
 document.querySelectorAll('[data-action="video-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("video")));
