@@ -978,6 +978,17 @@ async function submitSharedEvidence(){
       };
       try{
         await addCleanDoc(collection(db,"evidenceUploads"),record);
+
+        // Clear the selected evidence and preview after both Cloudinary upload
+        // and the Firestore evidence record have been saved successfully.
+        if(evidenceUrls.shared){
+          URL.revokeObjectURL(evidenceUrls.shared);
+          delete evidenceUrls.shared;
+        }
+        sharedEvidenceInput.value="";
+        sharedEvidencePreview.classList.remove("show");
+        sharedEvidencePreviewContent.replaceChildren();
+        $("sharedEvidenceFileMeta").textContent="";
         sharedEvidenceStatus.textContent="Upload successful. Your evidence has been uploaded and its record saved.";
       }catch(saveError){
         console.error("Evidence uploaded but Firestore save failed:",saveError);
