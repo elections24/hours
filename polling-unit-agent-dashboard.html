@@ -977,9 +977,35 @@ function prepareOvEc8a(){
   $("ec40gRegistrationCode").value=assignment.wardCode||"";
   $("ec40gPollingUnit").value=assignment.pollingUnit||"";
   $("ec40gPollingCode").value=assignment.pollingUnitCode||"";
+  // Match the constituency/district value shown on the dashboard.
+  // The dashboard displays Senatorial Zone first, then Federal Constituency.
   const geo=currentAgent?.geography||currentAgent?.assignedScope||{};
-  $("ec40gConstituency").value=first(geo.constituencyName,geo.federalConstituencyName,geo.senatorialZoneName,currentAgent?.constituencyName,"");
-  $("ec40gConstituencyCode").value=first(geo.constituencyCode,geo.federalConstituencyCode,geo.senatorialZoneCode,currentAgent?.constituencyCode,"");
+  $("ec40gConstituency").value=first(
+    assignment.senatorialZone,
+    assignment.federalConstituency,
+    geo.senatorialZone,
+    geo.federalConstituency,
+    geo.constituencyName,
+    geo.federalConstituencyName,
+    geo.senatorialZoneName,
+    currentAgent?.senatorialZone,
+    currentAgent?.federalConstituency,
+    currentAgent?.constituencyName,
+    currentProfile?.senatorialZone,
+    currentProfile?.federalConstituency,
+    ""
+  );
+  $("ec40gConstituencyCode").value=first(
+    assignment.senatorialZoneCode,
+    assignment.federalConstituencyCode,
+    geo.senatorialZoneCode,
+    geo.federalConstituencyCode,
+    geo.constituencyCode,
+    currentAgent?.senatorialZoneCode,
+    currentAgent?.federalConstituencyCode,
+    currentAgent?.constituencyCode,
+    ""
+  );
   $("ec40gDate").value=new Date().toISOString().slice(0,10);
   $("ec40gTime").value=new Date().toTimeString().slice(0,5);
   $("ec40gRegisteredWords").value=$("ec40gRegistered").value===""?"":numberToWords($("ec40gRegistered").value);
