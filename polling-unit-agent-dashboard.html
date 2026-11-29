@@ -394,12 +394,33 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 </section>
 
 <section class="view-section" id="view-violence-eform">
-  <div class="role-label">Digital incident reporting</div><h1>Violence E-Form</h1><p class="subtitle">Record violence, threats or disruption affecting your assigned polling unit.</p>
-  <div class="panel"><form id="violenceForm"><div class="form-grid">
-    <div class="field"><label for="violenceType">Incident type</label><select id="violenceType" required><option value="">Select incident</option><option>Physical assault</option><option>Threat or intimidation</option><option>Vandalism</option><option>Disruption of voting</option><option>Destruction of election materials</option><option>Other</option></select></div>
-    <div class="field"><label for="violenceTime">Time observed</label><input id="violenceTime" type="datetime-local" required></div>
-    <div class="field full"><label for="violenceDetails">Incident details</label><textarea id="violenceDetails" required placeholder="Describe the incident, persons affected if known, and current situation…"></textarea></div>
-  </div><div class="form-actions"><button class="btn" type="submit">Submit violence report</button><button class="btn secondary" type="button" data-open="violence">Back</button></div><div class="notice" id="violenceNotice"></div></form></div>
+  <div class="role-label">Digital incident reporting</div>
+  <h1>Violence E-Form</h1>
+  <p class="subtitle">Record violence, threats or disruption affecting your assigned polling unit.</p>
+  <form id="violenceForm">
+    <div class="panel" style="border-top:5px solid #a52d2d">
+      <div style="text-align:center;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px">
+        <div style="font-weight:900;color:#a52d2d;font-size:clamp(16px,4vw,22px);letter-spacing:.3px">THE EYES</div>
+        <div style="font-weight:900;color:#a52d2d;font-size:clamp(12px,3vw,15px);line-height:1.4">VIOLENCE / INCIDENT REPORT</div>
+        <div style="font-weight:800;margin-top:8px">POLLING UNIT AGENT E-FORM</div>
+      </div>
+      <h2>Incident information</h2>
+      <div class="form-grid" style="margin-top:14px">
+        <div class="field full"><label for="violenceType">Incident type</label><select id="violenceType" required><option value="">Select incident</option><option>Physical assault</option><option>Threat or intimidation</option><option>Vandalism</option><option>Disruption of voting</option><option>Destruction of election materials</option><option>Other</option></select></div>
+        <div class="field full"><label for="violenceTime">Time observed</label><input id="violenceTime" type="datetime-local" required></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 style="color:#a52d2d">Incident description</h2>
+      <p class="desc">Provide factual details about the incident, people affected if known, and the current situation.</p>
+      <div class="field full"><label for="violenceDetails">Incident details</label><textarea id="violenceDetails" required placeholder="Describe the incident, persons affected if known, and current situation…"></textarea></div>
+      <div class="form-actions">
+        <button class="btn" type="submit">Submit violence report</button>
+        <button class="btn secondary" type="button" data-open="violence">Back</button>
+      </div>
+      <div class="notice" id="violenceNotice"></div>
+    </div>
+  </form>
 </section>
 
 
@@ -1237,6 +1258,12 @@ attachSubmission("backupForm","backupNotice","backupRequests",null,null,()=>({
 attachSubmission("alertForm","alertNotice","voteBuyingAlerts","alertPhoto","polling-unit-alerts",()=>({
   alertType:$("alertType").value, observationTime:$("alertTime").value, source:$("alertSource").value,
   evidenceAvailable:[$("alertPhoto").files.length ? "Photo" : "", $("alertEvidence").value].filter(Boolean).join(", ") || "No evidence attached", details:$("alertDetails").value.trim()
+}));
+
+attachIncident("violenceForm","violenceNotice","pollingUnitIncidentReports","violence",()=>({
+  incidentType:$("violenceType").value,
+  observationTime:$("violenceTime").value,
+  details:$("violenceDetails").value.trim()
 }));
 </script>
 </body>
