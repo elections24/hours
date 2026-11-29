@@ -209,11 +209,11 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 </section>
 
 <section class="view-section" id="view-successful">
-  <div class="role-label">Successful election</div><h1>Successful Election</h1><p class="subtitle">Choose how you want to submit the EC8A polling-unit result.</p>
+  <div class="role-label">Successful election</div><h1>Successful Election</h1>
   <div class="cards">
     <button class="action-card" data-action="ec8a-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Form EC8A</strong><small>Open the upload page, choose an EC8A photo, then submit</small></span><span class="chevron">›</span></button>
     <button class="action-card" data-open="ec8a-form"><span class="action-icon">☷</span><span class="action-text"><strong>Fill E-Form</strong><small>Open the digital EC8A polling-unit form</small></span><span class="chevron">›</span></button>
-    <button class="action-card" data-action="video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong><small>Open the upload page, choose a video, then submit</small></span><span class="chevron">›</span></button>
+    <button class="action-card" data-action="video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong></span><span class="chevron">›</span></button>
     <button class="action-card" data-action="duplicate-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Duplicate Copy</strong><small>Open the upload page, choose a duplicate copy, then submit</small></span><span class="chevron">›</span></button>
   </div>
   <input id="ec8aFileInput" type="file" accept="image/*" hidden>
@@ -229,7 +229,6 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 
 <section class="view-section" id="view-ec8a-form">
   <div class="role-label">Structured result entry</div><h1 id="ec8aHeading">Presidential Election</h1>
-  <p class="subtitle">Enter the structured polling-unit result directly. This digital record is separate from uploaded physical EC8A evidence.</p>
   <div class="panel">
     <h2>Election information</h2>
     <div class="context-grid">
@@ -366,7 +365,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   <div class="cards">
     <button class="action-card" data-action="ov-ec8a-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Form EC40G (PU)</strong><small>Upload a photo of the physical EC40G polling-unit form</small></span><span class="chevron">›</span></button>
     <button class="action-card" data-open="ov-ec8a-form"><span class="action-icon">☷</span><span class="action-text"><strong>Fill E-Form</strong><small>Complete the digital Form EC40G (PU)</small></span><span class="chevron">›</span></button>
-    <button class="action-card" data-action="ov-video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong><small>Open the upload page, choose a video, then submit</small></span><span class="chevron">›</span></button>
+    <button class="action-card" data-action="ov-video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong></span><span class="chevron">›</span></button>
     <button class="action-card" data-action="ov-duplicate-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Duplicate Copy</strong><small>Open the upload page, choose a duplicate copy, then submit</small></span><span class="chevron">›</span></button>
   </div>
   <input id="ovEc8aFileInput" type="file" accept="image/*" hidden>
@@ -386,7 +385,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   <div class="cards">
     <button class="action-card" data-action="violence-ec40g-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Form EC40G</strong><small>Open the upload page, choose an EC40G photo, then submit</small></span><span class="chevron">›</span></button>
     <button class="action-card" data-open="violence-eform"><span class="action-icon">☷</span><span class="action-text"><strong>Fill E-Form</strong><small>Open the digital violence incident report</small></span><span class="chevron">›</span></button>
-    <button class="action-card" data-action="violence-video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong><small>Open the upload page, choose a video, then submit</small></span><span class="chevron">›</span></button>
+    <button class="action-card" data-action="violence-video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong></span><span class="chevron">›</span></button>
     <button class="action-card" data-action="violence-duplicate-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Duplicate Copy</strong><small>Open the upload page, choose a duplicate copy, then submit</small></span><span class="chevron">›</span></button>
   </div>
 </section>
@@ -789,15 +788,15 @@ const sharedEvidenceStatus=$("sharedEvidenceStatus");
 const sharedEvidenceSubmit=$("sharedEvidenceSubmit");
 
 const evidencePageSettings={
-  ec8a:{title:"Upload Form EC8A",subtitle:"Select a clear photo of the completed physical EC8A form from your phone gallery.",accept:"image/*",resource:"image",type:"successful_ec8a_photo",returnView:"successful"},
-  video:{title:"Upload Video",subtitle:"Open the upload page, choose a video, then submit.",accept:"video/*",resource:"video",type:"successful_election_video",returnView:"successful"},
-  duplicate:{title:"Upload Duplicate Copy",subtitle:"Select a duplicate EC8A photo or PDF copy.",accept:"image/*,.pdf",resource:"image",type:"successful_ec8a_duplicate",returnView:"successful"},
+  ec8a:{title:"Upload Form EC8A",subtitle:"",accept:"image/*",resource:"image",type:"successful_ec8a_photo",returnView:"successful"},
+  video:{title:"Upload Video",subtitle:"",accept:"video/*",resource:"video",type:"successful_election_video",returnView:"successful"},
+  duplicate:{title:"Upload Duplicate Copy",subtitle:"",accept:"image/*,.pdf",resource:"image",type:"successful_ec8a_duplicate",returnView:"successful"},
   "ov-ec8a":{title:"Upload Form EC40G (PU) — Over Voting",subtitle:"Select a photo of the physical EC40G (PU) form for the Over Voting report.",accept:"image/*",resource:"image",type:"over_voting_ec40g_pu_photo",returnView:"over-voting"},
   "ov-video":{title:"Upload Video — Over Voting",subtitle:"Select video evidence for the Over Voting report.",accept:"video/*",resource:"video",type:"over_voting_video",returnView:"over-voting"},
-  "ov-duplicate":{title:"Upload Duplicate Copy — Over Voting",subtitle:"Select a duplicate EC8A photo or PDF copy for the Over Voting report.",accept:"image/*,.pdf",resource:"image",type:"over_voting_ec8a_duplicate",returnView:"over-voting"},
+  "ov-duplicate":{title:"Upload Duplicate Copy — Over Voting",subtitle:"",accept:"image/*,.pdf",resource:"image",type:"over_voting_ec8a_duplicate",returnView:"over-voting"},
   "violence-ec40g":{title:"Upload Form EC40G",subtitle:"Select a clear photo of the completed physical EC40G violence report form from your phone gallery.",accept:"image/*",resource:"image",type:"violence_ec40g_photo",returnView:"violence"},
   "violence-video":{title:"Upload Video — Violence",subtitle:"Select video evidence relating to the violence incident from your phone gallery.",accept:"video/*",resource:"video",type:"violence_video",returnView:"violence"},
-  "violence-duplicate":{title:"Upload Duplicate Copy — Violence",subtitle:"Select a duplicate EC40G photo or PDF copy.",accept:"image/*,.pdf",resource:"image",type:"violence_ec40g_duplicate",returnView:"violence"}
+  "violence-duplicate":{title:"Upload Duplicate Copy — Violence",subtitle:"",accept:"image/*,.pdf",resource:"image",type:"violence_ec40g_duplicate",returnView:"violence"}
 };
 
 function openEvidenceUpload(key){ showView("evidence-upload",key); }
@@ -817,6 +816,9 @@ function configureEvidence(key){
   sharedEvidenceSubmit.textContent="Submit";
   text("sharedEvidenceTitle",cfg.title);
   text("sharedEvidenceSubtitle",cfg.subtitle);
+  $("sharedEvidenceSubtitle").hidden=!cfg.subtitle;
+  const evidenceHelp=$("sharedEvidenceHelp");
+  evidenceHelp.hidden=key==="ec8a"||key==="video"||key==="ov-video"||key==="violence-video"||key.includes("duplicate");
   text("sharedEvidenceHelp","Choose File to open your phone gallery or file picker. Select the file, then press Submit to upload it.");
 }
 function previewSharedEvidence(file){
