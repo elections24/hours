@@ -373,14 +373,14 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 
 
 <section class="view-section" id="view-upload-report">
-  <div class="role-label">Polling unit</div><h1>Election Status</h1><p class="subtitle">Select the current stage, then save it to update your dashboard.</p>
-  <div class="panel"><h2>Update election status</h2><p class="desc">Your identity and assigned location are attached automatically from your approved account.</p>
+  <div class="role-label">Polling unit</div><h1>Election Status</h1>
+  <div class="panel"><h2>Update election status</h2>
     <form id="reportForm"><div class="form-grid">
       <div class="field"><label for="reportCategory">Election stage</label><select id="reportCategory" required><option value="">Select election stage</option><option>Opening of Polls</option><option>Accreditation</option><option>Voting Process</option><option>Vote Counting</option><option>Result Announcement</option><option>Closing of Polls</option></select></div>
       <div class="field"><label for="reportTime">Observation time</label><input id="reportTime" type="datetime-local" required></div>
-    </div><div class="form-actions"><button class="btn" type="submit">Save election status</button><button class="btn secondary" type="reset">Clear form</button><button type="button" class="btn secondary" data-open="dashboard">Dashboard</button></div><div class="notice" role="status" id="reportNotice"></div></form>
+    </div><div class="form-actions"><button class="btn" type="submit">Save election status</button></div><div class="notice" role="status" id="reportNotice"></div></form>
   </div>
-  <div class="form-actions"><button class="btn secondary" type="button" data-open="dashboard">Back to Dashboard</button></div>
+  <div class="form-actions" style="justify-content:flex-end"><button class="btn secondary" type="button" data-open="dashboard">Back to Dashboard</button></div>
 </section>
 
 <section class="view-section" id="view-backup">
