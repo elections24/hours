@@ -1327,7 +1327,7 @@ function addSheetRow(){
   const row=$('ec8bRows').insertRow();
   row.innerHTML='<th scope="row">'+line+'</th>'+sheetColumns.map(([key,label])=>{
     const text=key==='name'||key==='code';
-    const attrs=text?'type="text" maxlength="180"':'type="number" min="0" step="1" max="99999999" inputmode="numeric"';
+    const attrs=text?'type="text" maxlength="180"':'type="number" min="0" step="1" max="99999999" inputmode="numeric" value="0"';
     return `<td><input data-key="${key}" aria-label="Row ${line}, ${label}" ${attrs}>${key==='name'?'<button hidden type="button" class="ec-zero">Zero blank party votes</button>':''}</td>`;
   }).join('');
   return row;
@@ -1345,7 +1345,8 @@ function updateSheet(){
   let shownValid=0,shownCast=0;
   for(const [i,row] of Array.from($('ec8bRows').rows).entries()){
     const inputs=Object.fromEntries(Array.from(row.querySelectorAll('input'),el=>[el.dataset.key,el]));
-    const used=Object.values(inputs).some(el=>el.value!==''||el.validity.badInput);
+    const used=!!(inputs.name.value.trim()||inputs.code.value.trim()) ||
+      Object.entries(inputs).some(([k,el])=>k!=='name'&&k!=='code'&&(el.validity.badInput||(el.value!==''&&Number(el.value)!==0)));
     for(const [k,el] of Object.entries(inputs)){
       el.required=used && k!=='paperValid' && k!=='paperCast';
       el.setCustomValidity('');
@@ -1382,8 +1383,18 @@ function updateSheet(){
 $('ec8bMatrix').insertAdjacentHTML('afterbegin',sheetTableHead());
 $('ec8bCertification').innerHTML=sheetOfficer({},'',true)+sheetSignatures([],true);
 $('ec8bAdd').onclick=()=>addSheetRow().querySelector('input').focus();
+$('ec8bRows').addEventListener('focusin',event=>{
+  const el=event.target;
+  if(el.matches('input[type="number"]') && el.value==='0'){
+    try{el.select();}catch(_){}
+  }
+});
 $('ec8bRows').addEventListener('input',updateSheet);
 $('ec8bRows').addEventListener('click',event=>{
+  if(event.target.matches('input[type="number"]') && event.target.value==='0'){
+    try{event.target.select();}catch(_){}
+    return;
+  }
   if(!event.target.matches('.ec-zero'))return;
   const row=event.target.closest('tr');
   for(const p of sheetParties){
