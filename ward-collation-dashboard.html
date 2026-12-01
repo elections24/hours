@@ -250,6 +250,15 @@
 #backupLength {white-space:nowrap;font-variant-numeric:tabular-nums;}
 #backupFeedback {overflow-wrap:anywhere;margin:12px 0 0;}
 #backupFeedback:empty {display:none;}
+
+.pu-backup-request-item{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px;background:#fff}
+.pu-backup-request-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pu-backup-request-head strong{display:block;font-size:13px;line-height:1.4}
+.pu-backup-request-head small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.pu-backup-request-message{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.6;margin:12px 0;color:var(--ink)}
+.pu-backup-request-meta{display:flex;flex-wrap:wrap;gap:7px 13px;padding-top:9px;border-top:1px solid #edf1ee;color:var(--muted);font-size:10px}
+.pu-backup-request-meta a{color:var(--g);font-weight:800;text-decoration:none}
+#pollingUnitBackupRequestsPanel[hidden]{display:none!important}
 </style><style>
 pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)}
 .ec8a-compare-table{font-variant-numeric:tabular-nums}
@@ -305,7 +314,12 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
     <button class="btn" id="sendWardBackup" type="submit">Submit request</button>
     <p id="backupFeedback" role="status" aria-live="polite"></p>
   </form>
-  <button class="btn secondary" type="button" data-go="submissions" data-filter="backup">View polling-unit backup requests</button>
+  <button class="btn secondary" type="button" id="viewPollingUnitBackupRequests" aria-expanded="false" aria-controls="pollingUnitBackupRequestsPanel">View polling-unit backup requests</button>
+  <section class="panel" id="pollingUnitBackupRequestsPanel" hidden aria-label="Polling-unit backup requests">
+    <div class="panelhead"><h2>Polling-unit backup requests</h2><span class="tag" id="pollingUnitBackupRequestCount">0 requests</span></div>
+    <p class="muted" id="pollingUnitBackupRequestSummary">Requests submitted by polling units in your assigned ward.</p>
+    <div id="pollingUnitBackupRequestList"><div class="empty">Loading polling-unit backup requests…</div></div>
+  </section>
 </section>
 <section class="view" id="view-upload-menu">
   <h1>Upload</h1>
@@ -1006,7 +1020,29 @@ async function openPuStatus(code){
 function renderCollation(){const sources=allSubmissions();const units=new Set(data.ec8a.map(unitCode).filter(x=>x!=='—'));$('cEc8a').textContent=data.ec8a.length;$('cUnits').textContent=units.size;$('cIncidents').textContent=data.reports.length+data.alerts.length;$('cEvidence').textContent=data.evidence.length;const groups=[['EC8A results',data.ec8a],['Evidence uploads',data.evidence],['Polling-unit reports',data.reports],['Vote-buying alerts',data.alerts],['Backup requests',data.backups]];$('collationSources').innerHTML=groups.map(([label,items])=>`<div class="source-item"><div><strong>${label}</strong><p>${items.length} record(s) in ${items[0]?esc(items[0]._collection):'existing collection'}${items.length?' · Latest: '+esc(fmt(items.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt))[0].createdAt)):''}</p></div><span class="tag">${items.length}</span></div>`).join('');}
 function renderHistory(){const rows=data.collations.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt));$('historyTable').innerHTML=rows.length?`<table><thead><tr><th>Collation date</th><th>Status</th><th>Source records</th><th>Valid votes</th><th>Created by</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmt(r.collationDate||r.createdAt))}</td><td>${statusTag(r.reviewStatus||r.status)}</td><td>${esc(r.sourceCounts?.total??r.sourceSubmissionIds?.length??0)}</td><td>${esc(r.wardTotals?.validVotes??'—')}</td><td>${esc(r.createdByName||r.createdBy||'—')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No ward collation records have been saved yet.</div>'}
 
-function renderAll(){renderSubmissions();renderEc8aComparison();renderCollation();renderHistory()}
+function renderPollingUnitBackupRequests(){
+  const panel=$('pollingUnitBackupRequestsPanel');
+  const list=$('pollingUnitBackupRequestList');
+  const count=$('pollingUnitBackupRequestCount');
+  const summary=$('pollingUnitBackupRequestSummary');
+  if(!panel||!list||!count||!summary)return;
+  const rows=(data.backups||[]).slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt));
+  count.textContent=rows.length+' request'+(rows.length===1?'':'s');
+  summary.textContent=rows.length
+    ? rows.length+' backup request'+(rows.length===1?'':'s')+' received from polling units in '+(assignment.ward||'your assigned ward')+'. New requests appear automatically.'
+    : 'No polling-unit backup requests have been received for '+(assignment.ward||'this ward')+' yet.';
+  if(!rows.length){list.innerHTML='<div class="empty">No polling-unit backup requests found in this ward.</div>';return;}
+  list.innerHTML=rows.map((r,index)=>{
+    const puName=first(r.pollingUnitName,r.pollingUnit,r.unitName,r.geography?.pollingUnit,r.name,'Polling unit');
+    const puCode=first(r.pollingUnitCode,r.geography?.pollingUnitCode,r.unitCode,'');
+    const message=first(r.message,r.backupRequest,r.requestText,r.details,r.description,r.reason,'No request text was included in this submission.');
+    const sender=first(r.agentName,r.fullName,r.submittedByName,r.createdByName,'Polling Unit Agent');
+    const phone=first(r.agentPhone,r.phone,r.phoneNumber,r.mobile,r.mobileNumber,r.contactPhone,'');
+    const status=first(r.status,r.requestStatus,'Submitted');
+    return `<article class="pu-backup-request-item"><div class="pu-backup-request-head"><div><strong>${esc(puName)}</strong>${puCode?`<small>Polling Unit Code: ${esc(puCode)}</small>`:''}</div><span class="tag">${esc(String(status).replaceAll('_',' '))}</span></div><p class="pu-backup-request-message">${esc(message)}</p><div class="pu-backup-request-meta"><span>${esc(sender)}</span><span>${esc(fmt(r.createdAt))}</span>${phone?`<a href="tel:${esc(String(phone).replace(/[^+\d]/g,''))}">${esc(phone)}</a>`:''}</div></article>`;
+  }).join('');
+} 
+function renderAll(){renderSubmissions();renderEc8aComparison();renderCollation();renderHistory();renderPollingUnitBackupRequests()}
 function openDetail(col,id){const map={ec8aResults:data.ec8a,evidenceUploads:data.evidence,pollingUnitReports:data.reports,voteBuyingAlerts:data.alerts,backupRequests:data.backups};const d=(map[col]||[]).find(x=>x.id===id);if(!d)return;$('detailTitle').textContent=typeLabel(d);let fields=[['Polling unit',nameOf(d)],['Polling unit code',unitCode(d)],['Agent',agentName(d)],['Election',d.electionName||d.electionType],['Candidate',d.candidateName],['Status',d.status||d.reportStatus],['Submitted',fmt(d.createdAt)],['Report type',d.reportType],['Details',d.details||d.category||d.incidentType],['Ballot accounting',d.ballotAccounting?JSON.stringify(d.ballotAccounting):'—'],['Party results',d.partyResults?JSON.stringify(d.partyResults):'—']];let html=`<div class="detailgrid">${fields.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(typeof v==='object'?JSON.stringify(v):v)}</b></div>`).join('')}</div>`;const url=first(d.cloudinaryUrl,d.secure_url,d.cloudinary?.secure_url,'');if(url)html+=`<p><a class="evidence-link" href="${esc(url)}" target="_blank" rel="noopener">Open supporting evidence</a></p>`;$('detailContent').innerHTML=html;$('detailModal').classList.add('show')}
 let wardViewStack=['overview'];
 function syncBackButton(){const b=$('topBackBtn');if(b)b.disabled=wardViewStack.length<=1&&!document.querySelector('.modal.show')}
@@ -1709,6 +1745,14 @@ backupText.addEventListener('input', () => {
   storeBackupDraft();
   $('backupFeedback').textContent = '';
   $('backupLength').textContent = backupText.value.length + ' / 2,000';
+});
+$('viewPollingUnitBackupRequests').addEventListener('click',()=>{
+  const panel=$('pollingUnitBackupRequestsPanel');
+  const button=$('viewPollingUnitBackupRequests');
+  const opening=panel.hidden;
+  panel.hidden=!opening;
+  button.setAttribute('aria-expanded',String(opening));
+  if(opening)renderPollingUnitBackupRequests();
 });
 $('wardBackupForm').addEventListener('submit', async event => {
   event.preventDefault();
