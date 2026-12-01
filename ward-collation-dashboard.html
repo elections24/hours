@@ -291,6 +291,10 @@
  .ec-paper .ec-matrix{min-width:1550px}
 }
 
+
+.ec-paper .ec-matrix tbody tr[data-source-ec8a-id] td{background:#fbfefc}
+.ec-paper .ec-matrix tbody tr[data-source-ec8a-id] td:first-of-type{box-shadow:inset 0 2px 0 #e0efe6}
+
 </style><style>
 pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)}
 .ec8a-compare-table{font-variant-numeric:tabular-nums}
@@ -416,7 +420,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 </section>
 <section class="view" id="view-ward-loss-ec8b-eform">
 <div class="eyebrow">Successful Ward Collation</div><h1>Fill EC8B E-Form</h1>
-<p class="sub">Use the 2023 presidential EC8B layout below. Copy each polling unit onto its numbered line. Swipe across the table for the party columns and vote totals. Leave unused lines blank.</p>
+<p class="sub">Each assigned polling unit is listed with its latest successful EC8A figures, including voter counts, party votes, valid votes, rejected votes, votes cast and unused ballot papers. Review and edit any figure before saving. Swipe horizontally to view all party and ballot-accounting columns. Unused lines remain blank.</p>
 <form id="manualEc8b" class="panel ec-paper">
 <fieldset id="ec8bEntry" aria-label="Ward EC8B">
 <div id="ec8bSheetHead"></div>
@@ -602,7 +606,7 @@ function listen(col,key){
     if(key==='pus') rows=rows.filter(r=>String(r.wardCode||r.geography?.wardCode||'')===String(assignment.wardCode));
     if(key==='collations') rows=rows.filter(r=>String(r.wardCode||'')===String(assignment.wardCode));
     data[key]=rows;
-    if(key==='pus' && $('ec8bRows')) prefillEc8bPollingUnits();
+    if((key==='pus'||key==='ec8a') && $('ec8bRows')) prefillEc8bPollingUnits();
     renderAll();
   },e=>{
     console.error('Listener error',col,e);
@@ -1260,9 +1264,9 @@ const sheetParties = 'A AA AAC ADC ADP APC APGA APM APP BP LP NNPP NRM PDP PRP S
 const sheetColumns = [
   ['name','Name'],['code','Code'],['registeredVoters','No. of registered voters'],
   ['accreditedVoters','No. of accredited voters'],...sheetParties.map(p=>[p,p]),
-  ['paperValid','Total valid votes'],['rejectedVotes','Rejected votes'],['paperCast','Total votes cast']
+  ['paperValid','Total valid votes'],['rejectedVotes','Rejected votes'],['paperCast','Total votes cast'],['unusedBallotPapers','Unused ballot papers']
 ];
-const sheetMeasures = ['registeredVoters','accreditedVoters','validVotes','rejectedVotes','votesCast'];
+const sheetMeasures = ['registeredVoters','accreditedVoters','validVotes','rejectedVotes','votesCast','unusedBallotPapers'];
 function sheetHeading(scope,serial,editable){
   const geo=[['State','state'],['Local Government Area','lga'],['Registration Area / Ward','ward']];
   const field=(label,value,code)=>`<div class="ec-geo-item"><small>${label}</small><strong>${esc(value||'—')}</strong><small>Code</small><strong class="ec-geo-code">${esc(code||'—')}</strong></div>`;
@@ -1273,12 +1277,15 @@ function sheetHeading(scope,serial,editable){
     <div class="ec-geo-scroll" role="region" tabindex="0" aria-label="Assigned state, local government and ward details"><div class="ec-geography ec-geography-wide">${geo.map(([label,key])=>field(label,scope[key],scope[key+'Code'])).join('')}</div></div>`;
 }
 function sheetTableHead(){
-  return `<thead><tr><th colspan="5" scope="colgroup">Polling units</th><th colspan="18" scope="colgroup">Votes received by political parties</th>${sheetColumns.slice(-3).map(([,label])=>'<th rowspan="2" scope="col">'+label+'</th>').join('')}</tr>
-    <tr><th scope="col">S/N</th>${sheetColumns.slice(0,-3).map(([,label])=>'<th scope="col">'+label+'</th>').join('')}</tr></thead>`;
+  const partyStart=sheetColumns.findIndex(([key])=>key===sheetParties[0]);
+  const accounting=sheetColumns.slice(-4);
+  const base=sheetColumns.slice(0,partyStart);
+  return `<thead><tr><th colspan="5" scope="colgroup">Polling units</th><th colspan="${sheetParties.length}" scope="colgroup">Votes received by political parties</th><th colspan="4" scope="colgroup">Ballot accounting</th></tr>
+    <tr><th scope="col">S/N</th>${base.map(([,label])=>'<th scope="col">'+label+'</th>').join('')}${sheetParties.map(p=>'<th scope="col">'+esc(p)+'</th>').join('')}${accounting.map(([,label])=>'<th scope="col">'+esc(label)+'</th>').join('')}</tr></thead>`;
 }
 function sheetFooter(ward,parties,valid,cast){
-  const ordered=[ward.registeredVoters,ward.accreditedVoters,...sheetParties.map(p=>parties[p]),valid,ward.rejectedVotes,cast];
-  return '<tr><th colspan="3" scope="row">Total no. of votes</th>'+ordered.map(n=>'<td>'+esc(n??'')+'</td>').join('')+'</tr>';
+  const ordered=[ward.registeredVoters,ward.accreditedVoters,...sheetParties.map(p=>parties[p]),valid,ward.rejectedVotes,cast,ward.unusedBallotPapers];
+  return '<tr><th colspan="3" scope="row">Ward totals</th>'+ordered.map(n=>'<td>'+esc(n??0)+'</td>').join('')+'</tr>';
 }
 function sheetSignatures(agents,editable){
   const group=(parties)=>'<tr>'+parties.map(p=>{
@@ -1294,30 +1301,83 @@ function sheetOfficer(officer,date,editable){
 }
 
 const manualForm=$('manualEc8b');
-let ec8bRef=null, savingEc8b=false, ec8bPrefillSignature='';
+let ec8bRef=null, savingEc8b=false, ec8bPrefillSignature='', ec8bUserEdited=false;
+function latestSuccessfulEc8aByPu(){
+  const latest=new Map();
+  for(const record of (data.ec8a||[])){
+    if(String(record.reportType||'').toLowerCase()!=='successful_election')continue;
+    const code=puCodeOf(record), key=puCodeKey(code);
+    if(!key)continue;
+    const previous=latest.get(key);
+    if(!previous || dateMs(record.createdAt)>dateMs(previous.createdAt))latest.set(key,record);
+  }
+  return latest;
+}
+function ec8aValuesForUnit(record){
+  const ba=record?.ballotAccounting||{};
+  const partyVotes=Object.fromEntries(sheetParties.map(p=>[p,0]));
+  for(const item of (Array.isArray(record?.partyResults)?record.partyResults:[])){
+    const party=String(first(item.party,item.partyName,item.abbreviation,item.partyCode,item.code,'')).trim().toUpperCase();
+    if(!party || !(party in partyVotes))continue;
+    const value=Number(item.votes??item.voteCount??item.totalVotes??0);
+    if(Number.isFinite(value) && value>=0)partyVotes[party]=value;
+  }
+  const calculatedValid=Object.values(partyVotes).reduce((sum,value)=>sum+value,0);
+  const valid=Number(ba.totalValidVotes??calculatedValid);
+  const rejected=Number(ba.rejectedBallots??0);
+  const cast=Number(ba.totalUsedBallotPapers??(valid+rejected));
+  const safeNumber=value=>{
+    const n=Number(value);
+    return Number.isFinite(n)&&n>=0?n:0;
+  };
+  return {
+    registeredVoters:safeNumber(ba.voters??record.registeredVoters??0),
+    accreditedVoters:safeNumber(ba.accreditedVoters??record.accreditedVoters??0),
+    partyVotes,
+    paperValid:safeNumber(valid),
+    rejectedVotes:safeNumber(rejected),
+    paperCast:safeNumber(cast),
+    unusedBallotPapers:safeNumber(ba.unusedBallotPapers??record.unusedBallotPapers??0)
+  };
+}
 function assignedPollingUnits(){
-  return (data.pus||[]).map(p=>({
-    name:first(p.pollingUnitName,p.pollingUnit,p.unitName,p.name,p.title,p.label,p.pollingUnitCode,p.code,p.id,'Unnamed polling unit'),
-    code:first(p.pollingUnitCode,p.code,p.unitCode,p.id,'')
-  })).filter(p=>p.name||p.code).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
+  const latest=latestSuccessfulEc8aByPu();
+  return (data.pus||[]).map(p=>{
+    const code=String(first(p.pollingUnitCode,p.code,p.unitCode,p.id,'')).trim();
+    const name=first(p.pollingUnitName,p.pollingUnit,p.unitName,p.name,p.title,p.label,code,'Unnamed polling unit');
+    const result=latest.get(puCodeKey(code));
+    return {name,code,result,resultValues:result?ec8aValuesForUnit(result):null};
+  }).filter(p=>p.name||p.code).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
 }
 function prefillEc8bPollingUnits(force=false){
-  const units=assignedPollingUnits(), signature=JSON.stringify(units);
+  const units=assignedPollingUnits();
+  const signature=JSON.stringify(units.map(u=>({name:u.name,code:u.code,resultId:u.result?.id,values:u.resultValues})));
   if(!force && signature===ec8bPrefillSignature)return;
-  const rows=Array.from($('ec8bRows').rows);
-  const hasManualEdits=rows.some(row=>Array.from(row.querySelectorAll('input')).some(el=>
-    !['name','code'].includes(el.dataset.key) && el.value!=='' && el.value!=='0'
-  ));
-  if(hasManualEdits && !force)return;
+  // Once the Ward Agent edits any field, never replace their work from a live listener.
+  if(ec8bUserEdited && !force)return;
   ec8bPrefillSignature=signature;
   $('ec8bRows').replaceChildren();
   for(let i=0;i<Math.max(22,units.length);i++){
     const row=addSheetRow(), unit=units[i];
-    if(unit){
-      const name=row.querySelector('[data-key="name"]'), code=row.querySelector('[data-key="code"]');
-      name.value=unit.name; code.value=unit.code;
-      name.readOnly=true; code.readOnly=true;
-      sheetParties.forEach(p=>{row.querySelector('[data-key="'+p+'"]').value='0';});
+    if(!unit)continue;
+    const name=row.querySelector('[data-key="name"]'), code=row.querySelector('[data-key="code"]');
+    name.value=unit.name; code.value=unit.code;
+    name.readOnly=true; code.readOnly=true;
+    if(unit.resultValues){
+      const v=unit.resultValues;
+      row.querySelector('[data-key="registeredVoters"]').value=String(v.registeredVoters);
+      row.querySelector('[data-key="accreditedVoters"]').value=String(v.accreditedVoters);
+      row.querySelector('[data-key="paperValid"]').value=String(v.paperValid);
+      row.querySelector('[data-key="rejectedVotes"]').value=String(v.rejectedVotes);
+      row.querySelector('[data-key="paperCast"]').value=String(v.paperCast);
+      row.querySelector('[data-key="unusedBallotPapers"]').value=String(v.unusedBallotPapers);
+      sheetParties.forEach(p=>{
+        row.querySelector('[data-key="'+p+'"]').value=String(v.partyVotes[p]??0);
+      });
+      row.dataset.sourceEc8aId=unit.result.id||'';
+      row.title='Figures imported from the latest successful polling-unit EC8A. All figures remain editable.';
+    }else{
+      row.title='No successful polling-unit EC8A result found yet. Enter or verify the figures manually.';
     }
   }
   updateSheet();
@@ -1333,6 +1393,7 @@ function addSheetRow(){
   return row;
 }
 function resetSheet(){
+  ec8bUserEdited=false;
   $('ec8bRows').replaceChildren();
   for(let i=0;i<Math.max(22,assignedPollingUnits().length);i++) addSheetRow();
   ec8bPrefillSignature='';
@@ -1364,7 +1425,7 @@ function updateSheet(){
     const normalized=code.toUpperCase();
     if(!code || codes.has(normalized)) inputs.code.setCustomValidity(code?'This polling unit code appears twice.':'Enter the polling unit code.');
     codes.add(normalized);
-    const unit={rowNumber:i+1,name,code,registeredVoters:num('registeredVoters'),accreditedVoters:num('accreditedVoters'),partyVotes,validVotes,rejectedVotes,votesCast,paperValidVotes:num('paperValid'),paperVotesCast:num('paperCast')};
+    const unit={rowNumber:i+1,name,code,registeredVoters:num('registeredVoters'),accreditedVoters:num('accreditedVoters'),partyVotes,validVotes,rejectedVotes,votesCast,paperValidVotes:num('paperValid'),paperVotesCast:num('paperCast'),unusedBallotPapers:num('unusedBallotPapers')};
     pollingUnits.push(unit);
     for(const k of sheetMeasures)wardTotals[k]+=unit[k]??0;
     for(const p of sheetParties)partyTotals[p]+=partyVotes[p]??0;
@@ -1382,14 +1443,14 @@ function updateSheet(){
 }
 $('ec8bMatrix').insertAdjacentHTML('afterbegin',sheetTableHead());
 $('ec8bCertification').innerHTML=sheetOfficer({},'',true)+sheetSignatures([],true);
-$('ec8bAdd').onclick=()=>addSheetRow().querySelector('input').focus();
+$('ec8bAdd').onclick=()=>{ec8bUserEdited=true;addSheetRow().querySelector('input').focus();};
 $('ec8bRows').addEventListener('focusin',event=>{
   const el=event.target;
   if(el.matches('input[type="number"]') && el.value==='0'){
     try{el.select();}catch(_){}
   }
 });
-$('ec8bRows').addEventListener('input',updateSheet);
+$('ec8bRows').addEventListener('input',()=>{ec8bUserEdited=true;updateSheet();});
 $('ec8bRows').addEventListener('click',event=>{
   if(event.target.matches('input[type="number"]') && event.target.value==='0'){
     try{event.target.select();}catch(_){}
@@ -1405,7 +1466,7 @@ $('ec8bRows').addEventListener('click',event=>{
 });
 resetSheet();
 $('ec8bNew').onclick=()=>{
-  manualForm.reset();ec8bRef=null;$('ec8bEntry').disabled=false;
+  manualForm.reset();ec8bRef=null;ec8bUserEdited=false;$('ec8bEntry').disabled=false;
   $('ec8bNew').hidden=true;$('ec8bStatus').className='notice';resetSheet();
 };
 
