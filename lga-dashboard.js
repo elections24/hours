@@ -536,6 +536,39 @@ const uploadGroups = {
 };
 const uploadPanel=$('lgaUploadView');
 let uploadGroup='', uploadAction='', uploadSession=0, uploadBusy=false, pendingMedia=null;
+// Confirm saved items for the current agent and assignment, including older uploads.
+let verifiedUploads=null, verifiedFinal=null, uploadCheckFailed=false, stopSavedItems=()=>{};
+function regionalState(key){
+  if(key==='final')return verifiedFinal===null?'Checking submissions…':verifiedFinal?'Submitted':'';
+  return uploadCheckFailed?'Unable to verify submission':verifiedUploads===null?'Checking submissions…':verifiedUploads.has(key)?'Submitted':'';
+}
+function paintRegional(){
+  const update=(button,label)=>{
+    if(!button)return;
+    const target=button.querySelector('span') || button;
+    target.dataset.actionLabel ||= target.textContent;
+    target.textContent=label?target.dataset.actionLabel+' · '+label:target.dataset.actionLabel;
+    if(label){button.dataset.savedItem='1';button.disabled=true;}
+    else if(button.dataset.savedItem){delete button.dataset.savedItem;button.disabled=false;}
+  };
+  for(const tile of uploadPanel.querySelectorAll('[data-action]'))update(tile,regionalState(uploadGroup+'/'+tile.dataset.action));
+  if(uploadAction)update(uploadPanel.querySelector('[type=submit]'),regionalState(uploadGroup+'/'+uploadAction));
+  update($('saveLgaBtn'),regionalState('final'));
+}
+function watchRegional(){
+  stopSavedItems();verifiedUploads=null;verifiedFinal=null;uploadCheckFailed=false;
+  const uid=user.uid,scope={stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,electionType:assignment.electionType,candidateId:assignment.candidateId,createdBy:uid};
+  const current=()=>uid===auth.currentUser?.uid && Object.entries(scope).every(([k,v])=>k==='createdBy'||assignment[k]===v);
+  const filters=Object.entries(scope).map(([k,v])=>where(k,'==',v));
+  const listen=(name,success,failure)=>onSnapshot(query(collection(db,name),...filters),{includeMetadataChanges:true},snap=>{
+    if(!current() || snap.metadata.fromCache || snap.metadata.hasPendingWrites)return;
+    success(snap.docs.map(d=>d.data()));paintRegional();
+  },()=>{if(current()){failure();paintRegional();}});
+  const uploads=listen('lgaEvidenceUploads',rows=>{uploadCheckFailed=false;verifiedUploads=new Set(rows.map(r=>r.category+'/'+r.action));},()=>{uploadCheckFailed=true;});
+  const final=listen('lgaCollations',rows=>{verifiedFinal=rows.some(r=>r.status==='submitted');},()=>{verifiedFinal=null;});
+  stopSavedItems=()=>{uploads();final();};paintRegional();
+}
+
 function uploadTile(key,label,group=false){
   return '<button type="button" class="upload-tile" data-'+(group?'group':'action')+'="'+key+'"><span>'+label+'</span><span aria-hidden="true">›</span></button>';
 }
@@ -547,7 +580,7 @@ function showUploadMenu(group=''){
   uploadPanel.innerHTML='<div class="upload-grid">'+(group
     ?Object.entries(uploadGroups[group].actions).map(([k,v])=>uploadTile(k,v)).join('')
     :Object.entries(uploadGroups).map(([k,v])=>uploadTile(k,v.label,true)).join(''))+'</div>';
-  $('uploadHeading').focus();
+  paintRegional();$('uploadHeading').focus();
 }
 function lineInputs(success){
   const txt=(key,label)=>'<label>'+label+'<input data-cell="'+key+'" maxlength="160"></label>';
@@ -581,7 +614,7 @@ function showUploadAction(action){
   uploadPanel.innerHTML='<form class="panel upload-entry"><fieldset class="upload-controls">'+content+
     '<button class="btn" type="submit">'+(eform?'Save '+formName+' E-Form':'Upload file')+'</button></fieldset><p role="status" class="upload-feedback"></p></form>';
   if(eform)updateLines();
-  $('uploadHeading').focus();
+  paintRegional();$('uploadHeading').focus();
 }
 $('lgaUploadButton').addEventListener('click',()=>{if(uploadBusy){switchView('uploads');return;}if(uploadAction){switchView('uploads');return;}showUploadMenu();});
 $('uploadBack').addEventListener('click',()=>{
@@ -734,7 +767,7 @@ async function entryHash(bytes){
 uploadPanel.addEventListener('submit',async event=>{
   event.preventDefault();
   const form=event.target;
-  if(uploadBusy || !form.reportValidity())return;
+  if(uploadBusy || regionalState(uploadGroup+'/'+uploadAction) || !form.reportValidity())return;
   const uid=auth.currentUser?.uid, session=uploadSession, feedback=form.querySelector('[role=status]');
   const sameSession=()=>uid && uid===auth.currentUser?.uid && session===uploadSession;
   const group=uploadGroup,action=uploadAction,eform=action==='eform';
@@ -751,7 +784,8 @@ uploadPanel.addEventListener('submit',async event=>{
     const manual=eform?lgaEntryData(form):null;
     const encoder=new TextEncoder();
     const fingerprint=file?await uploadFingerprint(file):manual;
-    const id=await entryHash(encoder.encode(JSON.stringify([common,fingerprint])));
+    const id=await entryHash(encoder.encode(JSON.stringify(common)));
+    const retryKey=id+':'+(file?fingerprint:'form');
     if(!sameSession())return;
     const ref=doc(db,'lgaEvidenceUploads',id);
     let payload={form:manual};
@@ -761,17 +795,17 @@ uploadPanel.addEventListener('submit',async event=>{
       catch(error){ if(error.code!=='permission-denied') throw error; }
       if(!sameSession())return;
       if(previous && Object.entries(common).every(([key,value])=>previous[key]===value)){
-        feedback.textContent='Already saved. Reference: '+id;
+        feedback.textContent='Submitted successfully.';
         saved=true;return;
       }
       feedback.textContent='Uploading file…';
-      if(pendingMedia?.id!==id){
+      if(pendingMedia?.id!==retryKey){
         const prepared=video?await prepareAgentVideo(file,msg=>{feedback.textContent=msg;},sameSession):file;
         if(!sameSession())return;
         feedback.textContent='Uploading file…';
         const media=await uploadLgaFile(prepared,video);
         if(!sameSession())return;
-        pendingMedia={id,media};
+        pendingMedia={id:retryKey,media};
       }
       payload={media:pendingMedia.media};
     }
@@ -783,7 +817,7 @@ uploadPanel.addEventListener('submit',async event=>{
       if(!prior || !Object.entries(common).every(([k,v])=>prior[k]===v))throw error;
     }
     if(!sameSession())return;
-    feedback.textContent='Saved. Reference: '+id;
+    feedback.textContent='Submitted successfully.';
     pendingMedia=null;saved=true;
   }catch(error){
     if(sameSession())feedback.textContent=(pendingMedia?'File uploaded. Saving its reference is pending. ':'')+
@@ -791,6 +825,7 @@ uploadPanel.addEventListener('submit',async event=>{
   }finally{
     if(session===uploadSession){
       uploadBusy=false;$('uploadBack').disabled=false;form.querySelector('fieldset').disabled=saved;
+      if(saved)verifiedUploads?.add(group+'/'+action);paintRegional();
     }
   }
 });
@@ -845,14 +880,14 @@ function displayProfile(u,userData,agentData){
  $('candidateTitle').textContent=assignment.candidateName||'Not specified';
  $('lgaCodeTitle').textContent=assignment.lgaCode;
  $('collationDate').value=new Date().toISOString().slice(0,10);
- renderProfile();loadData();
+ renderProfile();loadData();watchRegional();
 }
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('loginBtn');b.disabled=true;b.textContent='Signing in…';try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim(),$('loginPassword').value)}catch(err){notice('loginNotice','Sign-in was unsuccessful. Check your details and connection, then try again.',true)}finally{b.disabled=false;b.textContent='Sign in securely'}});
 let profileStops=[], authGeneration=0;
 function clearDashboard(){
  $('appView').classList.add('hidden');
  user=null; profile={}; assignment={};
- uploadSession++; uploadGroup=uploadAction=''; uploadBusy=false; pendingMedia=null;
+ stopSavedItems();verifiedUploads=null;verifiedFinal=null;uploadSession++; uploadGroup=uploadAction=''; uploadBusy=false; pendingMedia=null;
  uploadPanel.replaceChildren(); $('uploadBack').disabled=false; $('lgaUploadButton').disabled=true;
  feedGeneration++;
  unsubs.forEach(stop=>stop()); unsubs=[];
@@ -946,7 +981,7 @@ $('wardEvidenceModal').addEventListener('keydown',e=>{
 });
 $('closeDetail').addEventListener('click',()=>$('detailModal').classList.remove('show'));$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('show')});
 $('lgaForm').addEventListener('submit',async e=>{
- e.preventDefault();const session=uploadSession;const btn=$('saveLgaBtn');btn.disabled=true;btn.textContent='Saving…';
+ e.preventDefault();const session=uploadSession;const btn=$('saveLgaBtn');if(btn.disabled || regionalState('final'))return;btn.disabled=true;btn.textContent='Saving…';
  try{
   if(!verified()||!assignment.lgaCode)throw new ScreenMessage('Your assigned Local Government is not loaded.');
   const rows=eligibleWardCollations();if(!rows.length)throw new ScreenMessage('No eligible ward collation records are available. Nothing can be submitted yet.');
@@ -962,12 +997,13 @@ $('lgaForm').addEventListener('submit',async e=>{
    lgaTotals:{validVotes:t.valid,rejectedBallots:t.rejected},
    summary:$('lgaSummary').value.trim(),discrepancies:$('lgaDiscrepancies').value.trim()
   };
-  await addDoc(collection(db,'lgaCollations'),payload);
+  const id=await entryHash(new TextEncoder().encode(JSON.stringify([payload.createdBy,payload.stateCode,payload.lgaCode||'',payload.electionType,payload.candidateId,'final'])));
+  await setDoc(doc(db,'lgaCollations',id),payload);verifiedFinal=true;
   if(session!==uploadSession || !verified())return;
-  notice('lgaNotice','Local Government collation saved successfully. Ward and polling-unit source records remain unchanged.');
+  notice('lgaNotice','Submitted successfully.');
   $('lgaForm').reset();$('collationDate').value=new Date().toISOString().slice(0,10);$('validVotes').value=t.valid;$('rejectedVotes').value=t.rejected;
  }catch(err){if(session===uploadSession)notice('lgaNotice',err instanceof ScreenMessage?err.message:'Could not save this collation. Check your connection and account assignment.',true)}
- finally{if(session===uploadSession){btn.disabled=false;btn.textContent='Save LGA Collation'}}
+ finally{if(session===uploadSession){btn.disabled=Boolean(regionalState('final'));paintRegional()}}
 });
   }
 })();

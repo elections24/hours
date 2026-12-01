@@ -154,7 +154,7 @@
 
 .over-resolution-card{margin:16px 0 4px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow)}.over-resolution-card h3{font-size:16px;margin:0 0 9px}.over-resolution-card>p{margin:0 0 12px}.resolution-confirm{display:flex;align-items:flex-start;gap:10px;padding:13px;background:#f5f8f6;border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.5;margin:12px 0}.resolution-confirm input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--g);margin-top:1px}.resolution-party-list{margin:12px 0}.resolution-party-list>strong{display:block;font-size:13px;margin-bottom:8px}.resolution-party-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.resolution-party-row input{width:110px;max-width:42%;padding:9px;border:1px solid var(--line);border-radius:8px;text-align:right}.resolution-submit{width:100%;padding:14px;margin-top:10px;font-size:14px}.resolution-done{padding:13px;background:#edf7f1;border:1px solid #cfe8d9;border-radius:10px}.resolution-done>strong{color:var(--g)}.resolution-done p{font-size:12px;line-height:1.5;color:var(--muted)}.resolution-done small{display:block;margin-top:10px;color:var(--muted)}.resolution-done .tablewrap{margin-top:10px}
 #ec8bReceiptLink[hidden]{display:none}.ward-evidence-form .btn{margin-top:16px}.ward-evidence-form [role="status"]:empty{display:none}
-</style>
+.completion:not(:empty),.pu-contact a,.row-source{display:block;font-size:.85rem}.ward-tile:disabled,.home-card:disabled{opacity:.64;cursor:default}.pu-contact{margin:.35em 0}</style>
 <style>
 .ec-paper,#manualWardForms,#manualWardForms details{min-width:0;max-width:100%}
 .ec-paper fieldset{border:0;padding:0;margin:0;min-inline-size:0}
@@ -361,7 +361,6 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <div class="field"><label for="wardEc8bElectionType">Election type</label><input id="wardEc8bElectionType" name="electionType" type="text" readonly placeholder="Loaded from agent assignment"></div>
 <div class="field"><label for="wardEc8bDocumentName">Document name</label><input id="wardEc8bDocumentName" name="documentName" type="text" value="Ward EC8B Form" readonly></div>
 <div class="field full"><label for="wardEc8bFile">EC8B photograph</label><input id="wardEc8bFile" name="evidence" type="file" accept="image/*,video/*" required><small class="muted">Select a photograph of the completed EC8B form.</small></div>
-<div class="field full"><label for="wardEc8bDescription">Evidence description</label><textarea id="wardEc8bDescription" name="description" placeholder="Add any relevant information about this EC8B evidence…"></textarea></div>
 </div>
 <div class="file-preview" id="wardEc8bPreview"><div class="file-meta" id="wardEc8bFileMeta"></div><div id="wardEc8bPreviewContent"></div></div>
 <div class="notice" id="wardEc8bTemplateNotice" role="status" aria-live="polite"></div><div class="form-actions"><button class="btn" type="submit">Upload EC8B evidence</button><button class="btn secondary" type="reset">Clear form</button></div>
@@ -370,19 +369,19 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 </section>
 <section class="view" id="view-ward-loss-ec8b-eform">
 <div class="eyebrow">Successful Ward Collation</div><h1>Fill EC8B E-Form</h1>
-<p class="sub">Use the 2023 presidential EC8B layout below. Copy each polling unit onto its numbered line. Swipe across the table for the party columns and vote totals. Leave unused lines blank.</p>
+<p class="sub">Review the polling units in your ward. Reported EC8A figures fill in automatically. Edit a figure to record the value on the ward collation form.</p>
 <form id="manualEc8b" class="panel ec-paper">
 <fieldset id="ec8bEntry" aria-label="Ward EC8B">
 <div id="ec8bSheetHead"></div>
 <div class="ec-scroll ec-results" role="region" tabindex="0" aria-label="EC8B polling unit results">
 <table class="ec-matrix" id="ec8bMatrix"><tbody id="ec8bRows"></tbody><tfoot id="ec8bTotals"></tfoot></table></div>
 <p class="muted" id="ec8bCount"></p><p id="ec8bChecks" aria-live="polite"></p>
-<button type="button" class="btn secondary" id="ec8bAdd">Add a continuation row</button>
+
 <div id="ec8bCertification"></div>
-<div class="form-actions"><button class="btn" type="submit">Save EC8B</button><button type="button" class="btn secondary" data-ward-back>Back</button></div>
-</fieldset>
+<div class="form-actions"><button class="btn" type="submit">Save EC8B</button></div>
+</fieldset><button type="button" class="btn secondary" data-ward-back>Back</button>
 <p class="notice" id="ec8bStatus" role="status" aria-live="polite"></p>
-<button class="btn secondary" id="ec8bNew" type="button" hidden>Start another EC8B</button>
+
 </form></section>
 
 <section class="view" id="view-ward-loss-duplicate">
@@ -394,7 +393,6 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <div class="field"><label for="wardEc8bDuplicateElection">Election type</label><input id="wardEc8bDuplicateElection" name="electionType" type="text" readonly placeholder="Loaded from agent assignment"></div>
 <div class="field"><label for="wardEc8bDuplicateDocument">Document name</label><input id="wardEc8bDuplicateDocument" name="documentName" type="text" value="Ward EC8B Duplicate Copy" readonly></div>
 <div class="field full"><label for="wardEc8bDuplicateFile">Duplicate EC8B copy</label><input id="wardEc8bDuplicateFile" name="evidence" type="file" accept="image/*,video/*" required><small class="muted">Select a photograph or PDF of the duplicate EC8B copy.</small></div>
-<div class="field full"><label for="wardEc8bDuplicateDescription">Evidence description</label><textarea id="wardEc8bDuplicateDescription" name="description" placeholder="Add any relevant information about this duplicate copy…"></textarea></div>
 </div>
 <div class="file-preview" id="wardEc8bDuplicatePreview"><div class="file-meta" id="wardEc8bDuplicateFileMeta"></div><div id="wardEc8bDuplicatePreviewContent"></div></div>
 <div class="notice" id="wardEc8bDuplicateNotice" role="status" aria-live="polite"></div><div class="form-actions"><button class="btn" type="submit">Upload Duplicate EC8B</button><button class="btn secondary" type="reset">Clear form</button></div>
@@ -532,14 +530,116 @@ async function loadProfile(u){user=u;const [us,ag]=await Promise.all([getDoc(doc
   const wardContext=[assignment.state,assignment.lga,assignment.ward].filter(Boolean).join(' · ') || assignment.wardCode;
   for (const id of ['wardEc8bContext','wardEc8bEFormContext','wardEc8bDuplicateContext']) if($(id)) $(id).textContent=wardContext;
   for (const id of ['wardEc8bElectionType','wardEc8bEFormElection','wardEc8bDuplicateElection']) if($(id)) $(id).value=assignment.electionName || assignment.electionType || '';$('agentName').textContent=first(profile.fullName,agent.fullName,u.displayName,u.email);if($('welcomeName'))$('welcomeName').textContent=first(profile.fullName,agent.fullName,u.displayName,u.email,'Agent').split(' ')[0];$('wardTitle').textContent=assignment.ward||'Assigned Ward';$('wardAddress').textContent=[assignment.lga,assignment.state].filter(Boolean).join(' · ');$('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');startListeners()}
+const extraData={contacts:[],incidentArchive:[]};
+const contactsFor=code=>extraData.contacts.filter(c=>puCodesMatch(c.pollingUnitCode,code));
+function contactLinks(code){
+  const contacts=contactsFor(code);
+  if(!contacts.length)return '<small>Registered phone unavailable</small>';
+  return contacts.map(c=>'<a href="tel:'+esc(String(c.phone).replace(/[^+0-9]/g,''))+'">'+esc(c.fullName)+' · '+esc(c.phone)+'</a>').join('<br>');
+}
+function reportOutcome(record){
+  const tag=[record.evidenceType,record.category,record.formType].filter(Boolean).join(' ').toLowerCase();
+  const classify=s=>/violence|violent/.test(s)?'violence':/over[_ -]?vot/.test(s)?'over_voting':/successful/.test(s)?'successful':'';
+  return classify(tag)||classify(String(record.reportType||'').toLowerCase());
+}
+function reportFields(d){
+  try{return typeof d.details==='string'?(JSON.parse(d.details)||{}):d.details || {};}catch{return {};}
+}
+function numberOrNull(v){return v==null||v===''||!Number.isSafeInteger(Number(v))||Number(v)<0?null:Number(v);}
+function unitSummary(record){
+  const a=record?.ballotAccounting || {};
+  const parties=Object.fromEntries((record?.partyResults || []).map(p=>[String(p.party || p.partyCode || p.partyName || '').toUpperCase(),numberOrNull(p.votes ?? p.voteCount)??0]));
+  const valid=numberOrNull(a.totalValidVotes)??(Object.keys(parties).length?Object.values(parties).reduce((sum,v)=>sum+v,0):null);
+  const rejected=numberOrNull(a.rejectedBallots);
+  return {parties,registeredVoters:numberOrNull(a.voters),accreditedVoters:numberOrNull(a.accreditedVoters),validVotes:valid,rejectedVotes:rejected,votesCast:valid!==null && rejected!==null?valid+rejected:null};
+}
+const metricLabels={registeredVoters:'Registered voters',accreditedVoters:'Accredited voters',validVotes:'Total valid votes',rejectedVotes:'Rejected votes',votesCast:'Total votes cast'};
+function scopedListen(name,fields,receive,error){
+  const uid=user.uid;
+  const filters=Object.entries(fields).map(([k,v])=>where(k,'==',v));
+  const stop=onSnapshot(query(collection(db,name),...filters),{includeMetadataChanges:true},snap=>{
+    if(auth.currentUser?.uid!==uid || snap.metadata.hasPendingWrites || snap.metadata.fromCache)return;
+    receive(snap.docs.map(d=>({...d.data(),id:d.id,_collection:name})));
+  },err=>{if(auth.currentUser?.uid===uid)error?.(err);});
+  unsubs.push(stop);
+}
+function incidentEform(d){
+  const fields=reportFields(d);
+  const values=[['Form serial number',fields.serialNumber],['Election',fields.electionTo],['Constituency',fields.constituency],['Polling unit',fields.pollingUnit || d.pollingUnit],['Polling unit code',fields.pollingUnitCode || d.pollingUnitCode],['Registered voters',fields.registeredVoters?.figures ?? d.registeredVoters?.figures],['PVCs collected',fields.pvcsCollected?.figures ?? d.pvcsCollected?.figures],['Reasons',(fields.reasons || d.reasons || []).join(', ')],['Presiding officer',fields.presidingOfficerName],['Date',fields.date],['Time',fields.time],['Signature / confirmation',fields.signatureConfirmation],['Stamp',fields.stampDetails]];
+  return '<article class="evidence-category-item"><strong>Form EC40G (PU) · '+esc(reportOutcome(d)==='violence'?'Violence':'Overvoting')+'</strong><div class="detailgrid">'+values.filter(([,v])=>v!=null && v!=='').map(([label,v])=>'<div><small>'+esc(label)+'</small><b>'+esc(v)+'</b></div>').join('')+'</div></article>';
+}
+const wardSlots={
+  'ward-loss-ec8b-upload':'WARD_EC8B','ward-loss-duplicate':'WARD_EC8B_DUPLICATE','ward-loss-ec8b-eform':'WARD_EC8B_EFORM',
+  'successful-video':'WARD_SUCCESSFUL_VIDEO','violence-ec40g':'WARD_VIOLENCE_EC40G','violence-video':'WARD_VIOLENCE_VIDEO','violence-duplicate':'WARD_VIOLENCE_DUPLICATE','expose-fake':'WARD_EXPOSE_ALTERED_COPY','expose-original':'WARD_EXPOSE_ORIGINAL','backup-request':'BACKUP',collation:'COLLATION'
+};
+const wardReady=new Set(),wardDone=new Set(),wardErrors=new Set();
+function wardFlag(type){return wardDone.has(type)?'Submitted':wardErrors.has(type)?'Unable to verify submission':wardReady.has(type)?'':'Checking submissions…';}
+function paintWardLocks(){
+  for(const [view,type] of Object.entries(wardSlots)){
+    const state=wardFlag(type);
+    const controls=[...document.querySelectorAll('[data-go="'+view+'"],#view-'+view+' [type="submit"]')];
+    for(const b of controls){
+      if(state){b.dataset.receiptLock='1';b.disabled=true;}
+      else if(b.dataset.receiptLock){b.disabled=false;delete b.dataset.receiptLock;}
+      const tile=b.matches('[data-go]');
+      if(tile){
+        let marker=b.querySelector('.completion');
+        if(!marker){marker=document.createElement('small');marker.className='completion';b.append(marker);}
+        marker.textContent=state;
+      }else{
+        b.dataset.originalLabel ||= b.textContent;
+        b.textContent=state || b.dataset.originalLabel;
+      }
+    }
+  }
+}
+function wardConfirmed(type){wardDone.add(type);paintWardLocks();}
+async function fixedId(namespace,prefix=''){
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(namespace)));
+  return prefix+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function saveWardRecord(ref,record){
+  try{await setDoc(ref,record);}
+  catch(error){
+    if(error.code!=='permission-denied')throw error;
+    const prior=(await getDocFromServer(ref).catch(()=>null))?.data();
+    const fields=['agentUid','createdBy','stateCode','lgaCode','wardCode','candidateId','electionType','documentType','recordType','status'];
+    if(!prior || !fields.filter(k=>k in record).every(k=>prior[k]===record[k]))throw error;
+  }
+}
+function beginWardDirectory(){
+  const scope=ec8bAssignment(),{agentUid,...area}=scope;
+  scopedListen('wardPollingContacts',area,rows=>{extraData.contacts=rows;renderEc8aComparison();});
+  scopedListen('pollingUnitIncidentReports',area,rows=>{extraData.incidentArchive=rows.filter(r=>r.agentRole==='polling_unit_agent');renderAll();});
+  const evidenceTypes=Object.values(wardSlots).filter(t=>!['BACKUP','COLLATION'].includes(t));
+  function watch(name,fields,types,identify){
+    scopedListen(name,fields,rows=>{
+      types.forEach(t=>{wardReady.add(t);wardErrors.delete(t);});
+      rows.forEach(row=>{const t=identify(row);if(types.includes(t))wardDone.add(t);});
+      paintWardLocks();
+    },()=>{types.forEach(t=>wardErrors.add(t));paintWardLocks();});
+  }
+  watch('wardEvidenceOfLoss',scope,evidenceTypes,r=>r.status==='submitted'&&r.documentType);
+  watch('wardBackupRequests',scope,['BACKUP'],()=> 'BACKUP');
+  watch('wardCollations',{wardCode:scope.wardCode,createdBy:agentUid,electionType:scope.electionType},['COLLATION'],r=>r.status==='submitted'&&(!r.candidateId||r.candidateId===scope.candidateId)&&'COLLATION');
+  paintWardLocks();
+}
+
 function listen(col,key){
   // Live queries are scoped to the Ward Agent's assigned ward.
   const constraints=[where('wardCode','==',String(assignment.wardCode))];
   if(key!=='pus'&&key!=='collations'&&assignment.electionType){
     constraints.push(where('electionType','==',String(assignment.electionType)));
   }
+  if(!['pus','collations'].includes(key)){
+    for(const field of ['stateCode','lgaCode','candidateId'])constraints.push(where(field,'==',ec8bAssignment()[field]));
+  }
   const q=query(collection(db,col),...constraints);
-  const unsub=onSnapshot(q,s=>{
+  const uid=user.uid;
+  const unsub=onSnapshot(q,{includeMetadataChanges:true},s=>{
+    if(auth.currentUser?.uid!==uid || s.metadata.fromCache || s.metadata.hasPendingWrites)return;
+    if(key==='pus')rosterReady=true;
+    if(key==='ec8a')resultsReady=true;
     let rows=s.docs.map(d=>({id:d.id,...d.data(),_collection:col}));
     if(['ec8a','evidence','reports','alerts','backups'].includes(key)){
       rows=rows.filter(r=>
@@ -556,6 +656,8 @@ function listen(col,key){
     if(key==='pus') rows=rows.filter(r=>String(r.wardCode||r.geography?.wardCode||'')===String(assignment.wardCode));
     if(key==='collations') rows=rows.filter(r=>String(r.wardCode||'')===String(assignment.wardCode));
     data[key]=rows;
+    if(key==='ec8a' && rows.some(r=>r.formType==='EC8B' && r.status==='uploaded' && r.agentUid===uid))wardConfirmed('WARD_EC8B');
+    if(key==='ec8a'||key==='pus')syncSheet();
     renderAll();
   },e=>{
     console.error('Listener error',col,e);
@@ -564,8 +666,8 @@ function listen(col,key){
   });
   unsubs.push(unsub);
 }
-function startListeners(){if(listenersStarted)return;listenersStarted=true;renderWardLossTemplateContext();listen('ec8aResults','ec8a');listen('evidenceUploads','evidence');listen('pollingUnitReports','reports');listen('voteBuyingAlerts','alerts');listen('backupRequests','backups');listen('geographyPollingUnits','pus');listen('wardCollations','collations')}
-function allSubmissions(){return [...data.ec8a,...data.evidence,...data.reports,...data.alerts,...data.backups].sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt))}function dateMs(v){const d=v?.toDate?v.toDate():new Date(v||0);return d.getTime()||0}function typeLabel(d){if(d._collection==='ec8aResults')return d.reportType==='over_voting'?'Over-voting EC8A':'Successful-election EC8A';if(d._collection==='evidenceUploads')return `Evidence: ${d.evidenceType||d.reportType||'File'}`;if(d._collection==='voteBuyingAlerts')return 'Vote-buying alert';if(d._collection==='backupRequests')return 'Backup request';return first(d.reportType,d.category,d.incidentType,'Polling-unit report').replaceAll('_',' ')}function unitCode(d){return first(d.pollingUnitCode,d.geography?.pollingUnitCode,'—')}function agentName(d){return first(d.fullName,d.agentName,d.email,d.agentUid,'—')}function statusTag(v){let s=String(v||'submitted').toLowerCase();let cls=s.includes('flag')||s.includes('over')?'warn':s.includes('reject')||s.includes('fail')?'bad':'';return `<span class="tag ${cls}">${esc(s.replaceAll('_',' '))}</span>`}
+function startListeners(){if(listenersStarted)return;listenersStarted=true;beginWardDirectory();renderWardLossTemplateContext();listen('ec8aResults','ec8a');listen('evidenceUploads','evidence');listen('pollingUnitReports','reports');listen('voteBuyingAlerts','alerts');listen('backupRequests','backups');listen('geographyPollingUnits','pus');listen('wardCollations','collations')}
+function allSubmissions(){return [...data.ec8a.filter(r=>r.formType!=='EC8B'),...data.evidence,...data.reports,...extraData.incidentArchive,...data.alerts,...data.backups].sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt))}function dateMs(v){const d=v?.toDate?v.toDate():new Date(v||0);return d.getTime()||0}function typeLabel(d){if(d._collection==='ec8aResults')return d.reportType==='over_voting'?'Over-voting EC8A':'Successful-election EC8A';if(d._collection==='evidenceUploads')return `Evidence: ${d.evidenceType||d.reportType||'File'}`;if(d._collection==='voteBuyingAlerts')return 'Vote-buying alert';if(d._collection==='backupRequests')return 'Backup request';return first(d.reportType,d.category,d.incidentType,'Polling-unit report').replaceAll('_',' ')}function unitCode(d){return first(d.pollingUnitCode,d.geography?.pollingUnitCode,'—')}function agentName(d){return first(d.fullName,d.agentName,d.email,d.agentUid,'—')}function statusTag(v){let s=String(v||'submitted').toLowerCase();let cls=s.includes('flag')||s.includes('over')?'warn':s.includes('reject')||s.includes('fail')?'bad':'';return `<span class="tag ${cls}">${esc(s.replaceAll('_',' '))}</span>`}
 
 
 // Polling-unit agents save their selected stage in pollingUnitReports.category.
@@ -593,20 +695,16 @@ function puReportStatus(records) {
   return 'Awaiting election process';
 }
 function puActionFlags(records){
-  const over=records.some(d=>d._collection==='ec8aResults'&&String(d.reportType||'').toLowerCase()==='over_voting');
-  const violence=records.some(d=>{
-    const t=[d.reportType,d.category,d.incidentType,d.details,d.description].filter(Boolean).join(' ').toLowerCase();
-    return (d._collection==='pollingUnitReports'||d._collection==='evidenceUploads')&&(t.includes('violence')||t.includes('violent'));
-  });
+  const over=records.some(d=>reportOutcome(d)==='over_voting');
+  const violence=records.some(d=>reportOutcome(d)==='violence');
   const view=records.some(d=>d._collection==='ec8aResults'&&String(d.reportType||'').toLowerCase()==='successful_election');
   return {over,violence,view};
 }
 
 function puMatchesDashboardFilter(records,filter){
   if(!filter||filter==='all')return true;
-  const textOf=d=>[d.reportType,d.category,d.incidentType,d.alertType,d.title,d.status,d.reportStatus,d.details,d.description,d.message].filter(Boolean).join(' ').toLowerCase().replaceAll('_',' ').replaceAll('-',' ');
-  if(filter==='over_voting')return records.some(d=>(d._collection==='ec8aResults'&&String(d.reportType||'').toLowerCase()==='over_voting')||textOf(d).includes('over voting')||textOf(d).includes('overvoting'));
-  if(filter==='violence')return records.some(d=>textOf(d).includes('violence')||textOf(d).includes('violent'));
+  if(filter==='over_voting')return puActionFlags(records).over;
+  if(filter==='violence')return puActionFlags(records).violence;
   if(filter==='successful')return records.some(d=>d._collection==='ec8aResults'&&String(d.reportType||'').toLowerCase()==='successful_election');
   return puReportStatus(records) === filter;
 }
@@ -628,7 +726,7 @@ function renderEc8aComparison(){
   const latestByPu=new Map();
   data.ec8a.filter(d=>String(d.reportType||'').toLowerCase()==='successful_election').forEach(d=>{
     const code=puCodeKey(puCodeOf(d));if(!code)return;const prev=latestByPu.get(code);
-    if(!prev||dateMs(d.createdAt)>dateMs(prev.createdAt))latestByPu.set(code,d);
+    if(!prev||dateMs(d.createdAt)>dateMs(prev.createdAt)||(dateMs(d.createdAt)===dateMs(prev.createdAt)&&d.id>prev.id))latestByPu.set(code,d);
   });
   const partyVotes=new Map();
   latestByPu.forEach((record,code)=>{
@@ -636,23 +734,29 @@ function renderEc8aComparison(){
     arr.forEach(item=>{const party=String(first(item.party,item.partyName,item.abbreviation,item.partyCode,item.code,'')).trim().toUpperCase();if(!party)return;const raw=item.votes??item.voteCount??item.totalVotes;const n=Number(raw);if(Number.isFinite(n))values.set(party,n)});
     partyVotes.set(code,values);
   });
-  const received=unique.filter(p=>latestByPu.has(p.code)).length;
+  const received=unique.filter(p=>latestByPu.has(puCodeKey(p.code))).length;
   if($('ec8aCompareSummary'))$('ec8aCompareSummary').textContent=`${unique.length} assigned polling units · ${received} with successful-election EC8A results · ${unique.length-received} awaiting EC8A results.`;
   if(!unique.length){$('ec8aCompareTable').innerHTML=allUnique.length?'<div class="empty">No polling units match this filter.</div>':'<div class="empty">No assigned polling units were found for this ward.</div>';return}
   const totals=Object.fromEntries(parties.map(p=>[p,0]));
+  const sums=Object.fromEntries(Object.keys(metricLabels).map(k=>[k,null]));
   const body=unique.map(p=>{
     const puKey=puCodeKey(p.code);const vals=partyVotes.get(puKey);const hasResult=latestByPu.has(puKey);
     const cells=parties.map(party=>{
       const v=vals?.get(party);
       if(v!==undefined)totals[party]+=v;
-      const display=v===undefined?'00':v.toLocaleString();
+      const display=v===undefined?(hasResult?'0':'—'):v.toLocaleString();
       return `<td class="${v===undefined?'no-result '+(!hasResult?'waiting-cell':''):''}" title="${v===undefined?(hasResult?'No value recorded for this party':'Awaiting EC8A submission'):esc(party+' votes: '+v)}">${display}</td>`;
     }).join('');
+    const accounting=unitSummary(latestByPu.get(puKey));
+    const metrics=Object.keys(metricLabels).map(k=>{
+      const v=accounting[k];if(v!==null)sums[k]=(sums[k]??0)+v;
+      return '<td>'+esc(v===null?'—':v.toLocaleString())+'</td>';
+    }).join('');
     const records=unitRecords(p.code);const flags=puActionFlags(records);const puStatus=puReportStatus(records);
-    return `<tr><td><span class="pu-name">${esc(p.name)} (PU ${esc(p.code)})</span><div class="pu-action-row"><button class="pu-action-btn ${flags.over?'is-active':''}" type="button" data-pu-action="over_voting" data-pu-code="${esc(p.code)}">Over Voting</button><button class="pu-action-btn ${flags.violence?'is-active':''}" type="button" data-pu-action="violence" data-pu-code="${esc(p.code)}">Violence</button><button class="pu-action-btn ${flags.view?'is-active':''}" type="button" data-pu-view="${esc(p.code)}" aria-label="Successful election submission for ${esc(p.name)}">Successful</button></div><div class="pu-election-status"><button class="pu-status-open" type="button" data-pu-status="${esc(p.code)}">Status</button><span>${esc(puStatus)}</span></div></td>${cells}</tr>`;
+    return `<tr><td><span class="pu-name">${esc(p.name)} (PU ${esc(p.code)})</span><div class="pu-contact">${contactLinks(p.code)}</div><div class="pu-action-row"><button class="pu-action-btn ${flags.over?'is-active':''}" type="button" data-pu-action="over_voting" data-pu-code="${esc(p.code)}">Over Voting</button><button class="pu-action-btn ${flags.violence?'is-active':''}" type="button" data-pu-action="violence" data-pu-code="${esc(p.code)}">Violence</button><button class="pu-action-btn ${flags.view?'is-active':''}" type="button" data-pu-view="${esc(p.code)}" aria-label="Successful election submission for ${esc(p.name)}">Successful</button></div><div class="pu-election-status"><button class="pu-status-open" type="button" data-pu-status="${esc(p.code)}">Status</button><span>${esc(puStatus)}</span></div></td>${metrics}${cells}</tr>`;
   }).join('');
   const totalCells=parties.map(p=>`<td>${totals[p].toLocaleString()}</td>`).join('');
-  $('ec8aCompareTable').innerHTML=`<table class="ec8a-compare-table"><thead><tr><th>Polling Unit</th>${parties.map(p=>`<th>${esc(p)}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot><tr><td><span class="pu-name">TOTAL VOTES</span><span class="pu-code">${selectedFilter==='all'?'All assigned polling units':'Filtered polling units'}</span></td>${totalCells}</tr></tfoot></table>`;
+  $('ec8aCompareTable').innerHTML=`<table class="ec8a-compare-table"><thead><tr><th>Polling Unit</th>${Object.values(metricLabels).map(k=>'<th>'+k+'</th>').join('')}${parties.map(p=>`<th>${esc(p)}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot><tr><td><span class="pu-name">TOTAL VOTES</span><span class="pu-code">${selectedFilter==='all'?'All assigned polling units':'Filtered polling units'}</span></td>${Object.values(sums).map(v=>'<td>'+(v===null?'—':v.toLocaleString())+'</td>').join('')}${totalCells}</tr></tfoot></table>`;
 }
 function renderCoverage(){}
 function puCodeOf(d){return String(first(d.pollingUnitCode,d.geography?.pollingUnitCode,d.code,d.unitCode,d.id,'')).trim()}
@@ -707,7 +811,7 @@ function renderSubmissions(){
   const map=new Map();
   allUnits.forEach(p=>{if(!map.has(p._puCode))map.set(p._puCode,p)});
   allSubmissions().forEach(d=>{
-    const code=puCodeOf(d);if(code&&!map.has(code))map.set(code,{_puCode:code,_puName:nameOf(d),_fromSubmission:true});
+    const code=puCodeOf(d);if(code&&![...map.keys()].some(k=>puCodesMatch(k,code)))map.set(code,{_puCode:code,_puName:nameOf(d),_fromSubmission:true});
   });
   let units=[...map.values()].map(p=>({...p,_records:recordsForPu(p._puCode)}))
     .filter(p=>{
@@ -715,7 +819,7 @@ function renderSubmissions(){
       const r=p._records,ec8a=r.filter(d=>d._collection==='ec8aResults');
       const filterOk=type==='all'
         ||(type==='votes'&&ec8a.some(d=>d.reportType==='successful_election'))
-        ||(type==='over_voting'&&ec8a.some(d=>d.reportType==='over_voting'))
+        ||(type==='over_voting'&&puActionFlags(r).over)
         ||(type==='ec8a'&&ec8a.length)
         ||(type==='evidence'&&r.some(d=>d._collection==='evidenceUploads'))
         ||(type==='incident'&&r.some(d=>d._collection==='pollingUnitReports'))
@@ -743,89 +847,22 @@ function renderSubmissions(){
 }
 async function openPuView(code, mode='successful'){
   const allPuRecords=recordsForPu(code);
-  const isViolenceRecord=d=>{const t=[d.reportType,d.category,d.incidentType,d.alertType,d.title,d.details,d.description,d.message].filter(Boolean).join(' ').toLowerCase();return t.includes('violence')||t.includes('violent')};
-  const normalizedReportType=d=>String(first(d.reportType,d.electionReportType,d.formType,d.category,d.evidenceType,'')).toLowerCase().replaceAll('-','_').replaceAll(' ','_');
-  const isOverVotingRecord=d=>{
-    const type=normalizedReportType(d);
-    return type.includes('over_voting')||type.includes('overvoting')||type.includes('over_vote');
-  };
-  const isSuccessfulElectionRecord=d=>{
-    const type=normalizedReportType(d);
-    return type.includes('successful_election')||type.includes('successful');
-  };
-  const records=mode==='over_voting'
-    ? allPuRecords.filter(d=>d._collection==='ec8aResults'
-        ? isOverVotingRecord(d)
-        : d._collection==='evidenceUploads' && (isOverVotingRecord(d)||(!isSuccessfulElectionRecord(d)&&String(first(d.evidenceType,d.category,'')).toLowerCase().includes('over'))))
-    : mode==='successful'
-      ? allPuRecords.filter(d=>d._collection==='ec8aResults'
-          ? isSuccessfulElectionRecord(d)
-          : d._collection==='evidenceUploads' && !isOverVotingRecord(d))
-      : mode==='violence'
-        ? allPuRecords.filter(d=>(d._collection==='pollingUnitReports'||d._collection==='evidenceUploads')&&isViolenceRecord(d))
-        : allPuRecords;
-  const p=data.pus.map(x=>({...x,_code:String(first(x.pollingUnitCode,x.code,x.unitCode,x.id,''))})).find(x=>x._code===String(code));
+  const isOverVotingRecord=d=>reportOutcome(d)==='over_voting';
+  const records=allPuRecords.filter(d=>reportOutcome(d)===mode);
+  const p=data.pus.map(x=>({...x,_code:String(first(x.pollingUnitCode,x.code,x.unitCode,x.id,''))})).find(x=>puCodesMatch(x._code,code));
   const pu=p||{pollingUnitName:first(records[0]&&nameOf(records[0]),'Polling unit')};
   const title=puNameOf(pu);
   const modalHeading=mode==='over_voting'?'Over Voting':mode==='violence'?'Violence':'Submitted evidence';
   $('detailTitle').textContent=`${title} — ${modalHeading}`;
   $('detailContent').innerHTML='<div class="empty">Loading submitted evidence…</div>';
   $('detailModal').classList.add('show');syncBackButton();
-  // Resolve the polling-unit agent from the source submission, then from the
-  // Super Admin agent assignment in electionAgents/{uid} for this exact PU.
-  const successfulRecord=records.filter(d=>d._collection==='ec8aResults'&&String(d.reportType||'').toLowerCase()===(mode==='over_voting'?'over_voting':'successful_election')).sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt))[0];
-  const agentRecord=successfulRecord||records.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt))[0]||{};
-  const agentUid=first(agentRecord.agentUid,agentRecord.userId,agentRecord.createdBy,agentRecord.uid,'');
-  let agentDoc={};
-  if(agentUid){
-    try{const snap=await getDoc(doc(db,'electionAgents',String(agentUid)));if(snap.exists())agentDoc={...snap.data()};}catch(err){console.warn('Polling-unit agent profile lookup unavailable',err);}
-    if(!first(agentDoc.phone,agentDoc.phoneNumber,agentDoc.mobile,agentDoc.mobileNumber,agentDoc.contactPhone)){
-      try{const snap=await getDoc(doc(db,'users',String(agentUid)));if(snap.exists())agentDoc={...snap.data(),...agentDoc};}catch(err){console.warn('Agent account contact lookup unavailable',err);}
-    }
-  }
-  // If the source submission does not carry the agent UID, find the agent
-  // assigned to this polling-unit code in the Super Admin's agent registry.
-  const phoneFrom=(d={})=>first(d.phone,d.phoneNumber,d.mobile,d.mobileNumber,d.contactPhone,d.telephone,d.contact?.phone,d.contactInfo?.phone,d.personalInfo?.phone,d.profile?.phone,'');
-  // If the submission has no agent UID, resolve the assigned PU agent from the
-  // Super Admin registry. Then read users/{uid} as well, because the contact
-  // number may be stored on the account profile rather than electionAgents.
-  if(!phoneFrom(agentDoc)){
-    const lookups=[
-      ['geography.pollingUnitCode',String(code)],['assignedScope.pollingUnitCode',String(code)],
-      ['pollingUnitCode',String(code)]
-    ];
-    let matchedAgentId='';
-    for(const [field,value] of lookups){
-      try{
-        const q=query(collection(db,'electionAgents'),where('agentRole','==','polling_unit_agent'),where(field,'==',value));
-        const snap=await getDocs(q);
-        const match=snap.docs.find(d=>{
-          const a=d.data();
-          const aWard=first(a.geography?.wardCode,a.assignedScope?.wardCode,a.wardCode,'');
-          const active=a.active!==false&&String(a.status||'active').toLowerCase()!=='disabled';
-          return String(aWard)===String(assignment.wardCode)&&active;
-        });
-        if(match){agentDoc={...match.data(),_docId:match.id};matchedAgentId=first(match.data().uid,match.data().userId,match.id);break;}
-      }catch(err){console.warn('Assigned polling-unit agent query unavailable',field,err);}
-    }
-    const accountId=first(matchedAgentId,agentDoc.uid,agentDoc.userId,agentUid,'');
-    if(accountId){
-      try{
-        const snap=await getDoc(doc(db,'users',String(accountId)));
-        if(snap.exists())agentDoc={...snap.data(),...agentDoc};
-      }catch(err){console.warn('Polling-unit agent account contact lookup unavailable',err);}
-    }
-  }
-  const agentFullName=first(agentDoc.fullName,agentDoc.name,agentDoc.displayName,agentDoc.username,agentRecord.agentName,agentRecord.fullName,agentRecord.submittedByName,'Polling Unit Agent');
-  const agentPhone=first(phoneFrom(agentDoc),agentRecord.agentPhone,agentRecord.phone,agentRecord.phoneNumber,agentRecord.mobile,'');
-  const phoneHref=String(agentPhone).replace(/[^+\d]/g,'');
   const evidence=records.filter(d=>d._collection==='evidenceUploads');
   const ec8a=records.filter(d=>d._collection==='ec8aResults');
   const evidenceMatches=(kind)=>{
     // EC8A photo, video and duplicate copy are separate uploaded files.
     // The E-Form is the structured EC8A result stored in ec8aResults.
-    if(kind==='ec8a')return evidence.filter(d=>{const t=[d.evidenceType,d.fileType,d.fileName,d.reportType,d.category].join(' ').toLowerCase();return (t.includes('ec8a')||t.includes('form')) && (String(first(d.fileType,d.evidenceFileType,d.mimeType,'')).startsWith('image/') || String(first(d.cloudinaryResourceType,d.evidenceResourceType,'')).toLowerCase()==='image')});
-    if(kind==='eform')return ec8a.filter(d=>mode==='over_voting'?isOverVotingRecord(d):mode==='successful'?isSuccessfulElectionRecord(d):true);
+    if(kind==='ec8a')return evidence.filter(d=>evidenceKind(d)==='form');
+    if(kind==='eform')return records.filter(d=>d._collection==='ec8aResults'||(['pollingUnitReports','pollingUnitIncidentReports'].includes(d._collection)&&(/ec40g/i.test(d.category||'')||/ec40g/i.test(d.formType||''))));
     if(kind==='media')return [
       ...evidence.filter(d=>{
         const resource=String(first(d.cloudinaryResourceType,d.evidenceResourceType,'')).toLowerCase();
@@ -856,7 +893,9 @@ async function openPuView(code, mode='successful'){
     const items=evidenceMatches(kind);
     if(!items.length)return '<p class="muted">No files or records of this type have been submitted for this polling unit.</p>';
     return items.map(d=>{
-      const url=first(d.cloudinaryUrl,d.secure_url,d.cloudinary?.secure_url,d.evidenceUrl,'');
+      if(kind==='eform' && d._collection!=='ec8aResults')return incidentEform(d);
+      const candidateUrl=first(d.cloudinaryUrl,d.secure_url,d.cloudinary?.secure_url,d.evidenceUrl,'');
+      const url=/^https:\/\//i.test(candidateUrl||'')?candidateUrl:'';
       const label=first(d.fileName,d.evidenceFileName,d.evidenceType,d.fileType,d.category,typeLabel(d));
       const isVideo=evidenceKind(d)==='video'||String(first(d.cloudinaryResourceType,d.evidenceResourceType,'')).toLowerCase()==='video'||String(d.fileType||d.evidenceFileType||'').startsWith('video/')||String(d.mimeType||'').startsWith('video/');
       const isImage=String(d.fileType||d.evidenceFileType||'').startsWith('image/')||String(d.mimeType||'').startsWith('image/')||String(first(d.cloudinaryResourceType,d.evidenceResourceType,'')).toLowerCase()==='image';
@@ -877,7 +916,7 @@ async function openPuView(code, mode='successful'){
   let priorResolution=null;
   if(overVotingSource){
     try{
-      const rq=query(collection(db,'overVotingResolutions'),where('pollingUnitCode','==',String(code)),where('wardCode','==',String(assignment.wardCode)));
+      const rq=query(collection(db,'overVotingResolutions'),where('electionType','==',assignment.electionType),where('pollingUnitCode','==',String(overVotingSource.pollingUnitCode)),where('wardCode','==',String(assignment.wardCode)));
       const rs=await getDocs(rq);
       priorResolution=rs.docs.map(x=>({id:x.id,...x.data()})).find(x=>x.sourceEc8aId===overVotingSource.id&&x.status==='resolved')||null;
     }catch(err){console.warn('Could not check existing over-voting resolution',err);}
@@ -895,10 +934,10 @@ async function openPuView(code, mode='successful'){
     </section>`:'';
   $('detailContent').innerHTML=`
     <div class="detailgrid evidence-context-grid"><div class="wide"><small>Polling unit</small><b>${esc(title)}</b></div><div><small>PU code</small><b>${esc(code)}</b></div><div><small>Assigned ward</small><b>${esc(assignment.ward||'—')}</b></div></div>
-    <section class="agent-contact-card" aria-label="Polling Unit Agent contact"><div class="agent-contact-name"><small>Polling Unit Agent</small><b>${esc(agentFullName)}</b></div>${phoneHref?`<a class="agent-call-button" href="tel:${esc(phoneHref)}" aria-label="Call polling-unit agent" title="Call polling-unit agent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.32.56 3.58.56a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.26.19 2.46.56 3.58a1 1 0 0 1-.25 1.02z"/></svg><span>Call</span></a>`:'<span class="agent-phone-unavailable">Call unavailable</span>'}</section>
+    <section class="agent-contact-card"><div><small>Registered polling-unit agent</small><div>${contactLinks(code)}</div></div></section>
     <section class="submitted-evidence-grid" aria-label="Submitted evidence">
       <div class="evidence-grid-title">${esc(modalHeading)}</div>
-      <button class="evidence-grid-button" type="button" data-evidence-kind="ec8a"><span>View Form EC8A</span></button>
+      <button class="evidence-grid-button" type="button" data-evidence-kind="ec8a"><span>View Form ${mode==='successful'?'EC8A':'EC40G'}</span></button>
       <button class="evidence-grid-button" type="button" data-evidence-kind="eform"><span>View E-Form</span></button>
       <button class="evidence-grid-button" type="button" data-evidence-kind="media"><span>View Video</span></button>
       <button class="evidence-grid-button" type="button" data-evidence-kind="duplicate"><span>View Duplicate Copy</span></button>
@@ -907,7 +946,7 @@ async function openPuView(code, mode='successful'){
     ${resolutionMarkup}`;
   document.querySelectorAll('[data-evidence-kind]').forEach(btn=>btn.addEventListener('click',()=>{
     const kind=btn.dataset.evidenceKind;
-    const names={ec8a:'Form EC8A',eform:'E-Form',media:'Video',duplicate:'Duplicate Copy'};
+    const names={ec8a:mode==='successful'?'Form EC8A':'Form EC40G',eform:mode==='successful'?'EC8A E-Form':'EC40G E-Form',media:'Video',duplicate:'Duplicate Copy'};
     document.querySelectorAll('[data-evidence-kind]').forEach(item=>{
       const active=item===btn;
       item.classList.toggle('active',active);
@@ -949,9 +988,9 @@ async function openPuView(code, mode='successful'){
       declareBtn.disabled=true;declareBtn.textContent='Saving resolution…';
       try{
         const resolution={recordType:'over_voting_resolution',status:'resolved',resolutionType:'ward_consensus',sourceCollection:'ec8aResults',sourceEc8aId:String(overVotingSource.id),sourceReportType:'over_voting',sourceCreatedAt:overVotingSource.createdAt||null,pollingUnitCode:sourcePollingUnitCode,pollingUnitName:title,wardCode:sourceWardCode,ward:overVotingSource.ward||overVotingSource.wardName||assignment.ward||'',lgaCode:overVotingSource.lgaCode||assignment.lgaCode||'',lga:overVotingSource.lga||overVotingSource.lgaName||assignment.lga||'',stateCode:overVotingSource.stateCode||assignment.stateCode||'',state:overVotingSource.state||overVotingSource.stateName||assignment.state||'',electionType:sourceElectionType,electionName:overVotingSource.electionName||assignment.electionName||'',candidateId:overVotingSource.candidateId||'',candidateName:overVotingSource.candidateName||'',originalPartyResults:originalPartyResults.map(x=>({party:String(x.party||''),votes:Number(x.votes??0)})),finalPartyResults,confirmedOriginatingEvidence:true,confirmationText:'I confirm this Ward declaration after reviewing the originating evidence.',resolvedBy:user.uid,resolvedByName:first(profile.fullName,agent.fullName,user.displayName,user.email,'Ward Collation Agent'),resolvedAt:serverTimestamp(),createdAt:serverTimestamp()};
-        await addDoc(collection(db,'overVotingResolutions'),resolution);
-        notice('overResolutionNotice','Over-voting resolution saved. The original EC8A remains unchanged; the agreed party figures are stored as a separate ward resolution.',false);
-        const card=$('overResolutionCard');if(card){card.innerHTML=`<h3>Ward Over-Voting Resolution</h3><div class="resolution-done"><strong>Resolved by ward collation</strong><p>The original polling-unit EC8A has been preserved. The agreed party figures are recorded separately.</p><div class="tablewrap"><table><thead><tr><th>Party</th><th>Agreed votes</th></tr></thead><tbody>${finalPartyResults.map(x=>`<tr><td>${esc(x.party||'—')}</td><td>${esc(x.votes)}</td></tr>`).join('')}</tbody></table></div><small>${esc(resolution.resolvedByName)} · just now</small></div>`;}
+        await setDoc(doc(db,'overVotingResolutions',await fixedId([ec8bAssignment(),overVotingSource.id,'resolution'])),resolution);
+        notice('overResolutionNotice','Submitted successfully.',false);
+        const card=$('overResolutionCard');if(card){card.textContent='Submitted successfully.';card.setAttribute('role','status');}
       }catch(err){console.error('Over-voting resolution save failed',err);const code=err?.code||'unknown';const message=err?.message||String(err);notice('overResolutionNotice',`Could not save the ward resolution (${code}): ${message}`,true);declareBtn.disabled=false;declareBtn.textContent='Declare Over-Voting case resolved';}
     });
   }
@@ -965,38 +1004,7 @@ async function openPuStatus(code){
   $('detailContent').innerHTML='<div class="empty">Loading agent contact and submitted reports…</div>';
   $('detailModal').classList.add('show');syncBackButton();
 
-  // Resolve the polling-unit agent using the source report UID first, then
-  // the Super Admin assignment in electionAgents for this exact polling unit.
-  const latestRecord=records.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt))[0]||{};
-  const agentUid=first(latestRecord.agentUid,latestRecord.userId,latestRecord.createdBy,latestRecord.uid,'');
-  let agentDoc={};
-  if(agentUid){
-    try{const snap=await getDoc(doc(db,'electionAgents',String(agentUid)));if(snap.exists())agentDoc={...snap.data(),_docId:snap.id};}catch(err){console.warn('Polling-unit agent profile lookup unavailable',err);}
-  }
-  const phoneFrom=(d={})=>first(d.phone,d.phoneNumber,d.mobile,d.mobileNumber,d.contactPhone,d.telephone,d.contact?.phone,d.contactInfo?.phone,d.personalInfo?.phone,d.profile?.phone,'');
-  let matchedAgentId=first(agentDoc.uid,agentDoc.userId,agentDoc._docId,agentUid,'');
-  if(!matchedAgentId||!phoneFrom(agentDoc)){
-    const lookups=[['geography.pollingUnitCode',String(code)],['assignedScope.pollingUnitCode',String(code)],['pollingUnitCode',String(code)]];
-    for(const [field,value] of lookups){
-      try{
-        const q=query(collection(db,'electionAgents'),where('agentRole','==','polling_unit_agent'),where(field,'==',value));
-        const snap=await getDocs(q);
-        const match=snap.docs.find(d=>{
-          const a=d.data();
-          const aWard=first(a.geography?.wardCode,a.assignedScope?.wardCode,a.wardCode,'');
-          return String(aWard)===String(assignment.wardCode)&&a.active!==false&&String(a.status||'active').toLowerCase()!=='disabled';
-        });
-        if(match){agentDoc={...match.data(),...agentDoc,_docId:match.id};matchedAgentId=first(match.data().uid,match.data().userId,match.id);break;}
-      }catch(err){console.warn('Assigned polling-unit agent query unavailable',field,err);}
-    }
-  }
-  if(matchedAgentId&&!phoneFrom(agentDoc)){
-    try{const snap=await getDoc(doc(db,'users',String(matchedAgentId)));if(snap.exists())agentDoc={...snap.data(),...agentDoc};}catch(err){console.warn('Polling-unit agent account contact lookup unavailable',err);}
-  }
-  const agentFullName=first(agentDoc.fullName,agentDoc.name,agentDoc.displayName,agentDoc.username,latestRecord.agentName,latestRecord.fullName,latestRecord.submittedByName,'Polling Unit Agent');
-  const agentPhone=first(phoneFrom(agentDoc),latestRecord.agentPhone,latestRecord.phone,latestRecord.phoneNumber,latestRecord.mobile,'');
-  const phoneHref=String(agentPhone).replace(/[^+\d]/g,'');
-  const contactHtml=`<section class="agent-contact-card" aria-label="Polling Unit Agent contact"><div class="agent-contact-name"><small>Polling Unit Agent</small><b>${esc(agentFullName)}</b></div>${phoneHref?`<a class="agent-call-button" href="tel:${esc(phoneHref)}" aria-label="Call polling-unit agent" title="Call polling-unit agent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.32.56 3.58.56a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.26.19 2.46.56 3.58a1 1 0 0 1-.25 1.02z"/></svg><span>Call</span></a>`:'<span class="agent-phone-unavailable">Call unavailable</span>'}</section>`;
+  const contactHtml='<section class="agent-contact-card"><div><small>Registered polling-unit agent</small><div>'+contactLinks(code)+'</div></div></section>';
   const reportsHtml=records.length
     ? `<section class="pu-detail-section"><h3>Other submitted reports <span class="tag">${records.length}</span></h3>${records.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt)).map(d=>`<div class="evidence-category-item"><strong>${esc(typeLabel(d))}</strong><div class="muted">${esc(agentName(d))} · ${esc(fmt(d.createdAt))}</div><div>${esc(d.details||d.description||d.message||d.category||'Report submitted')}</div></div>`).join('')}</section>`
     : '<div class="empty">No other submitted reports found for this polling unit.</div>';
@@ -1010,7 +1018,8 @@ function renderAll(){renderSubmissions();renderEc8aComparison();renderCollation(
 function openDetail(col,id){const map={ec8aResults:data.ec8a,evidenceUploads:data.evidence,pollingUnitReports:data.reports,voteBuyingAlerts:data.alerts,backupRequests:data.backups};const d=(map[col]||[]).find(x=>x.id===id);if(!d)return;$('detailTitle').textContent=typeLabel(d);let fields=[['Polling unit',nameOf(d)],['Polling unit code',unitCode(d)],['Agent',agentName(d)],['Election',d.electionName||d.electionType],['Candidate',d.candidateName],['Status',d.status||d.reportStatus],['Submitted',fmt(d.createdAt)],['Report type',d.reportType],['Details',d.details||d.category||d.incidentType],['Ballot accounting',d.ballotAccounting?JSON.stringify(d.ballotAccounting):'—'],['Party results',d.partyResults?JSON.stringify(d.partyResults):'—']];let html=`<div class="detailgrid">${fields.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(typeof v==='object'?JSON.stringify(v):v)}</b></div>`).join('')}</div>`;const url=first(d.cloudinaryUrl,d.secure_url,d.cloudinary?.secure_url,'');if(url)html+=`<p><a class="evidence-link" href="${esc(url)}" target="_blank" rel="noopener">Open supporting evidence</a></p>`;$('detailContent').innerHTML=html;$('detailModal').classList.add('show')}
 let wardViewStack=['overview'];
 function syncBackButton(){const b=$('topBackBtn');if(b)b.disabled=wardViewStack.length<=1&&!document.querySelector('.modal.show')}
-function switchView(v,fromBack=false){if(v==='backup-request')openWardBackup();if(v==='ward-loss-ec8b-eform')renderWardLossTemplateContext();if(v==='successful-ec8b')renderPendingEc8b();const current=wardViewStack[wardViewStack.length-1]||'overview';if(!fromBack&&v!==current)wardViewStack.push(v);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('.nav [data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('topTitle').textContent=({overview:'Ward operations overview','backup-request':'Backup Request',submissions:'Polling-unit submissions',collation:'Ward collation',history:'Collation history','upload-menu':'Upload','ward-evidence-loss':'Successful Ward Collation',violence:'Violence',expose:'Expose','ward-loss-ec8b-upload':'Upload Ward EC8B','ward-loss-ec8b-eform':'Ward EC8B E-Form','ward-loss-duplicate':'Duplicate EC8B Copy'})[v]||'Ward operations';syncBackButton();window.scrollTo({top:0,behavior:'smooth'})}
+function switchView(v,fromBack=false){
+  v=({'successful-ec8b':'ward-loss-ec8b-upload','successful-duplicate':'ward-loss-duplicate'})[v]||v;if(v==='backup-request')openWardBackup();if(v==='ward-loss-ec8b-eform')renderWardLossTemplateContext();if(v==='successful-ec8b')renderPendingEc8b();const current=wardViewStack[wardViewStack.length-1]||'overview';if(!fromBack&&v!==current)wardViewStack.push(v);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('.nav [data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('topTitle').textContent=({overview:'Ward operations overview','backup-request':'Backup Request',submissions:'Polling-unit submissions',collation:'Ward collation',history:'Collation history','upload-menu':'Upload','ward-evidence-loss':'Successful Ward Collation',violence:'Violence',expose:'Expose','ward-loss-ec8b-upload':'Upload Ward EC8B','ward-loss-ec8b-eform':'Ward EC8B E-Form','ward-loss-duplicate':'Duplicate EC8B Copy'})[v]||'Ward operations';syncBackButton();if(v==='ward-loss-ec8b-eform')syncSheet();window.scrollTo({top:0,behavior:'smooth'})}
 function wardGoBack(){const modal=document.querySelector('.modal.show');if(modal){modal.classList.remove('show');syncBackButton();return}if(wardViewStack.length<=1){syncBackButton();return}wardViewStack.pop();const previous=wardViewStack[wardViewStack.length-1]||'overview';switchView(previous,true)}
 // Objective 7: independent Ward EC8B form templates and local file previews only.
 // No Cloudinary request or Firestore write is performed in this stage.
@@ -1228,28 +1237,24 @@ function bindWardEvidenceForm(formId, config) {
   if (!form) return;
   const fileInput = form.elements.evidence;
   const submit = form.querySelector('button[type="submit"]');
-  const description = form.elements.description;
   let busy = false;
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || wardFlag(config.documentType)) return;
     let file = fileInput?.files?.[0] || null;
     try {
       if (config.fileRequired && !file) throw Error('Please select the required photograph or video.');
       validateWardEvidenceFile(file);
       const scope = wardEvidenceScope();
-      if (config.descriptionRequired && !String(description?.value || '').trim()) {
-        throw Error('Please enter the evidence details before submitting.');
-      }
       busy = true; submit.disabled = true; fileInput.disabled = true;
       let media = null;
       if (file) {
         if(file.type.startsWith('video/'))file=await prepareAgentVideo(file,msg=>setWardEvidenceStatus(form,msg),()=>auth.currentUser?.uid===scope.agentUid);
         if(auth.currentUser?.uid!==scope.agentUid)throw Error('Your account has changed.');
-        setWardEvidenceStatus(form, 'Uploading media to Cloudinary…');
+        setWardEvidenceStatus(form, 'Uploading media…');
         media = await uploadWardEvidenceToCloudinary(file);
       }
-      setWardEvidenceStatus(form, 'Media uploaded. Saving evidence metadata to Firebase…');
+      setWardEvidenceStatus(form, 'Saving submission…');
       const payload = {
         ...scope,
         recordType: 'ward_evidence_of_loss',
@@ -1258,7 +1263,7 @@ function bindWardEvidenceForm(formId, config) {
         documentName: config.documentName,
         documentReference: String(form.elements.documentReference?.value || '').trim(),
         formDate: String(form.elements.formDate?.value || ''),
-        description: String(description?.value || '').trim(),
+        description: '',
         fileName: file?.name || '', fileType: file?.type || '', fileSize: file?.size || 0,
         cloudinaryUrl: media?.secure_url || '',
         cloudinaryPublicId: media?.public_id || '',
@@ -1269,21 +1274,17 @@ function bindWardEvidenceForm(formId, config) {
         createdAt: serverTimestamp(), updatedAt: serverTimestamp()
       };
       // Create a new independent record; never write into ec8aResults/evidenceUploads.
-      const saved = await addDoc(collection(db, WARD_EVIDENCE_COLLECTION), payload);
-      setWardEvidenceStatus(form, `Submission successful. Reference: ${saved.id}${media ? '. Cloudinary media saved.' : '. Form details saved without an attachment.'}`);
+      const ref=doc(db,WARD_EVIDENCE_COLLECTION,await fixedId([ec8bAssignment(),config.documentType]));
+      await saveWardRecord(ref,payload);
+      wardConfirmed(config.documentType);
+      setWardEvidenceStatus(form,'Submitted successfully.');
       form.reset();
-      const preview = form.querySelector('.file-preview');
-      if (preview) preview.classList.remove('show');
-      const link = document.createElement('a');
-      link.href = `https://console.firebase.google.com/project/election-8e790/firestore/databases/-default-/data/~2F${WARD_EVIDENCE_COLLECTION}~2F${saved.id}`;
-      link.target = '_blank'; link.rel = 'noopener'; link.className = 'evidence-link';
-      link.textContent = 'Open saved Firestore record';
-      form.querySelector('[role="status"]')?.append(document.createTextNode(' '), link);
+      form.querySelector('.file-preview')?.classList.remove('show');
     } catch (error) {
       console.error('Ward Evidence of Loss submission failed:', error);
       setWardEvidenceStatus(form, `Submission failed: ${error.code || error.message || 'Please try again.'}`, true);
     } finally {
-      busy = false; submit.disabled = false; fileInput.disabled = false;
+      busy = false; submit.disabled = Boolean(wardFlag(config.documentType));fileInput.disabled=submit.disabled;
     }
   });
 }
@@ -1335,15 +1336,44 @@ function addSheetRow(){
   row.innerHTML='<th scope="row">'+line+'</th>'+sheetColumns.map(([key,label])=>{
     const text=key==='name'||key==='code';
     const attrs=text?'type="text" maxlength="180"':'type="number" min="0" step="1" max="99999999" inputmode="numeric"';
-    return `<td><input data-key="${key}" aria-label="Row ${line}, ${label}" ${attrs}>${key==='name'?'<button hidden type="button" class="ec-zero">Zero blank party votes</button>':''}</td>`;
+    return `<td><input data-key="${key}" aria-label="Row ${line}, ${label}" ${attrs}>${key==='name'?'<small class="row-source"></small>':''}</td>`;
   }).join('');
   return row;
 }
-function resetSheet(){
-  $('ec8bRows').replaceChildren();
-  for(let i=0;i<22;i++) addSheetRow();
-  updateSheet();
+let rosterReady=false, resultsReady=false;
+function syncSheet(){
+  if(!rosterReady || !resultsReady || !$('view-ward-loss-ec8b-eform').classList.contains('active'))return;
+  const latest=new Map();
+  for(const r of data.ec8a){
+    if(reportOutcome(r)!=='successful' || r.formType==='EC8B')continue;
+    const key=puCodeKey(puCodeOf(r)),old=latest.get(key);
+    if(!old || dateMs(r.createdAt)>dateMs(old.createdAt) || (dateMs(r.createdAt)===dateMs(old.createdAt)&&r.id>old.id))latest.set(key,r);
+  }
+  const existing=new Map(Array.from($('ec8bRows').rows,r=>[r.dataset.unit,r]));
+  const units=new Map(data.pus.map(p=>[String(puCodeOf(p)),p]));
+  let changed=false;
+  for(const [code,p] of [...units].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true}))){
+    let row=existing.get(code);existing.delete(code);
+    const source=latest.get(puCodeKey(code)),key=JSON.stringify([puNameOf(p),source?.id,source?.ballotAccounting,source?.partyResults]);
+    if(row && row.dataset.source===key)continue;
+    if(!row){row=addSheetRow();row.dataset.unit=code;}
+    row.dataset.source=key;changed=true;
+    const fields=unitSummary(source),values={name:puNameOf(p),code,...fields,...Object.fromEntries(sheetParties.map(p=>[p,fields.parties[p]??0]))};
+    for(const input of row.querySelectorAll('input')){
+      const k=input.dataset.key;
+      if(k==='name'||k==='code')input.readOnly=true;
+      if(!input.dataset.edited && k in values)input.value=values[k]??'';
+    }
+    const status=row.querySelector('.row-source');
+    status.textContent=source?'EC8A received':'Awaiting EC8A · enter verified figures';
+  }
+  for(const row of existing.values()){row.remove();changed=true;}
+  if(changed){
+    Array.from($('ec8bRows').rows).forEach((r,i)=>r.cells[0].textContent=i+1);
+    updateSheet();
+  }
 }
+
 function updateSheet(){
   const wardTotals=Object.fromEntries(sheetMeasures.map(k=>[k,0]));
   const partyTotals=Object.fromEntries(sheetParties.map(p=>[p,0]));
@@ -1356,7 +1386,7 @@ function updateSheet(){
       el.required=used && k!=='paperValid' && k!=='paperCast';
       el.setCustomValidity('');
     }
-    row.querySelector('.ec-zero').hidden=!used;
+
     const num=k=>Number.isFinite(inputs[k].valueAsNumber)?inputs[k].valueAsNumber:null;
     const partyVotes=Object.fromEntries(sheetParties.map(p=>[p,num(p)]));
     const validVotes=Object.values(partyVotes).reduce((sum,v)=>sum+(v??0),0);
@@ -1387,26 +1417,14 @@ function updateSheet(){
 }
 $('ec8bMatrix').insertAdjacentHTML('afterbegin',sheetTableHead());
 $('ec8bCertification').innerHTML=sheetOfficer({},'',true)+sheetSignatures([],true);
-$('ec8bAdd').onclick=()=>addSheetRow().querySelector('input').focus();
-$('ec8bRows').addEventListener('input',updateSheet);
-$('ec8bRows').addEventListener('click',event=>{
-  if(!event.target.matches('.ec-zero'))return;
-  const row=event.target.closest('tr');
-  for(const p of sheetParties){
-    const el=row.querySelector('[data-key="'+p+'"]');
-    if(el.value==='' && !el.validity.badInput)el.value='0';
-  }
+$('ec8bRows').addEventListener('input',event=>{
+  if(event.target.matches('input'))event.target.dataset.edited='1';
   updateSheet();
 });
-resetSheet();
-$('ec8bNew').onclick=()=>{
-  manualForm.reset();ec8bRef=null;$('ec8bEntry').disabled=false;
-  $('ec8bNew').hidden=true;$('ec8bStatus').className='notice';resetSheet();
-};
-
 manualForm.addEventListener('submit',async event=>{
   event.preventDefault();
-  if(savingEc8b || $('ec8bEntry').disabled || !manualForm.reportValidity()) return;
+  if(!rosterReady || !resultsReady){notice('ec8bStatus','Waiting for the assigned polling units and results. Check your connection and try again.',true);return;}
+  if(wardFlag('WARD_EC8B_EFORM') || savingEc8b || $('ec8bEntry').disabled || !manualForm.reportValidity()) return;
   try{
     const scope=wardEvidenceScope();
     if(!scope.electionType || !scope.candidateId) throw Error('Your election or candidate assignment is missing.');
@@ -1416,12 +1434,11 @@ manualForm.addEventListener('submit',async event=>{
     if(figures.pollingUnits.some(u=>!u.name || !u.code)) throw Error('Enter a name and code for each polling unit.');
     const partyAgents=sheetParties.map(p=>({party:p,name:$('agentName'+p).value.trim(),signature:$('sig'+p).value})).filter(a=>a.name||a.signature);
     const record={...scope, ...figures, partyAgents, partyOrder:sheetParties, schemaVersion:2, recordType:'ward_evidence_of_loss', documentType:'WARD_EC8B_EFORM', evidenceCategory:'ec8b_eform_evidence', documentName:'Ward EC8B E-Form', documentReference:$('ec8bSerial').value.trim(), formDate:$('ec8bDate').value, collationOfficer:{name:$('ec8bOfficer').value.trim(),signature:$('ec8bSigned').value,stamp:$('ec8bStamp').value}, description:'Manual EC8B entry', cloudinaryUrl:'', cloudinaryPublicId:'', cloudinaryResourceType:'', uploadProvider:'none', status:'submitted', createdAt:serverTimestamp(), updatedAt:serverTimestamp()};
-    if(!ec8bRef) ec8bRef=doc(collection(db,WARD_EVIDENCE_COLLECTION));
     savingEc8b=true; $('ec8bEntry').disabled=true;
+    ec8bRef=doc(db,WARD_EVIDENCE_COLLECTION,await fixedId([ec8bAssignment(),'WARD_EC8B_EFORM']));
     notice('ec8bStatus','Saving your EC8B. Please keep this page open.');
-    await setDoc(ec8bRef,record);
-    notice('ec8bStatus','EC8B saved. Reference: '+ec8bRef.id);
-    $('ec8bNew').hidden=false;
+    await saveWardRecord(ec8bRef,record);
+    wardConfirmed('WARD_EC8B_EFORM');notice('ec8bStatus','Submitted successfully.');
   }catch(error){
     $('ec8bEntry').disabled=false;
     notice('ec8bStatus','EC8B could not be saved. Your entries are still here. '+(error.message||error.code),true);
@@ -1514,7 +1531,7 @@ async function registerWardEc8b(scope, id, record) {
 }
 
 function showEc8bReceipt(record, id) {
-  ec8bStatus.textContent = 'EC8B submission complete. Reference: ' + id;
+  wardConfirmed('WARD_EC8B');ec8bStatus.textContent='Submitted successfully.';
   const link = $('ec8bReceiptLink');
   link.href = record.cloudinaryUrl;
   link.hidden = false;
@@ -1539,7 +1556,7 @@ function renderPendingEc8b() {
 }
 
 async function submitWardEc8b(file, pendingId) {
-  if (ec8bBusy) return;
+  if (ec8bBusy || wardFlag('WARD_EC8B')) return;
   ec8bBusy = true; ec8bButton.disabled = true; ec8bInput.disabled = true;
   $('ec8bReceiptLink').hidden = true;
   let received = false;
@@ -1677,7 +1694,7 @@ function bindWardMediaUpload(form, documentType) {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const file = input.files[0];
-    if (!file || button.disabled) return;
+    if (!file || button.disabled || wardFlag(documentType)) return;
     input.disabled = button.disabled = true;
     let received = false;
     let timer;
@@ -1691,9 +1708,10 @@ function bindWardMediaUpload(form, documentType) {
       }
       const identity = ec8bAssignment();
       report('Preparing your file…');
-      const id = await wardFileId(JSON.stringify([identity, documentType]), 'media-', file);
+      const id=await fixedId([identity,documentType],'media-');
+      const fingerprint=await uploadFingerprint(file);
       const target = doc(db, WARD_EVIDENCE_COLLECTION, id);
-      const key = 'botas:ward-media:' + target.id;
+      const key='ward-media:'+target.id+':'+fingerprint;
       let media = lastTransfer?.key === key ? lastTransfer.media : null;
       if (!media) {
         try { media = JSON.parse(sessionStorage.getItem(key)); } catch {}
@@ -1726,14 +1744,14 @@ function bindWardMediaUpload(form, documentType) {
           })
         ]);
       } finally { clearTimeout(deadline); }
-      report('Saved in Firestore. Reference: ' + target.id);
+      wardConfirmed(documentType);report('Submitted successfully.');
       form.reset();
     } catch (err) {
       const detail = err.code || err.message || 'Please try again.';
       report(received ? 'File received. Firestore registration is unconfirmed. Retry with the same file. ' + detail : 'Upload could not finish. ' + detail);
     } finally {
       clearTimeout(timer);
-      input.disabled = button.disabled = false;
+      input.disabled = button.disabled = Boolean(wardFlag(documentType));
     }
   });
 }
@@ -1780,7 +1798,7 @@ for (const form of document.querySelectorAll('.ward-evidence-form:not(#wardEc8bF
         if (snapshot.totalBytes) status.textContent = 'Uploading ' + Math.floor(100 * snapshot.bytesTransferred / snapshot.totalBytes) + '%…';
       }, () => {});
       await task;
-      status.textContent = 'Uploaded ' + file.name + '.';
+      status.textContent='Submitted successfully.';
       form.reset();
       objectId = undefined;
     } catch (error) {
@@ -1821,7 +1839,7 @@ backupText.addEventListener('input', () => {
 });
 $('wardBackupForm').addEventListener('submit', async event => {
   event.preventDefault();
-  if (backupBusy) return;
+  if (backupBusy || wardFlag('BACKUP')) return;
   const message = backupText.value.trim();
   if (!message || message.length > 2000) {
     backupText.setCustomValidity('Write a request of up to 2,000 characters.');
@@ -1842,7 +1860,7 @@ $('wardBackupForm').addEventListener('submit', async event => {
       backupDraft = {id:doc(collection(db,'wardBackupRequests')).id, text:backupText.value};
       storeBackupDraft();
     }
-    const ref = doc(db,'wardBackupRequests',backupDraft.id);
+    const ref=doc(db,'wardBackupRequests',await fixedId([scope,'BACKUP']));
     const record = {...scope, wardName:assignment.ward || scope.wardCode,
       agentName:first(profile.fullName,agent.fullName,user.displayName,'Ward agent'),
       message,createdAt:serverTimestamp()};
@@ -1860,20 +1878,21 @@ $('wardBackupForm').addEventListener('submit', async event => {
     storeBackupDraft();
     backupText.value = '';
     $('backupLength').textContent = '0 / 2,000';
-    feedback.textContent = 'Request sent to ' + (assignment.lga || scope.lgaCode) + '. Reference: ' + ref.id;
+    wardConfirmed('BACKUP');feedback.textContent='Submitted successfully.';
   } catch (error) {
     feedback.textContent = 'Request could not be confirmed. Your text is here to retry. ' + (error.code || error.message);
   } finally {
     clearTimeout(timer);
     backupBusy = false;
-    backupText.readOnly = backupSend.disabled = false;
+    backupText.readOnly = backupSend.disabled = Boolean(wardFlag('BACKUP'));
   }
 });
 
 document.querySelectorAll('[data-ward-back]').forEach(button => button.addEventListener('click', wardGoBack));
-document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.filter){activeSubmissionType=b.dataset.filter;activeSubmissionPuCode='';renderSubmissions()}switchView(b.dataset.go)}));$('homeLogoutBtn').addEventListener('click',logout);if($('topBackBtn'))$('topBackBtn').addEventListener('click',wardGoBack);document.addEventListener('click',e=>{const action=e.target.closest('[data-pu-action]');if(action){openPuView(action.dataset.puCode,action.dataset.puAction);return}const status=e.target.closest('[data-pu-status]');if(status){openPuStatus(status.dataset.puStatus);return}const pu=e.target.closest('[data-pu-view]');if(pu){openPuView(pu.dataset.puView);return}const b=e.target.closest('[data-detail]');if(b){const [c,id]=b.dataset.detail.split(':');openDetail(c,id)}});$('closeDetail').addEventListener('click',()=>{$('detailModal').classList.remove('show');syncBackButton()});$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal')){$('detailModal').classList.remove('show');syncBackButton()}});
-$('collationForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('saveCollationBtn');btn.disabled=true;btn.textContent='Saving…';try{if(!user||!assignment.wardCode)throw Error('Your assigned ward is not loaded.');const source=allSubmissions();const sourceIds=source.map(x=>({collection:x._collection,id:x.id}));const payload={recordType:'ward_collation',createdBy:user.uid,createdByName:first(profile.fullName,agent.fullName,user.displayName,user.email),createdAt:serverTimestamp(),collationDate:$('collationDate').value,reviewStatus:$('collationStatus').value,status:'submitted',electionType:assignment.electionType,electionName:assignment.electionName,stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,state:assignment.state,lga:assignment.lga,ward:assignment.ward,sourceCounts:{ec8a:data.ec8a.length,evidence:data.evidence.length,reports:data.reports.length,voteBuyingAlerts:data.alerts.length,backupRequests:data.backups.length,total:source.length},sourceSubmissionIds:sourceIds,wardTotals:{validVotes:$('totalValidVotes').value===''?null:Number($('totalValidVotes').value),rejectedBallots:$('totalRejectedVotes').value===''?null:Number($('totalRejectedVotes').value)},summary:$('collationSummary').value.trim(),discrepancies:$('discrepancies').value.trim(),sourceReviewed:$('sourceReviewed').checked,missingDeclared:$('missingDeclared').checked};await addDoc(collection(db,'wardCollations'),payload);notice('collationNotice','Ward collation record saved successfully. Source submissions remain unchanged.');$('collationForm').reset();}catch(err){console.error(err);notice('collationNotice',err.code==='permission-denied'?'Firebase denied this save. Firestore Rules must permit assigned Ward Collation Agents to create wardCollations records scoped to their ward.':`Could not save ward collation: ${err.message||err}`,true)}finally{btn.disabled=false;btn.textContent='Save ward collation'}});
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.filter){activeSubmissionType=b.dataset.filter;activeSubmissionPuCode='';renderSubmissions()}switchView(b.dataset.go)}));$('homeLogoutBtn').addEventListener('click',logout);if($('topBackBtn'))$('topBackBtn').addEventListener('click',wardGoBack);document.addEventListener('click',e=>{const action=e.target.closest('[data-pu-action]');if(action){openPuView(action.dataset.puCode,action.dataset.puAction);return}const status=e.target.closest('[data-pu-status]');if(status){openPuStatus(status.dataset.puStatus);return}const pu=e.target.closest('[data-pu-view]');if(pu){openPuView(pu.dataset.puView,pu.closest('#submissionTable') && ['violence','over_voting'].includes(activeSubmissionType)?activeSubmissionType:'successful');return}const b=e.target.closest('[data-detail]');if(b){const [c,id]=b.dataset.detail.split(':');openDetail(c,id)}});$('closeDetail').addEventListener('click',()=>{$('detailModal').classList.remove('show');syncBackButton()});$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal')){$('detailModal').classList.remove('show');syncBackButton()}});
+$('collationForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('saveCollationBtn');if(btn.disabled || wardFlag('COLLATION'))return;btn.disabled=true;btn.textContent='Saving…';try{if(!user||!assignment.wardCode)throw Error('Your assigned ward is not loaded.');const source=allSubmissions();const sourceIds=source.map(x=>({collection:x._collection,id:x.id}));const payload={recordType:'ward_collation',createdBy:user.uid,createdByName:first(profile.fullName,agent.fullName,user.displayName,user.email),createdAt:serverTimestamp(),collationDate:$('collationDate').value,reviewStatus:$('collationStatus').value,status:'submitted',electionType:assignment.electionType,electionName:assignment.electionName,stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,state:assignment.state,lga:assignment.lga,ward:assignment.ward,sourceCounts:{ec8a:data.ec8a.length,evidence:data.evidence.length,reports:data.reports.length,voteBuyingAlerts:data.alerts.length,backupRequests:data.backups.length,total:source.length},sourceSubmissionIds:sourceIds,wardTotals:{validVotes:$('totalValidVotes').value===''?null:Number($('totalValidVotes').value),rejectedBallots:$('totalRejectedVotes').value===''?null:Number($('totalRejectedVotes').value)},summary:$('collationSummary').value.trim(),discrepancies:$('discrepancies').value.trim(),sourceReviewed:$('sourceReviewed').checked,missingDeclared:$('missingDeclared').checked};payload.candidateId=ec8bAssignment().candidateId;await saveWardRecord(doc(db,'wardCollations',await fixedId([ec8bAssignment(),'COLLATION'])),payload);wardConfirmed('COLLATION');notice('collationNotice','Submitted successfully.');$('collationForm').reset();}catch(err){console.error(err);notice('collationNotice',err.code==='permission-denied'?'Firebase denied this save. Firestore Rules must permit assigned Ward Collation Agents to create wardCollations records scoped to their ward.':`Could not save ward collation: ${err.message||err}`,true)}finally{btn.disabled=Boolean(wardFlag('COLLATION'));paintWardLocks()}});
 
 async function logout(){unsubs.forEach(f=>f());unsubs=[];listenersStarted=false;await signOut(auth);window.location.replace('index.html')} 
-onAuthStateChanged(auth,async u=>{if(!u){$('appScreen').classList.add('hidden');window.location.replace('index.html');return}try{await loadProfile(u)}catch(err){console.error('Ward dashboard startup failed:',err);$('appScreen').classList.remove('hidden');const content=document.querySelector('.content');if(content){content.innerHTML='<div class="panel"><h2>Unable to load Ward Collation Dashboard</h2><p class="sub" id="startupError"></p><button class="btn" id="returnLoginBtn" type="button">Return to login</button></div>';const msg=document.getElementById('startupError');if(msg)msg.textContent=err?.message||'An unexpected startup error occurred.';document.getElementById('returnLoginBtn')?.addEventListener('click',async()=>{await signOut(auth);window.location.replace('index.html')})}}});
+onAuthStateChanged(auth,async u=>{if(u && user && user.uid!==u.uid){$('appScreen').classList.add('hidden');location.reload();return;}
+if(!u){$('appScreen').classList.add('hidden');window.location.replace('index.html');return}try{await loadProfile(u)}catch(err){console.error('Ward dashboard startup failed:',err);$('appScreen').classList.remove('hidden');const content=document.querySelector('.content');if(content){content.innerHTML='<div class="panel"><h2>Unable to load Ward Collation Dashboard</h2><p class="sub" id="startupError"></p><button class="btn" id="returnLoginBtn" type="button">Return to login</button></div>';const msg=document.getElementById('startupError');if(msg)msg.textContent=err?.message||'An unexpected startup error occurred.';document.getElementById('returnLoginBtn')?.addEventListener('click',async()=>{await signOut(auth);window.location.replace('index.html')})}}});
 </script></body></html>
