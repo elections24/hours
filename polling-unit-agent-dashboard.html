@@ -133,6 +133,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 @media(min-width:651px){#view-dashboard .cards .action-card[data-open="backup"]{grid-column:1}}
 .page-dashboard-action{width:100%;}
 .page-dashboard-action .btn{min-width:190px;}
+.action-card:disabled{opacity:.65;cursor:default}.receipt-label:not(:empty){display:block;color:#465c55;font-weight:700;margin-top:5px}
 </style>
 </head>
 <body>
@@ -192,7 +193,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <button class="action-card" data-open="violence"><span class="action-icon">▣</span><span class="action-text"><strong>Violence</strong><small>Report violence or disruption</small></span><span class="chevron">›</span></button>
   </div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -211,7 +212,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   </div>
   <div class="form-actions"></div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -232,7 +233,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   
   <div class="notice" id="successfulNotice"></div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -289,7 +290,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     </div>
   </form>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -369,7 +370,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     </div>
   </form>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -390,7 +391,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   
   <div class="notice" id="overVotingUploadNotice"></div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -405,7 +406,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <button class="action-card" data-action="violence-duplicate-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Duplicate Copy</strong><small>Open the upload page, choose a duplicate copy, then submit</small></span><span class="chevron">›</span></button>
   </div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -471,7 +472,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     </div>
   </form>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -485,7 +486,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     </div><div class="form-actions"><button class="btn" type="submit">Save election status</button></div><div class="notice" role="status" id="reportNotice"></div></form>
   </div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -497,7 +498,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <div class="field full"><label for="backupOpenedAt">Time request opened</label><input id="backupOpenedAt" type="text" readonly aria-readonly="true" value="Waiting for request page to open…"></div>
   </div><div class="form-actions"><button class="btn" type="submit">Submit backup request</button></div><div class="notice" role="status" id="backupNotice"></div></form></div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -513,7 +514,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <div class="field full"><label for="alertPhoto">Attach a photo (optional)</label><input type="file" id="alertPhoto" accept="image/*"></div>
   </div><div class="form-actions"><button class="btn" type="submit">Submit alert</button></div><div class="notice" role="status" id="alertNotice"></div></form></div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 
@@ -536,7 +537,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <div class="profile-item"><small>Account status</small><strong id="profileStatus">—</strong></div>
   </div></div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
-    <button class="btn" type="button" data-open="dashboard" style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
+    <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
 </section>
 <div class="footer">THE EYES · Election Monitoring &amp; Reporting System</div>
@@ -547,7 +548,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,doc,getDoc,setDoc,collection,addDoc,serverTimestamp,onSnapshot,where,query} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,collection,addDoc,serverTimestamp,onSnapshot,where,query} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
@@ -714,7 +715,9 @@ async function loadAuthenticatedProfile(user){
   await hydrateAssignment();
   if(!assignment.stateCode||!assignment.lgaCode||!assignment.wardCode||!assignment.pollingUnitCode||!assignment.pollingUnit)throw new Error("Your electionAgents profile does not contain a complete State, LGA, Ward and Polling Unit assignment. Contact the Super Admin.");
   displayAssignment();
+  if(auth.currentUser?.uid!==user.uid)return;
   watchElectionStatus(user.uid);
+  watchUploads(user.uid);
 }
 
 // Each visited screen has its own history entry. Store only navigation metadata.
@@ -746,10 +749,8 @@ function renderRoute(route) {
 function showView(view, evidence) {
   const current = history.state;
   if (!navigationUid || current?.puAgent !== navigationUid || !current.path) return;
-  const index = current.path.indexOf(view);
-  if (index >= 0) {
-    const distance = current.path.length - 1 - index + (current.menu ? 1 : 0);
-    if (distance) history.go(-distance);
+  if(current.path.at(-1)===view && (view!=='evidence-upload' || evidence===current.evidence)){
+    if(current.menu)history.back();
     return;
   }
   const route = {puAgent:navigationUid, path:[...current.path, view], evidence};
@@ -802,6 +803,10 @@ $("menuBtn").addEventListener("click",()=>{
   }
   else{$("sidebar").classList.toggle("collapsed")}
 });
+document.querySelectorAll('[data-back]').forEach(button=>button.addEventListener('click',()=>{
+  const route=history.state;
+  if(route?.puAgent===navigationUid && (route.menu || route.path?.length>1))history.back();
+}));
 function dismissMenu() {
   if (navigationUid && history.state?.menu) history.back();
 }
@@ -844,6 +849,7 @@ function watchElectionStatus(uid) {
 }
 onAuthStateChanged(auth,async user=>{
   stopElectionStatus();
+  uploadState?.stops.forEach(stop=>stop());uploadState=null;
   savedStage = "Loading…";
   $("reportForm").reset();
   if(!user){navigationUid = "";window.location.replace("index.html");return}
@@ -890,6 +896,188 @@ const evidencePageSettings={
   "violence-duplicate":{title:"Upload Duplicate Copy — Violence",subtitle:"",accept:"image/*,.pdf",resource:"image",type:"violence_ec40g_duplicate",returnView:"violence"}
 };
 
+const formItems = {
+  'ec8a-form': ['ec8aResults','saveEc8aBtn'],
+  'ov-ec8a-form': ['pollingUnitReports','saveOvEc8aBtn'],
+  'violence-eform': ['pollingUnitReports','submitViolenceFormBtn']
+};
+let uploadState = null;
+function receiptItem(collectionName, row) {
+  if (collectionName==='evidenceUploads' && row.status==='uploaded') {
+    return Object.keys(evidencePageSettings).find(key=>evidencePageSettings[key].type===row.evidenceType);
+  }
+  if(row.status!=='submitted')return;
+  if(collectionName==='ec8aResults' && row.reportType==='successful_election' && row.formType==='EC8A-Polling-Unit')return 'ec8a-form';
+  if(row.category==='over_voting_ec40g_pu' && row.reportType==='over_voting')return 'ov-ec8a-form';
+  if(row.category==='violence_ec40g_pu' && row.reportType==='violence')return 'violence-eform';
+}
+function itemStatus(key) {
+  const source=formItems[key]?.[0] || 'evidenceUploads';
+  if(!uploadState || uploadState.uid!==auth.currentUser?.uid)return 'Checking…';
+  if(uploadState.saved.get(source)?.has(key) || uploadState.legacy.has(key))return 'Submitted';
+  if(uploadState.busy.has(key))return 'Saving…';
+  if(uploadState.errors.has(source))return 'Unable to verify · reload';
+  return uploadState.saved.has(source)?'':'Checking…';
+}
+function paintUploads() {
+  function apply(el,key,tile=false) {
+    if(!el)return;
+    const status=itemStatus(key);
+    el.disabled=Boolean(status);
+    if(tile) {
+      let badge=el.querySelector('.receipt-label');
+      if(!badge){badge=document.createElement('small');badge.className='receipt-label';el.querySelector('.action-text')?.append(badge);}
+      badge.textContent=status;
+    }else{
+      if(!el.dataset.idleText)el.dataset.idleText=el.textContent;
+      el.textContent=status || el.dataset.idleText;
+    }
+  }
+  for(const [key,[,id]] of Object.entries(formItems)){
+    apply(document.querySelector('[data-open="'+key+'"]'),key,true);
+    apply($(id),key);
+  }
+  for(const key of Object.keys(evidencePageSettings)){
+    apply(document.querySelector('[data-action="'+key+'-file"]'),key,true);
+  }
+  if(activeEvidenceKey){
+    apply(sharedEvidenceSubmit,activeEvidenceKey);
+    sharedEvidenceInput.disabled=Boolean(itemStatus(activeEvidenceKey));
+  }
+}
+function watchUploads(uid){
+  const scope={agentUid:uid,electionType:currentAgent.electionType,candidateId:agentCandidateId(),stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,pollingUnitCode:assignment.pollingUnitCode};
+  const state={uid,scope,stops:[],saved:new Map(),busy:new Set(),errors:new Set(),legacy:new Set()};
+  uploadState=state;
+  const filters=Object.entries(scope).map(([k,v])=>where(k,'==',v));
+  for(const name of ['evidenceUploads','ec8aResults','pollingUnitReports','pollingUnitIncidentReports']){
+    const legacy=name==='pollingUnitIncidentReports';
+    state.stops.push(onSnapshot(query(collection(db,name),...filters),{includeMetadataChanges:true},snapshot=>{
+      if(state!==uploadState || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites)return;
+      const keys=new Set(snapshot.docs.map(d=>receiptItem(name,d.data())).filter(Boolean));
+      if(legacy)state.legacy=keys;else state.saved.set(name,keys);
+      state.errors.delete(name);paintUploads();
+    },()=>{
+      if(state!==uploadState || legacy)return;
+      state.errors.add(name);paintUploads();
+    }));
+  }
+  paintUploads();
+}
+function beginItem(key) {
+  if(itemStatus(key))return null;
+  const state=uploadState;
+  state.busy.add(key);paintUploads();return state;
+}
+function finishItem(state,key){state.busy.delete(key);if(uploadState===state)paintUploads();}
+async function saveItem(state,key,name,payload){
+  if(state!==uploadState || auth.currentUser?.uid!==state.uid)throw Error('Your account changed. Reopen the dashboard.');
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([state.scope,key])));
+  const id='pu-'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  if(state!==uploadState || auth.currentUser?.uid!==state.uid)throw Error('Your account changed. Reopen the dashboard.');
+  const target=doc(db,name,id);
+  try{await setDoc(target,stripUndefined(payload));}
+  catch(error){
+    if(error.code!=='permission-denied')throw error;
+    const prior=(await getDocFromServer(target).catch(()=>null))?.data();
+    if(!prior || receiptItem(name,prior)!==key || !Object.entries(state.scope).every(([k,v])=>prior[k]===v))throw error;
+  }
+  state.saved.get(name)?.add(key);
+}
+
+// All media is prepared locally. The original file on the phone is untouched.
+const VIDEO_LIMIT = 50_000_000;
+async function prepareAgentVideo(file, progress, isCurrent = () => true) {
+  if (!file?.size) throw Error('Choose a non-empty video.');
+  if (file.size <= VIDEO_LIMIT) return file;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  const canvas = document.createElement('canvas');
+  if (!window.MediaRecorder || !canvas.captureStream || !Audio) {
+    throw Error('This browser cannot compress this video. Choose a video of 50 MB or less, or use a browser with video recording support.');
+  }
+  const mimeType = ['video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  if (!mimeType) throw Error('No compatible video encoder is available. Choose a video of 50 MB or less.');
+  for (const fraction of [0.78,0.48]) {
+    const media = document.createElement('video');
+    media.playsInline = true;
+    media.preload = 'auto';
+    const url = URL.createObjectURL(file);
+    let audio,stream,audioOutput,recorder,timer,frame,cancelMetadata;
+    try {
+      audio = new Audio();
+      const audioReady = Promise.race([audio.resume(), new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('Your browser paused media processing. Tap Submit to retry.')),8000);
+      })]);
+      const source = audio.createMediaElementSource(media);
+      audioOutput = audio.createMediaStreamDestination();
+      source.connect(audioOutput);
+      // Routing only to the recorder preserves the soundtrack without playing it through the speaker.
+      await Promise.all([audioReady,new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(Error('Video preparation timed out. Try another video.')),15000);
+        cancelMetadata=()=>clearTimeout(timeout);
+        media.onloadeddata=()=>{clearTimeout(timeout);resolve();};
+        media.onerror=()=>{clearTimeout(timeout);reject(Error('This video cannot be decoded by your browser.'));};
+        media.src=url;
+      })]);
+      clearTimeout(timer);
+      if(!isCurrent() || document.hidden)throw Error('Keep this page open and try again.');
+      const duration=media.duration;
+      if (!Number.isFinite(duration) || duration<=0 || !media.videoWidth) throw Error('The video duration could not be read. Choose another video.');
+      const budget=Math.floor(VIDEO_LIMIT*8*fraction/duration);
+      const audioRate=Math.min(64000,Math.floor(budget/4));
+      if(budget-audioRate<40000)throw Error('This video is too long to compress reliably. Choose a shorter recording.');
+      const side=budget>700000?720:budget>250000?480:320;
+      const scale=Math.min(1,side/Math.max(media.videoWidth,media.videoHeight));
+      canvas.width=Math.max(2,2*Math.floor(media.videoWidth*scale/2));
+      canvas.height=Math.max(2,2*Math.floor(media.videoHeight*scale/2));
+      const ctx=canvas.getContext('2d');
+      stream=canvas.captureStream(20);
+      for(const track of audioOutput.stream.getAudioTracks())stream.addTrack(track);
+      recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:Math.min(2400000,budget-audioRate),audioBitsPerSecond:audioRate});
+      const chunks=[];
+      let bytes=0,overflow=false;
+      await new Promise((resolve,reject)=>{
+        let advanced=performance.now(),last=-1;
+        const abort=msg=>reject(Error(msg));
+        media.onerror=()=>abort('The browser could not read the entire video.');
+        recorder.onerror=()=>abort('The video encoder stopped. Please retry.');
+        recorder.ondataavailable=e=>{
+          bytes+=e.data.size;
+          if(bytes>VIDEO_LIMIT){overflow=true;if(recorder.state==='recording')recorder.stop();}
+          else if(e.data.size)chunks.push(e.data);
+        };
+        recorder.onstop=()=>overflow || media.ended ? resolve() : abort('Video processing stopped before the end. Please retry.');
+        media.onended=()=>{if(recorder.state==='recording')recorder.stop();};
+        function draw(){ctx.drawImage(media,0,0,canvas.width,canvas.height);frame=requestAnimationFrame(draw);}
+        timer=setInterval(()=>{
+          if(!isCurrent() || document.hidden){abort('Video preparation interrupted. Keep this page open and try again.');return;}
+          if(last!==media.currentTime){last=media.currentTime;advanced=performance.now();}
+          if(performance.now()-advanced>20000){abort('Video preparation stalled. Please retry.');return;}
+          progress('Compressing video · '+Math.min(99,Math.floor(100*media.currentTime/duration))+'% · keep this page open');
+        },500);
+        progress('Compressing video · keep this page open');
+        recorder.start(500);
+        draw();
+        media.play().catch(()=>abort('The browser could not play this video for compression.'));
+      });
+      if(!overflow && bytes>0 && bytes<=VIDEO_LIMIT){
+        const type=recorder.mimeType.split(';')[0];
+        return new File(chunks,file.name.replace(/\.[^.]+$/,'')+(type==='video/mp4'?'.mp4':'.webm'),{type,lastModified:file.lastModified});
+      }
+    } finally {
+      cancelMetadata?.();clearInterval(timer);cancelAnimationFrame(frame);
+      if(recorder?.state==='recording')recorder.stop();
+      media.pause();media.onloadeddata=media.onerror=media.onended=null;
+      media.removeAttribute('src');media.load();
+      stream?.getTracks().forEach(track=>track.stop());
+      audioOutput?.stream.getTracks().forEach(track=>track.stop());
+      if(audio && audio.state!=='closed')await audio.close().catch(()=>{});
+      URL.revokeObjectURL(url);
+    }
+  }
+  throw Error('The compressed video is still above 50 MB. Choose a shorter recording.');
+}
+
 function openEvidenceUpload(key){ showView("evidence-upload",key); }
 function configureEvidence(key){
   const cfg=evidencePageSettings[key];
@@ -911,6 +1099,7 @@ function configureEvidence(key){
   const evidenceHelp=$("sharedEvidenceHelp");
   evidenceHelp.hidden=key==="ec8a"||key==="video"||key==="ov-video"||key==="violence-video"||key.includes("duplicate");
   text("sharedEvidenceHelp","");
+  paintUploads();
 }
 function previewSharedEvidence(file){
   if(evidenceUrls.shared)URL.revokeObjectURL(evidenceUrls.shared);
@@ -937,75 +1126,53 @@ sharedEvidenceInput.addEventListener("change",()=>{
   previewSharedEvidence(file);
 });
 
-async function submitSharedEvidence(){
-  const cfg=evidencePageSettings[activeEvidenceKey],file=sharedEvidenceInput.files?.[0];
-  if(!cfg){sharedEvidenceStatus.textContent="Select an upload option first.";return;}
-  if(!file){sharedEvidenceStatus.textContent="Please choose a file from your phone before submitting.";return;}
-  if(!currentUser){sharedEvidenceStatus.textContent="Your login session has expired. Sign in again.";return;}
-  sharedEvidenceSubmit.disabled=true;sharedEvidenceSubmit.textContent="Uploading…";
-  sharedEvidenceStatus.textContent="Preparing upload…";
-  const formData=new FormData();
-  formData.append("file",file);
-  formData.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);
-  formData.append("folder","the-eyes/election-evidence");
-  formData.append("context",`evidence_type=${cfg.type}|agent_uid=${currentUser.uid}|polling_unit_code=${assignment.pollingUnitCode||""}`);
-  const xhr=new XMLHttpRequest();
-  xhr.open("POST",`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${cfg.resource}/upload`,true);
-  xhr.upload.addEventListener("progress",event=>{
-    if(event.lengthComputable)sharedEvidenceStatus.textContent=`Uploading… ${Math.round(event.loaded/event.total*100)}%`;
-  });
-  xhr.onload=async()=>{
-    try{
-      const result=JSON.parse(xhr.responseText||"{}");
-      if(xhr.status<200||xhr.status>=300)throw new Error(result.error?.message||`Cloudinary upload failed (${xhr.status}).`);
-      const record={
-        agentUid:currentUser.uid,userId:currentUser.uid,
-        fullName:first(currentProfile?.fullName,currentAgent?.fullName,currentUser.displayName,""),
-        email:first(currentProfile?.email,currentAgent?.email,currentUser.email,""),
-        role:"polling_unit_agent",agentRole:"polling_unit_agent",
-        electionType:first(currentAgent?.electionType,""),
-        electionName:first(currentAgent?.electionName,electionNames[currentAgent?.electionType],""),
-        candidateId:agentCandidateId(),
-        candidateName:agentCandidateName(),
-        geography:{...assignment},stateCode:assignment.stateCode||"",lgaCode:assignment.lgaCode||"",
-        wardCode:assignment.wardCode||"",pollingUnitCode:assignment.pollingUnitCode||"",
-        state:assignment.state||"",lga:assignment.lga||"",ward:assignment.ward||"",pollingUnit:assignment.pollingUnit||"",
-        evidenceType:cfg.type,reportType:activeEvidenceKey.startsWith("ov-")?"over_voting":"successful_election",
-        fileName:file.name,fileType:file.type||"",fileSize:file.size,
-        cloudinaryUrl:result.secure_url||"",cloudinaryPublicId:result.public_id||"",
-        cloudinaryResourceType:result.resource_type||cfg.resource,cloudinaryFormat:result.format||"",
-        status:"uploaded",createdAt:serverTimestamp()
-      };
-      try{
-        await addCleanDoc(collection(db,"evidenceUploads"),record);
-
-        // Clear the selected evidence and preview after both Cloudinary upload
-        // and the Firestore evidence record have been saved successfully.
-        if(evidenceUrls.shared){
-          URL.revokeObjectURL(evidenceUrls.shared);
-          delete evidenceUrls.shared;
-        }
-        sharedEvidenceInput.value="";
-        sharedEvidencePreview.classList.remove("show");
-        sharedEvidencePreviewContent.replaceChildren();
-        $("sharedEvidenceFileMeta").textContent="";
-        sharedEvidenceStatus.textContent="Upload successful. Your evidence has been uploaded and its record saved.";
-      }catch(saveError){
-        console.error("Evidence uploaded but Firestore save failed:",saveError);
-        sharedEvidenceStatus.textContent=`File uploaded to Cloudinary, but Firebase could not save its record. URL: ${record.cloudinaryUrl}`;
+const transferredEvidence=new WeakMap();
+function sendEvidenceFile(file,cfg,state,showProgress) {
+  const body=new FormData();
+  body.append('file',file);body.append('upload_preset',CLOUDINARY_UPLOAD_PRESET);
+  body.append('folder','the-eyes/election-evidence');
+  body.append('context','evidence_type='+cfg.type+'|agent_uid='+state.uid+'|polling_unit_code='+state.scope.pollingUnitCode);
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST','https://api.cloudinary.com/v1_1/'+CLOUDINARY_CLOUD_NAME+'/'+cfg.resource+'/upload');
+    xhr.responseType='json';xhr.timeout=300000;
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)showProgress('Uploading… '+Math.round(100*e.loaded/e.total)+'%');};
+    xhr.onload=()=>{
+      const media=xhr.response;
+      if(xhr.status<200 || xhr.status>=300 || !media?.public_id || media.resource_type!==cfg.resource ||
+         !media.secure_url?.startsWith('https://res.cloudinary.com/'+CLOUDINARY_CLOUD_NAME+'/'+cfg.resource+'/upload/')){
+        reject(Error('The file service did not confirm this upload. Please retry.'));return;
       }
-    }catch(error){
-      console.error("Evidence upload failed:",error);
-      sharedEvidenceStatus.textContent=`Upload failed: ${error.message||"Please try again."}`;
-    }finally{
-      sharedEvidenceSubmit.disabled=false;sharedEvidenceSubmit.textContent="Submit";
+      resolve(media);
+    };
+    xhr.onerror=xhr.onabort=xhr.ontimeout=()=>reject(Error('The transfer stopped. Check your connection and retry.'));
+    xhr.send(body);
+  });
+}
+async function submitSharedEvidence(){
+  const key=activeEvidenceKey,cfg=evidencePageSettings[key],original=sharedEvidenceInput.files[0];
+  if(!cfg || !original){sharedEvidenceStatus.textContent='Choose a file first.';return;}
+  const state=beginItem(key);if(!state)return;
+  const current=()=>state===uploadState && state.uid===auth.currentUser?.uid;
+  const report=message=>{if(current() && key===activeEvidenceKey)sharedEvidenceStatus.textContent=message;};
+  try{
+    const payload=buildSubmissionPayload({evidenceType:cfg.type,reportType:cfg.returnView==='violence'?'violence':cfg.returnView==='over-voting'?'over_voting':'successful_election',status:'uploaded'});
+    let receipt=transferredEvidence.get(original);
+    if(!receipt || receipt.state!==state || receipt.key!==key){
+      const file=cfg.resource==='video'?await prepareAgentVideo(original,report,current):original;
+      if(!current())return;
+      report('Uploading evidence…');
+      const media=await sendEvidenceFile(file,cfg,state,report);
+      receipt={state,key,fields:{fileName:file.name,fileType:file.type,fileSize:file.size,
+        cloudinaryUrl:media.secure_url,cloudinaryPublicId:media.public_id,cloudinaryResourceType:media.resource_type,cloudinaryFormat:media.format||''}};
+      transferredEvidence.set(original,receipt);
     }
-  };
-  xhr.onerror=()=>{
-    sharedEvidenceStatus.textContent="Network error. Check your internet connection and try again.";
-    sharedEvidenceSubmit.disabled=false;sharedEvidenceSubmit.textContent="Submit";
-  };
-  xhr.send(formData);
+    await saveItem(state,key,'evidenceUploads',{...payload,...receipt.fields});
+    transferredEvidence.delete(original);
+    if(current() && activeEvidenceKey===key)configureEvidence(key);
+    report('Evidence submitted successfully.');
+  }catch(error){report(error.code==='permission-denied'?'You do not have permission to save this evidence.':error.message||'Could not save this evidence. Retry.');}
+  finally{finishItem(state,key);}
 }
 sharedEvidenceSubmit.addEventListener("click",submitSharedEvidence);
 
@@ -1155,15 +1322,17 @@ $("violenceForm").addEventListener("submit",async event=>{
     presidingOfficerName:$("vEc40gOfficer").value.trim(),signatureConfirmation:$("vEc40gSignature").value.trim(),stampDetails:$("vEc40gStamp").value.trim()
   };
   const payload=buildSubmissionPayload({reportType:"violence",category:"violence_ec40g_pu",formType:"THE-EYES-VIOLENCE-EC40G-STRUCTURE",details:JSON.stringify(formData),reasons,registeredVoters:formData.registeredVoters,pvcsCollected:formData.pvcsCollected});
+  const state=beginItem("violence-eform");if(!state)return;
   const btn=$("submitViolenceFormBtn");btn.disabled=true;btn.textContent="Submitting…";
   try{
-    await addCleanDoc(collection(db,"pollingUnitIncidentReports"),payload);
+    await saveItem(state,"violence-eform","pollingUnitReports",payload);
+    if(state!==uploadState)return;
     notice("violenceNotice","Violence E-Form submitted successfully.",false);
     $("violenceForm").reset();prepareViolenceEc40g();
   }catch(error){
     console.error("Violence E-Form submission failed:",error);
-    notice("violenceNotice",error.code==="permission-denied"?"Firebase denied this violence report. Check the pollingUnitIncidentReports create rule and the agent's registered device.":"Could not submit Violence E-Form: "+(error.message||"Please try again."),true);
-  }finally{btn.disabled=false;btn.textContent="Submit violence report";}
+    notice("violenceNotice",error.code==="permission-denied"?"This account could not submit the violence E-Form for this assignment.":"Could not submit Violence E-Form: "+(error.message||"Please try again."),true);
+  }finally{finishItem(state,"violence-eform");}
 });
 
 function updateEc40gWords(){
@@ -1226,9 +1395,11 @@ $("ovEc8aForm").addEventListener("submit",async event=>{
     formType:"EC40G-PU",reportType:"over_voting",
     status:"submitted",createdAt:serverTimestamp()
   };
+  const state=beginItem("ov-ec8a-form");if(!state)return;
   const btn=$("saveOvEc8aBtn");btn.disabled=true;btn.textContent="Submitting…";
   try{
-    await addCleanDoc(collection(db,"pollingUnitReports"),payload);
+    await saveItem(state,"ov-ec8a-form","pollingUnitReports",payload);
+    if(state!==uploadState)return;
     notice("ovEc8aNotice","Form EC40G (PU) submitted successfully.",false);
     $("ovEc8aForm").reset();
     prepareOvEc8a();
@@ -1238,7 +1409,7 @@ $("ovEc8aForm").addEventListener("submit",async event=>{
       ?"Firebase denied this submission. Check the pollingUnitReports create rule and the agent's registered device."
       :"Could not submit Form EC40G (PU): "+(error.message||"Please try again."),true);
   }finally{
-    btn.disabled=false;btn.textContent="Submit Form EC40G (PU)";
+    finishItem(state,"ov-ec8a-form");
   }
 });
 
@@ -1265,14 +1436,16 @@ $("ec8aForm").addEventListener("submit",async event=>{
     partyResults:parties,certification:{presidingOfficerName:$("ec8aOfficer").value.trim(),signatureConfirmation:$("ec8aSignature").value.trim(),formDate:$("ec8aDate").value},
     status:"submitted",createdAt:serverTimestamp()
   };
+  const state=beginItem("ec8a-form");if(!state)return;
   const btn=$("saveEc8aBtn");btn.disabled=true;btn.textContent="Saving…";
   try{
-    await addCleanDoc(collection(db,"ec8aResults"),payload);
+    await saveItem(state,"ec8a-form","ec8aResults",payload);
+    if(state!==uploadState)return;
     notice("ec8aNotice","EC8A result saved successfully.",false);
   }catch(error){
     console.error("EC8A save failed:",error);
     notice("ec8aNotice",error.code==="permission-denied"?"Firebase denied this save. The Firestore rules must explicitly permit authorised polling-unit agents to create candidate- and polling-unit-scoped ec8aResults records.":"Could not save EC8A: "+(error.message||"Please try again."),true);
-  }finally{btn.disabled=false;btn.textContent="Save EC8A"}
+  }finally{finishItem(state,"ec8a-form");}
 });
 
 function attachIncident(formId,noticeId,collectionName,kind,extra){
@@ -1378,7 +1551,7 @@ attachSubmission("reportForm","reportNotice","pollingUnitReports",null,null,()=>
   category:$("reportCategory").value, observationTime:$("reportTime").value, details:""
 }));
 attachSubmission("backupForm","backupNotice","backupRequests",null,null,()=>({
-  details:$("backupDetails").value.trim(),
+  incidentType:"Backup request",details:$("backupDetails").value.trim(),
   requestOpenedAt:backupRequestOpenedAt ? backupRequestOpenedAt.toISOString() : new Date().toISOString()
 }));
 attachSubmission("alertForm","alertNotice","voteBuyingAlerts","alertPhoto","polling-unit-alerts",()=>({
