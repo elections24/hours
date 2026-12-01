@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cF/MjFt/5dzIprjEBiXu1ozJPzZdBUL1bDI7IommEkI=' https://www.gstatic.com/firebasejs/10.12.2/ https://apis.google.com; style-src 'unsafe-inline'; img-src data: https://res.cloudinary.com/hjdnytcb/; media-src https://res.cloudinary.com/hjdnytcb/; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/; frame-src https://election-8e790.firebaseapp.com; form-action 'none'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YzyNH9yojlZc8kqoOcQo9UMbgyHy3WFobctI+wIeBv0=' https://www.gstatic.com/firebasejs/10.12.2/ https://apis.google.com; style-src 'unsafe-inline'; img-src data: https://res.cloudinary.com/hjdnytcb/; media-src https://res.cloudinary.com/hjdnytcb/; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/; frame-src https://election-8e790.firebaseapp.com; form-action 'none'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#08734f">
 <title>THE EYES | Local Government Collation Dashboard</title>
@@ -119,12 +119,9 @@
 .lga-backup {margin:16px 0;}
 .lga-backup [hidden] {display:none!important;}
 #lgaBackupToggle {min-height:44px;}
-#lgaBackupPanel {margin:12px 0 0;max-width:720px;}
-#lgaBackupPanel label {display:block;font-weight:700;margin-bottom:8px;}
 #lgaBackupText {width:100%;box-sizing:border-box;resize:vertical;padding:12px 14px;border:1px solid #b5c7bc;border-radius:10px;font:inherit;font-size:16px;line-height:1.5;color:inherit;}
 #lgaBackupHint {display:block;margin:5px 0;}
 #lgaBackupLink {display:inline-block;padding:12px 0;color:var(--g);font-weight:700;text-underline-offset:3px;}
-#lgaBackupPanel :focus-visible {outline:2px solid var(--g);outline-offset:2px;}
 #lgaBackupItems {list-style:none;padding:0;margin:0;}
 #lgaBackupItems li {border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere;}
 #lgaBackupItems small {display:block;color:var(--muted);}
@@ -200,7 +197,6 @@
 .lga-action-row #lgaUploadButton:disabled,
 .lga-action-row #lgaBackupToggle:disabled{opacity:.58;cursor:not-allowed;box-shadow:none}
 .lga-action-row .lga-backup{min-width:0;margin:0}
-#lgaBackupPanel{grid-column:1/-1;max-width:840px}
 @media(max-width:360px){
   .lga-action-row{gap:8px}
   .lga-action-row #lgaUploadButton,
@@ -226,6 +222,16 @@
 .upload-entry button[type=submit]{margin-top:14px;min-height:44px}
 .upload-feedback{overflow-wrap:anywhere;color:#304d40}
 @media(max-width:520px){.upload-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.upload-tile{font-size:12px;min-height:88px;padding:12px}}
+#lgaBackupForm textarea{width:100%;min-height:160px;resize:vertical;padding:13px 14px;border:1px solid #b5c7bc;border-radius:10px;font:inherit;font-size:16px;line-height:1.55;color:inherit;background:#fbfcfb}
+#lgaBackupForm textarea:focus{outline:2px solid var(--g);outline-offset:1px}
+#lgaBackupForm .field{margin:0 0 14px}
+#lgaBackupForm button{min-width:190px;min-height:48px}
+#lgaBackupList{margin-top:14px}
+#lgaBackupLink{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 18px;border:1px solid var(--g);border-radius:10px;background:#edf5f0;color:var(--g);font-weight:800;text-decoration:none}
+#lgaBackupItems{list-style:none;padding:0;margin:0}
+#lgaBackupItems li{border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}
+#lgaBackupItems small{display:block;color:var(--muted)}
+#lgaBackupItems p{white-space:pre-wrap;margin:8px 0;line-height:1.55}
 </style></head>
 <body>
 <p id="sessionStatus" role="status" style="padding:1rem;text-align:center">Checking dashboard access… If this takes longer than expected, check your connection and reload.</p>
@@ -274,18 +280,7 @@
     <div class="lga-action-row" aria-label="LGA submission actions">
       <button type="button" class="btn" id="lgaUploadButton" disabled>Upload</button>
       <div class="lga-backup">
-      <button type="button" class="btn" id="lgaBackupToggle" aria-expanded="false" aria-controls="lgaBackupPanel" disabled>Backup Request</button>
-      <div id="lgaBackupPanel" class="panel" hidden>
-        <label for="lgaBackupText">Write a backup request</label>
-        <textarea id="lgaBackupText" rows="5" placeholder="Describe the support you need and the location." aria-describedby="lgaBackupHint"></textarea>
-        <small class="muted" id="lgaBackupHint">Draft for this browser tab.</small>
-        <a id="lgaBackupLink" href="#lgaBackupList" aria-controls="lgaBackupList" aria-expanded="false">View Ward Backup Requests</a>
-        <div id="lgaBackupList" hidden>
-          <h3>Ward backup requests</h3>
-          <p class="muted" role="status" id="lgaBackupStatus"></p>
-          <ul id="lgaBackupItems"></ul>
-        </div>
-      </div>
+      <button type="button" class="btn" id="lgaBackupToggle" disabled>Backup Request</button>
       </div>
     </div>
    </section>
@@ -294,6 +289,34 @@
      <p id="uploadScope" class="muted"></p>
      <h1 id="uploadHeading" tabindex="-1">Upload</h1>
      <div id="lgaUploadView"></div>
+   </section>
+   <section class="view" id="view-backup">
+     <button id="backupBack" type="button" class="btn secondary">Back to dashboard</button>
+     <div class="eyebrow" style="margin-top:20px">Local Government support</div>
+     <h1>Backup Request</h1>
+     <p class="sub">Describe the backup or support required by your Local Government. Your request will be sent to the relevant election administration team.</p>
+     <div class="assigned">
+       <h2 id="backupLgaTitle">Assigned Local Government</h2>
+       <p id="backupScopeText">State · Election</p>
+     </div>
+     <form id="lgaBackupForm" class="panel">
+       <div class="field">
+         <label for="lgaBackupText">Write your backup request *</label>
+         <textarea id="lgaBackupText" rows="7" maxlength="5000" required placeholder="Describe the support you need, the affected ward or polling unit, and any relevant details."></textarea>
+         <small class="muted" id="lgaBackupHint">Please provide enough detail for the request to be understood and actioned.</small>
+       </div>
+       <div class="notice" id="lgaBackupFeedback" role="status"></div>
+       <button type="submit" class="btn" id="lgaBackupSend">Send Backup Request</button>
+     </form>
+     <div class="panel">
+       <h2>Ward backup requests</h2>
+       <p class="muted">View backup requests submitted by wards within your assigned Local Government.</p>
+       <button type="button" class="btn secondary" id="lgaBackupLink" aria-expanded="false" aria-controls="lgaBackupList">View Wards Backup Requests</button>
+       <div id="lgaBackupList" hidden>
+         <p class="muted" role="status" id="lgaBackupStatus"></p>
+         <ul id="lgaBackupItems"></ul>
+       </div>
+     </div>
    </section>
    <section class="view" id="view-ward-forms"><div class="eyebrow">Ward Evidence of Loss</div><h1>Ward EC8B E-Forms</h1><p class="sub">Open a ward submission to review polling-unit figures, party votes and the paper sign-off details.</p><div class="panel" id="manualWardForms" aria-live="polite">Loading ward E-Forms…</div></section>
    <section class="view" id="view-results">
@@ -689,7 +712,7 @@ function openWard(id){
 function switchView(v){
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));
  document.querySelectorAll('.nav [data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));
- $('topTitle').textContent=({overview:'Local Government overview',uploads:'Local Government uploads','ward-forms':'Ward EC8B E-Forms',wards:'Local Government Collation Dashboard',results:'Consolidated results',submit:'Submit LGA collation',history:'Collation history',profile:'My profile'})[v]||'Local Government operations';
+ $('topTitle').textContent=({overview:'Local Government overview',uploads:'Local Government uploads',backup:'Backup Request','ward-forms':'Ward EC8B E-Forms',wards:'Local Government Collation Dashboard',results:'Consolidated results',submit:'Submit LGA collation',history:'Collation history',profile:'My profile'})[v]||'Local Government operations';
  $('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderProfile(){
@@ -771,13 +794,12 @@ function renderManualForms(forms) {
 }
 
 const backupToggle = $('lgaBackupToggle');
-const backupPanel = $('lgaBackupPanel');
 const backupText = $('lgaBackupText');
 const backupLink = $('lgaBackupLink');
 const backupList = $('lgaBackupList');
 const backupItems = $('lgaBackupItems');
 const backupStatus = $('lgaBackupStatus');
-let backupScope, backupDraftKey, stopBackupList, backupGeneration = 0;
+let backupScope, backupDraftKey, stopBackupList, backupGeneration = 0, backupSending = false;
 function closeBackupList() {
   backupGeneration++;
   if (stopBackupList) stopBackupList();
@@ -786,14 +808,12 @@ function closeBackupList() {
   backupStatus.textContent = '';
   backupList.hidden = true;
   backupLink.setAttribute('aria-expanded','false');
-  backupLink.textContent = 'View Ward Backup Requests';
+  backupLink.textContent = 'View Wards Backup Requests';
 }
 function resetBackupPanel() {
   closeBackupList();
   backupScope = backupDraftKey = null;
-  backupPanel.hidden = true;
   backupToggle.disabled = true;
-  backupToggle.setAttribute('aria-expanded','false');
   backupText.value = '';
 }
 function enableBackupPanel(uid) {
@@ -804,16 +824,69 @@ function enableBackupPanel(uid) {
   backupDraftKey = 'botas:lga-backup:' + JSON.stringify([uid,backupScope]);
   try { backupText.value = sessionStorage.getItem(backupDraftKey) || ''; } catch {}
   backupToggle.disabled = false;
+  $('backupLgaTitle').textContent = assignment.lga || 'Assigned Local Government';
+  $('backupScopeText').textContent = [assignment.state,assignment.electionName].filter(Boolean).join(' · ');
 }
 backupText.addEventListener('input', () => {
   if (!backupDraftKey) return;
   try { sessionStorage.setItem(backupDraftKey,backupText.value); } catch {}
 });
 backupToggle.addEventListener('click', () => {
-  backupPanel.hidden = !backupPanel.hidden;
-  backupToggle.setAttribute('aria-expanded',String(!backupPanel.hidden));
-  if (backupPanel.hidden) closeBackupList();
-  else backupText.focus();
+  if (!verified() || !backupScope) return;
+  switchView('backup');
+  backupText.focus();
+});
+$('backupBack').addEventListener('click', () => {
+  if (backupSending) return;
+  switchView('wards');
+  backupToggle.focus();
+});
+$('lgaBackupForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (backupSending || !event.currentTarget.reportValidity()) return;
+  if (!verified() || !backupScope) {
+    notice('lgaBackupFeedback','Your session or LGA assignment is not available. Sign in again.',true);
+    return;
+  }
+  const message = backupText.value.trim();
+  if (!message) {
+    notice('lgaBackupFeedback','Please write your backup request before sending.',true);
+    backupText.focus();
+    return;
+  }
+  const uid = auth.currentUser.uid;
+  const sendButton = $('lgaBackupSend');
+  backupSending = true;
+  sendButton.disabled = true;
+  sendButton.textContent = 'Sending…';
+  try {
+    const payload = {
+      ...backupScope,
+      state: assignment.state,
+      lga: assignment.lga,
+      electionName: assignment.electionName,
+      candidateId: assignment.candidateId,
+      createdBy: uid,
+      agentName: first(profile.fullName,user?.displayName,user?.email,'LGA Agent'),
+      agentRole: 'local_government_collation_agent',
+      message,
+      status: 'submitted',
+      createdAt: serverTimestamp()
+    };
+    const saved = await addDoc(collection(db,'wardBackupRequests'),payload);
+    if (uid !== auth.currentUser?.uid) return;
+    backupText.value = '';
+    if (backupDraftKey) { try { sessionStorage.removeItem(backupDraftKey); } catch {} }
+    notice('lgaBackupFeedback','Backup request sent successfully. Reference: '+saved.id);
+  } catch (error) {
+    notice('lgaBackupFeedback',error?.code==='permission-denied'
+      ? 'Permission denied while sending this request. Check the wardBackupRequests Firestore create rule for Local Government agents.'
+      : 'The backup request could not be sent. Check your connection and try again.',true);
+  } finally {
+    backupSending = false;
+    sendButton.disabled = false;
+    sendButton.textContent = 'Send Backup Request';
+  }
 });
 backupLink.addEventListener('click', event => {
   event.preventDefault();
@@ -825,7 +898,7 @@ backupLink.addEventListener('click', event => {
   const isCurrent = () => uid && uid === auth.currentUser?.uid && generation === backupGeneration;
   backupList.hidden = false;
   backupLink.setAttribute('aria-expanded','true');
-  backupLink.textContent = 'Hide Ward Backup Requests';
+  backupLink.textContent = 'Hide Wards Backup Requests';
   backupStatus.textContent = 'Loading ward requests…';
   const constraints = Object.entries(backupScope).map(([field,value]) => where(field,'==',value));
   stopBackupList = onSnapshot(query(collection(db,'wardBackupRequests'),...constraints), {includeMetadataChanges:true}, snapshot => {
