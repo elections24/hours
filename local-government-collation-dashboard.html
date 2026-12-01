@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YzyNH9yojlZc8kqoOcQo9UMbgyHy3WFobctI+wIeBv0=' https://www.gstatic.com/firebasejs/10.12.2/ https://apis.google.com; style-src 'unsafe-inline'; img-src data: https://res.cloudinary.com/hjdnytcb/; media-src https://res.cloudinary.com/hjdnytcb/; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/; frame-src https://election-8e790.firebaseapp.com; form-action 'none'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4oWC4fQe7e/zjzKIiNNqW7fEJSW64q/gkqAQa8q1fpw=' https://www.gstatic.com/firebasejs/10.12.2/ https://apis.google.com; style-src 'unsafe-inline'; img-src data: https://res.cloudinary.com/hjdnytcb/; media-src https://res.cloudinary.com/hjdnytcb/; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/; frame-src https://election-8e790.firebaseapp.com; form-action 'none'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#08734f">
 <title>THE EYES | Local Government Collation Dashboard</title>
@@ -232,7 +232,12 @@
 #lgaBackupItems li{border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}
 #lgaBackupItems small{display:block;color:var(--muted)}
 #lgaBackupItems p{white-space:pre-wrap;margin:8px 0;line-height:1.55}
-</style></head>
+</style>
+<style>
+.progress-status-detail{display:block;margin-top:4px;font-size:10px;color:var(--muted);line-height:1.35}
+#lgaBackupItems a{color:var(--g);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+</style>
+</head>
 <body>
 <p id="sessionStatus" role="status" style="padding:1rem;text-align:center">Checking dashboard access… If this takes longer than expected, check your connection and reload.</p>
 <section id="loginView" class="login-wrap hidden">
@@ -417,13 +422,27 @@ function totals(){
  const rows=eligibleWardCollations();
  return rows.reduce((a,r)=>{a.valid+=Number(r.wardTotals?.validVotes)||0;a.rejected+=Number(r.wardTotals?.rejectedBallots)||0;a.sources+=Number(r.sourceCounts?.total)||0;return a},{valid:0,rejected:0,sources:0});
 }
+function wardReviewStatus(record){
+ const raw=String(first(record?.reviewStatus,record?.status,'submitted')).trim().toLowerCase().replaceAll('_',' ');
+ const labels={'in review':'In review','completed':'Completed','discrepancy flagged':'Discrepancy flagged','submitted':'Submitted'};
+ return labels[raw] || (raw ? raw.replace(/\\b\\w/g,c=>c.toUpperCase()) : 'Submitted');
+}
+function wardSubmissionCategory(record){
+ const raw=String(first(record?.collationCategoryLabel,record?.collationCategory,'')).trim().toLowerCase().replaceAll('_',' ');
+ const labels={'successful ward collation':'Successful Ward Collation','violence':'Violence','exposed':'Exposed','expose':'Exposed'};
+ return labels[raw] || (raw ? raw.replace(/\\b\\w/g,c=>c.toUpperCase()) : '');
+}
 function renderOverview(){
- const latest=latestByWard(),eligible=eligibleWardCollations(),registered=data.wards.length,received=eligible.length;
+ const eligible=eligibleWardCollations(),registered=data.wards.length,received=eligible.length;
  $('statWards').textContent=registered;$('statReceived').textContent=received;$('statPending').textContent=Math.max(0,registered-received);
  $('statVotes').textContent=totals().valid.toLocaleString();
  $('progressSummary').textContent=`${received} of ${registered} registered wards have submitted an LGA-matching ward collation for ${assignment.electionName}.`;
- const rows=data.wards.map(w=>{const code=String(first(w.wardCode,w.code,w.id,''));const r=eligible.find(x=>String(x.wardCode)===code);return {w,code,r}}).sort((a,b)=>recordName(a.w).localeCompare(recordName(b.w),undefined,{numeric:true}));
- $('progressTable').innerHTML=rows.length?`<table><thead><tr><th>Ward</th><th>Ward code</th><th>Submission</th><th>Valid votes</th><th>Submitted</th></tr></thead><tbody>${rows.map(x=>`<tr><td><strong>${esc(recordName(x.w))}</strong></td><td>${esc(x.code)}</td><td>${x.r?'<span class="tag">Received</span>':'<span class="tag warn">Awaiting</span>'}</td><td>${x.r?Number(x.r.wardTotals?.validVotes||0).toLocaleString():'—'}</td><td>${x.r?esc(fmt(x.r.createdAt)):'—'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No registered wards are available for this local government.</div>';
+ const rows=data.wards.map(w=>{
+   const code=String(first(w.wardCode,w.code,w.id,''));
+   const r=eligible.find(x=>String(first(x.wardCode,x.geography?.wardCode,''))===code);
+   return {w,code,r};
+ }).sort((a,b)=>recordName(a.w).localeCompare(recordName(b.w),undefined,{numeric:true}));
+ $('progressTable').innerHTML=rows.length?`<table><thead><tr><th>Ward</th><th>Ward code</th><th>Status</th><th>Valid votes</th><th>Submitted</th></tr></thead><tbody>${rows.map(x=>`<tr><td><strong>${esc(recordName(x.w))}</strong></td><td>${esc(x.code)}</td><td>${x.r?'<span class="tag">Collation Submitted</span><small class="progress-status-detail">'+esc([wardSubmissionCategory(x.r),wardReviewStatus(x.r)].filter(Boolean).join(' · '))+'</small>':'<span class="tag warn">Awaiting</span>'}</td><td>${x.r?Number(x.r.wardTotals?.validVotes||0).toLocaleString():'—'}</td><td>${x.r?esc(fmt(x.r.createdAt)):'—'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No registered wards are available for this local government.</div>';
 }
 const LGA_PARTIES=['ADC','APC','A','AA','AAC','ADP','APGA','APM','APP','BP','LP','NNPP','NRM','PDP','PRP','SDP','YPP','ZLP'];
 const ballotColumns = [
@@ -877,7 +896,7 @@ $('lgaBackupForm').addEventListener('submit', async event => {
     if (uid !== auth.currentUser?.uid) return;
     backupText.value = '';
     if (backupDraftKey) { try { sessionStorage.removeItem(backupDraftKey); } catch {} }
-    notice('lgaBackupFeedback','Backup request sent successfully. Reference: '+saved.id);
+    notice('lgaBackupFeedback','Backup request sent successfully.');
   } catch (error) {
     notice('lgaBackupFeedback',error?.code==='permission-denied'
       ? 'Permission denied while sending this request. Check the wardBackupRequests Firestore create rule for Local Government agents.'
@@ -888,6 +907,24 @@ $('lgaBackupForm').addEventListener('submit', async event => {
     sendButton.textContent = 'Send Backup Request';
   }
 });
+async function resolveWardAgentPhone(row){
+  const direct=first(row.agentPhone,row.phone,row.phoneNumber,row.mobile,row.mobileNumber,row.contactPhone,row.telephone,row.contact?.phone,row.contactInfo?.phone,row.profile?.phone,'');
+  if(direct)return String(direct);
+  const uid=first(row.agentUid,row.uid,row.userId,row.createdBy,row.createdByUid,row.agentId,'');
+  if(!uid)return '';
+  for(const collectionName of ['electionAgents','users']){
+    try{
+      const snap=await getDocFromServer(doc(db,collectionName,String(uid)));
+      if(!snap.exists())continue;
+      const agent=snap.data()||{};
+      const phone=first(agent.phone,agent.phoneNumber,agent.mobile,agent.mobileNumber,agent.contactPhone,agent.telephone,agent.contact?.phone,agent.contactInfo?.phone,agent.personalInfo?.phone,agent.profile?.phone,'');
+      if(phone)return String(phone);
+    }catch(error){
+      // Continue to the account profile if the authoritative agent record has no readable phone.
+    }
+  }
+  return '';
+}
 backupLink.addEventListener('click', event => {
   event.preventDefault();
   if (!backupList.hidden) { closeBackupList(); return; }
@@ -910,15 +947,31 @@ backupLink.addEventListener('click', event => {
     for (const row of rows) {
       const item = document.createElement('li');
       const title = document.createElement('strong');
-      title.textContent = row.wardName || row.wardCode;
+      title.textContent = row.wardName || row.ward || row.wardCode || 'Ward backup request';
       const sender = document.createElement('small');
-      sender.textContent = [row.agentName,fmt(row.createdAt)].filter(Boolean).join(' · ');
+      sender.textContent = [row.agentName || row.fullName || row.createdByName,fmt(row.createdAt)].filter(Boolean).join(' · ');
       const message = document.createElement('p');
-      message.textContent = row.message;
-      const reference = document.createElement('small');
-      reference.textContent = 'Reference: ' + row.id;
-      item.append(title,sender,message,reference);
+      message.textContent = row.message || row.details || 'No request details supplied.';
+      const contact = document.createElement('small');
+      contact.textContent = 'Loading agent phone number…';
+      item.append(title,sender,message,contact);
       backupItems.append(item);
+      resolveWardAgentPhone(row).then(phone=>{
+        if(!isCurrent() || !item.isConnected)return;
+        contact.replaceChildren();
+        if(phone){
+          const label=document.createTextNode('Agent phone: ');
+          const call=document.createElement('a');
+          call.href='tel:'+phone.replace(/[^+\\d]/g,'');
+          call.textContent=phone;
+          call.setAttribute('aria-label','Call '+(row.agentName || row.fullName || 'the ward agent'));
+          contact.append(label,call);
+        }else{
+          contact.textContent='Agent phone: Not available in the agent profile';
+        }
+      }).catch(()=>{
+        if(isCurrent() && item.isConnected)contact.textContent='Agent phone: Not available in the agent profile';
+      });
     }
   },error => {
     if (!isCurrent()) return;
