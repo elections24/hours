@@ -154,33 +154,59 @@
 .lga-party-table .lga-collation-status.received{background:#e5f4ec;color:#145c3c;border-color:#bfddcc;box-shadow:none}
 .ec-register-strip:focus-visible,.ec-scroll:focus-visible,.ec8a-compare-scroll:focus-visible{outline:2px solid #08734f;outline-offset:-2px}
 @media(max-width:600px){.evidence-box{padding:12px}.evidence-result{padding:8px}.ec-read-sheet .ec-paper-head h2{font-size:14px}.ec-read-sheet .ec-paper-head p{font-size:10.5px}}
-/* Primary Upload and Backup Request actions — compact stacked buttons matching reference photo 2 */
-#lgaUploadButton,
-#lgaBackupToggle{
-  display:block;
-  width:max-content;
-  max-width:100%;
-  min-height:64px;
-  padding:18px 30px;
-  border:0;
-  border-radius:14px;
+/* Side-by-side LGA action buttons */
+.lga-action-row{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:14px;
+  width:100%;
+  max-width:840px;
+  margin:18px 0 8px;
+}
+.lga-action-row #lgaUploadButton,
+.lga-action-row #lgaBackupToggle{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  min-height:68px;
+  padding:14px 12px;
+  margin:0;
+  border:1px solid #087a55;
+  border-radius:15px;
   background:#087a55;
   color:#fff;
-  font-size:18px;
+  font-size:clamp(13px,2.5vw,17px);
   line-height:1.25;
   font-weight:800;
   text-align:center;
-  box-shadow:none;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  box-shadow:0 5px 14px rgba(8,122,85,.14);
+  transition:background .18s ease,transform .18s ease,box-shadow .18s ease;
 }
-#lgaUploadButton{margin-top:16px}
-#lgaBackupToggle{margin-top:16px}
-#lgaUploadButton:hover:not(:disabled),
-#lgaBackupToggle:hover:not(:disabled){background:#075f43}
-#lgaUploadButton:focus-visible,
-#lgaBackupToggle:focus-visible{outline:3px solid #9acbb5;outline-offset:3px}
-@media(max-width:520px){
-  #lgaUploadButton,#lgaBackupToggle{min-height:60px;padding:17px 26px;font-size:17px}
+.lga-action-row #lgaBackupToggle{
+  background:#fff;
+  color:#087a55;
+  border:1.5px solid #087a55;
+  box-shadow:0 4px 12px rgba(8,59,39,.06);
 }
+.lga-action-row #lgaUploadButton:hover:not(:disabled){background:#075f43;transform:translateY(-1px)}
+.lga-action-row #lgaBackupToggle:hover:not(:disabled){background:#edf7f1;transform:translateY(-1px)}
+.lga-action-row #lgaUploadButton:focus-visible,
+.lga-action-row #lgaBackupToggle:focus-visible{outline:3px solid #9acbb5;outline-offset:3px}
+.lga-action-row #lgaUploadButton:disabled,
+.lga-action-row #lgaBackupToggle:disabled{opacity:.58;cursor:not-allowed;box-shadow:none}
+.lga-action-row .lga-backup{min-width:0;margin:0}
+#lgaBackupPanel{grid-column:1/-1;max-width:840px}
+@media(max-width:360px){
+  .lga-action-row{gap:8px}
+  .lga-action-row #lgaUploadButton,
+  .lga-action-row #lgaBackupToggle{min-height:60px;padding:10px 7px;font-size:12px;border-radius:12px}
+}
+
 #uploadBack{min-height:44px}
 #uploadScope{margin:16px 0 4px}
 #uploadHeading{margin:0 0 16px;overflow-wrap:break-word}
@@ -245,8 +271,9 @@
    </section>
    <section class="view active" id="view-wards">
 <div class="panel"><div class="panelhead"><h2>Local Government Collation Dashboard</h2><div class="filters"><input id="wardSearch" placeholder="Search ward…"><select id="wardStatus"><option value="">All wards</option><option value="expose">Expose</option><option value="violence">Violence</option><option value="successful">Successful</option><option value="collation">Collation or EC8B received</option></select></div></div><div id="wardCount" class="muted" style="margin:0 0 12px">Loading assigned wards…</div><div id="wardTable" class="tablewrap"><div class="empty">Loading ward collation records…</div></div></div>
-    <button type="button" class="btn" id="lgaUploadButton" disabled>Upload</button>
-    <div class="lga-backup">
+    <div class="lga-action-row" aria-label="LGA submission actions">
+      <button type="button" class="btn" id="lgaUploadButton" disabled>Upload</button>
+      <div class="lga-backup">
       <button type="button" class="btn" id="lgaBackupToggle" aria-expanded="false" aria-controls="lgaBackupPanel" disabled>Backup Request</button>
       <div id="lgaBackupPanel" class="panel" hidden>
         <label for="lgaBackupText">Write a backup request</label>
@@ -258,6 +285,7 @@
           <p class="muted" role="status" id="lgaBackupStatus"></p>
           <ul id="lgaBackupItems"></ul>
         </div>
+      </div>
       </div>
     </div>
    </section>
