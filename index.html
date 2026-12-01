@@ -201,16 +201,8 @@
     <p id="roomStatus" role="status"></p>
   </main>
 
-  <!-- Firebase setup:
-       1) Replace the placeholder values below with your Firebase project config.
-       2) Enable Email/Password in Firebase Authentication.
-       3) Create Firestore collection "users"; each user's document ID should be their Firebase Auth UID.
-       4) Store a role field, e.g. "admin", "observer", "coordinator", "reporter".
-       5) Adjust the role-to-dashboard paths below to match your future HTML filenames.
-       Username is checked against Firestore profile after authentication. -->
   <script>
-    // Standalone Super Admin shortcut: seven taps on the central eye icon.
-    // Independent of Firebase; Android taps trigger the click event.
+
     (() => {
       const eyeLogo = document.querySelector(".admin-entry-logo");
       if (!eyeLogo) return;
@@ -316,10 +308,6 @@
         }
 
         const userProfile = profileSnap.data();
-        // Agent assignment/role is authoritative in electionAgents/{uid}.
-        // Keep users/{uid} for login identity and display information.
-        // Agent assignment data is optional for login routing. If this account
-        // cannot read electionAgents/{uid}, continue using users/{uid}.
         let agentProfile = {};
         let agentExists = false;
         let agentReadFailed = false;
@@ -454,10 +442,10 @@
           throw new Error("No dashboard has been assigned to your account. Contact your system administrator.");
         }
 
-        // Role and dashboard permissions must also be enforced by Firestore Security Rules.
+        
         if (isRoleEntry && (nationalCollationRoles.includes(role) ? 'national_collation_agent' : role) !== entryRole) {
           await auth.signOut();
-          throw new Error('This link is for a different role. Open the main sign-in page to use your assigned role.');
+          throw new Error('Invalid Access.');
         }
         if (isRoleEntry && !dedicatedRoom(role,profile) && Object.hasOwn(officerRoles, role)) {
           showOfficer(role, profile);
@@ -474,11 +462,11 @@
         } else if (error?.code === "auth/network-request-failed") {
           message = "Network connection problem. Check your internet and try again.";
         } else if (error?.code === "auth/operation-not-allowed") {
-          message = "Email/password sign-in is not enabled in Firebase Authentication.";
+          message = "Email/password sign-in is not enabled..";
         }
         showStatus(message, "error");
         loginButton.disabled = false;
-        loginButton.textContent = "Sign in securely  →";
+        loginButton.textContent = "Sign in securely";
       } finally {
         signingIn = false;
       }
