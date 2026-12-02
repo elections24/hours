@@ -55,7 +55,7 @@
 <div class="field full"><label for="notes">Assignment Notes</label><textarea id="notes" rows="2"></textarea></div>
 </div>
 <label class="checkboxrow"><input type="checkbox" id="confirmScope" required><span>Confirm Agent Assignment</span></label>
-<div class="actions"><button class="btn primary" id="createAgentBtn">Create Account</button><button class="btn secondary" type="reset">Clear</button></div><div id="agentNotice" class="notice"></div>
+<div class="actions"><button class="btn primary" id="createAgentBtn">Create Account</button><button class="btn secondary" type="reset">Clear</button></div><div id="agentNotice" class="notice"></div><button id="syncWardContacts" type="button" class="btn secondary">Synchronise registered agent phones</button><p id="syncWardStatus" role="status"></p>
 </form>
 
 </section>
@@ -152,12 +152,12 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,where,serverTimestamp,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,where,serverTimestamp,updateDoc,deleteDoc,writeBatch,runTransaction,orderBy,documentId,limit,startAfter,getDocsFromServer} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // THE EYES V3 Firebase project config copied from the supplied Super Admin login / agent registration files.
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
 const db=initializeFirestore(app,{experimentalForceLongPolling:true});
-let secondaryApp=null,secondaryAuth=null,agentsCache=[],geoCache={},deviceBindingsCache={};
+let secondaryApp=null,secondaryAuth=null,agentsCache=[],geoCache={};
 const $=id=>document.getElementById(id);const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const electionNames={presidential:"Presidential Election",gubernatorial:"Gubernatorial Election",senatorial:"Senatorial Election",house_of_representatives:"House of Representatives Election"};
 const rolesByElection={presidential:[['state_collation_agent','State Collation Agent'],['local_government_collation_agent','Local Government Collation Agent'],['ward_collation_agent','Ward Collation Agent'],['polling_unit_agent','Polling Unit Agent']],gubernatorial:[['state_collation_agent','State Collation Agent'],['local_government_collation_agent','Local Government Collation Agent'],['ward_collation_agent','Ward Collation Agent'],['polling_unit_agent','Polling Unit Agent']],senatorial:[['state_collation_agent','State Collation Agent'],['senatorial_zone_agent','Senatorial Zone Agent'],['local_government_collation_agent','Local Government Collation Agent'],['ward_collation_agent','Ward Collation Agent'],['polling_unit_agent','Polling Unit Agent']],house_of_representatives:[['state_collation_agent','State Collation Agent'],['federal_constituency_agent','Federal Constituency Agent'],['local_government_collation_agent','Local Government Collation Agent'],['ward_collation_agent','Ward Collation Agent'],['polling_unit_agent','Polling Unit Agent']]};
@@ -375,16 +375,10 @@ $('stateSelect').addEventListener('change',async()=>{
     if(election==='house_of_representatives'){
       const constituencies=await fetchCollection('geographyFederalConstituencies');
       let c=constituencies.filter(x=>String(x.stateCode??x.parentCode??'').trim()===stateCode);
-      // State-specific INEC fallback data prevents an empty constituency dropdown
-      // when a state's Firestore records have not yet been imported or have mismatched
-      // parent codes. Existing Firestore records take precedence; missing fallback
-      // constituencies are appended without duplicating an existing name.
-      const stateName=chosenName('stateSelect');
-      const builtins=federalConstituenciesForState(stateName,stateCode);
-      if(builtins.length){
-        const seen=new Set(c.map(x=>normalizeGeoName(recordName(x))));
-        c=[...c,...builtins.filter(x=>!seen.has(normalizeGeoName(x.name)))];
-      }
+      // INEC Zamfara federal constituency composition (7 constituencies / 14 LGAs).
+      // Use this verified state-specific fallback when the Federal Constituencies
+      // Firestore collection has not yet been populated; existing Firestore data wins.
+      if(!c.length && normalizeGeoName(chosenName('stateSelect'))==='zamfarastate') c=zamfaraFederalConstituencies;
       fill($('constituencySelect'),c,'Select Federal Constituency',recordName);
       if(!c.length) notice('agentNotice','No Federal Constituency records are available for this state. Import its INEC Federal Constituencies in Geographical Administration.','info');
     }
@@ -398,35 +392,14 @@ function resetGeoAfter(level){if(level==='state'){fill($('zoneSelect'),[],'Selec
 $('zoneSelect').addEventListener('change',loadLGAsByParent);$('constituencySelect').addEventListener('change',loadLGAsByParent);
 function normalizeGeoName(v){return String(v||'').toLowerCase().replace(/\b(lga|local government area)\b/g,'').replace(/[^a-z0-9]/g,'')}
 const zamfaraFederalConstituencies=[
- {id:'FC/356/ZF',code:'FC/356/ZF',name:'Anka/Talata Mafara',lgaNames:['Anka','Talata Mafara']},
- {id:'FC/357/ZF',code:'FC/357/ZF',name:'Bakura/Maradun',lgaNames:['Bakura','Maradun']},
- {id:'FC/355/ZF',code:'FC/355/ZF',name:'Bungudu/Maru',lgaNames:['Bungudu','Maru']},
- {id:'FC/358/ZF',code:'FC/358/ZF',name:'Gummi/Bukkuyum',lgaNames:['Gummi','Bukkuyum']},
- {id:'FC/354/ZF',code:'FC/354/ZF',name:'Gusau/Tsafe',lgaNames:['Gusau','Tsafe']},
- {id:'FC/352/ZF',code:'FC/352/ZF',name:'Kaura-Namoda/Birnin Magaji',lgaNames:['Kaura Namoda','Birnin Magaji','Birnin Magaji/Kiyaw']},
- {id:'FC/353/ZF',code:'FC/353/ZF',name:'Shinkafi/Zurmi',lgaNames:['Shinkafi','Zurmi']}
+ {id:'FC/356/ZF',code:'FC/356/ZF',name:'Anka/Talata Mafara',stateCode:'36',lgaNames:['Anka','Talata Mafara']},
+ {id:'FC/357/ZF',code:'FC/357/ZF',name:'Bakura/Maradun',stateCode:'36',lgaNames:['Bakura','Maradun']},
+ {id:'FC/355/ZF',code:'FC/355/ZF',name:'Bungudu/Maru',stateCode:'36',lgaNames:['Bungudu','Maru']},
+ {id:'FC/358/ZF',code:'FC/358/ZF',name:'Gummi/Bukkuyum',stateCode:'36',lgaNames:['Gummi','Bukkuyum']},
+ {id:'FC/354/ZF',code:'FC/354/ZF',name:'Gusau/Tsafe',stateCode:'36',lgaNames:['Gusau','Tsafe']},
+ {id:'FC/352/ZF',code:'FC/352/ZF',name:'Kaura-Namoda/Birnin Magaji',stateCode:'36',lgaNames:['Kaura Namoda','Birnin Magaji','Birnin Magaji/Kiyaw']},
+ {id:'FC/353/ZF',code:'FC/353/ZF',name:'Shinkafi/Zurmi',stateCode:'36',lgaNames:['Shinkafi','Zurmi']}
 ];
-// Kebbi's eight House of Representatives federal constituencies and their LGAs.
-// Constituency names/codes follow the INEC-published federal constituency list.
-const kebbiFederalConstituencies=[
- {id:'FC/209/KB',code:'FC/209/KB',name:'Aleiro/Gwandu/Jega',lgaNames:['Aliero','Gwandu','Jega']},
- {id:'FC/205/KB',code:'FC/205/KB',name:'Arewa/Dandi',lgaNames:['Arewa','Dandi']},
- {id:'FC/206/KB',code:'FC/206/KB',name:'Argungu/Augie',lgaNames:['Argungu','Augie']},
- {id:'FC/207/KB',code:'FC/207/KB',name:'Bagudo/Suru',lgaNames:['Bagudo','Suru']},
- {id:'FC/208/KB',code:'FC/208/KB',name:'Bunza/Birnin Kebbi/Kalgo',lgaNames:['Bunza','Birnin Kebbi','Kalgo']},
- {id:'FC/210/KB',code:'FC/210/KB',name:'Koko/Besse/Maiyama',lgaNames:['Koko/Besse','Maiyama']},
- {id:'FC/211/KB',code:'FC/211/KB',name:'Fakai/Sakaba/Wasagu/Danko/Zuru',lgaNames:['Fakai','Sakaba','Wasagu/Danko','Zuru']},
- {id:'FC/212/KB',code:'FC/212/KB',name:'Ngaski/Shanga/Yauri',lgaNames:['Ngaski','Shanga','Yauri']}
-];
-function federalConstituenciesForState(stateName,stateCode){
-  const key=normalizeGeoName(stateName);
-  const source=key==='zamfarastate'?zamfaraFederalConstituencies:
-    key==='kebbistate'?kebbiFederalConstituencies:[];
-  return source.map(x=>({...x,stateCode}));
-}
-function builtinFederalConstituency(code){
-  return [...zamfaraFederalConstituencies,...kebbiFederalConstituencies].find(x=>x.code===code)||null;
-}
 async function loadLGAsByParent(){
   const stateCode=$('stateSelect').value;
   resetGeoAfter('parent');
@@ -455,7 +428,7 @@ async function loadLGAsByParent(){
       const selectedCode=$('constituencySelect').value;
       const selected=Array.from($('constituencySelect').options).find(o=>o.value===selectedCode);
       const selectedName=selected?.dataset.name||selected?.textContent||'';
-      const builtin=builtinFederalConstituency(selectedCode);
+      const builtin=zamfaraFederalConstituencies.find(x=>x.code===selectedCode);
       if(builtin){
         const allowed=new Set(builtin.lgaNames.map(normalizeGeoName));
         l=l.filter(x=>allowed.has(normalizeGeoName(recordName(x))));
@@ -556,6 +529,9 @@ $('agentForm').addEventListener('submit',async e=>{
  if(!candidate){notice('agentNotice','Select an active candidate created for this election.','error');return}
  if(!requiredGeoValid()){notice('agentNotice','Please complete the geographical assignment required for the selected agent role.','error');return}
  const agentRole=$('agentRole').value,geo=getGeo(),status=$('agentStatus').value;
+ if(agentRole==='polling_unit_agent' && !$('phone').value.trim()){
+   notice('agentNotice','Enter the polling-unit agent’s registered phone number.','error');$('phone').focus();return;
+ }
  const btn=$('createAgentBtn');btn.disabled=true;btn.textContent='Creating account…';let createdUser=null;
  try{
   if(!secondaryApp){secondaryApp=initializeApp(firebaseConfig,'THE_EYES_AGENT_CREATION');secondaryAuth=getAuth(secondaryApp)}
@@ -573,8 +549,11 @@ $('agentForm').addEventListener('submit',async e=>{
    active:status==='active',status,assignmentNotes:$('notes').value.trim()||null,
    createdBy:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
   };
-  await setDoc(doc(db,'users',createdUser.uid),profile);
-  await setDoc(doc(db,'electionAgents',createdUser.uid),profile);
+  const registration=writeBatch(db);
+  registration.set(doc(db,'users',createdUser.uid),profile);
+  registration.set(doc(db,'electionAgents',createdUser.uid),profile);
+  if(profile.agentRole==='polling_unit_agent')writeWardContact(registration,createdUser.uid,wardContact(profile));
+  await registration.commit();
   notice('agentNotice',`Agent account created successfully.\nCandidate: ${profile.candidateName}\nCandidate ID: ${profile.candidateId}\nName: ${profile.fullName}\nElection: ${profile.electionName}\nRole: ${profile.agentRoleLabel}\nScope: ${scopeText(profile)}\nUID: ${createdUser.uid}\n\nPlease provide the temporary password securely to the agent.`, 'success');
   $('agentForm').reset();fill($('agentRole'),[],'Select election type first');fill($('candidateSelect'),[],'Select election type first');$('candidateSelect').disabled=true;resetGeoAfter('state');await loadStates();updateGeoVisibility();await loadAgents();
  }catch(err){
@@ -583,13 +562,51 @@ $('agentForm').addEventListener('submit',async e=>{
   notice('agentNotice',msg,'error');
  }finally{btn.disabled=false;btn.textContent='Create Agent Account'}
 });
-async function loadAgents(){try{const snap=await getDocs(collection(db,'electionAgents'));agentsCache=snap.docs.map(d=>({id:d.id,...d.data()}));deviceBindingsCache={};const puAgents=agentsCache.filter(a=>String(a.agentRole||'').toLowerCase()==='polling_unit_agent');await Promise.all(puAgents.map(async a=>{try{const b=await getDoc(doc(db,'agentDeviceBindings',a.id));deviceBindingsCache[a.id]=b.exists()?b.data():null}catch(e){deviceBindingsCache[a.id]={readError:true};}}));$('statAgents').textContent=agentsCache.length;$('statActive').textContent=agentsCache.filter(a=>a.active!==false&&a.status!=='disabled').length;$('statDisabled').textContent=agentsCache.filter(a=>a.active===false||a.status==='disabled').length;renderAgents();renderRecent()}catch(e){console.warn(e);$('statAgents').textContent='—';$('recentAgents').innerHTML='<div class="empty">Unable to read electionAgents or device bindings. Check Firestore rules.</div>';}}
-function deviceCell(a){if(String(a.agentRole||'').toLowerCase()!=='polling_unit_agent')return '<span class="helper">Not applicable</span>';const b=deviceBindingsCache[a.id];if(b?.readError)return '<span class="status disabled">Cannot read</span>';if(!b)return '<span class="status disabled">Not registered</span>';return `<span class="status">Registered</span><div class="helper">${b.createdAt?.toDate?esc(b.createdAt.toDate().toLocaleString()):'Registration recorded'}</div>`}
-function renderAgents(){const term=($('agentSearch')?.value||'').toLowerCase(),filter=$('agentFilter')?.value||'';const rows=agentsCache.filter(a=>(!filter||a.electionType===filter)&&JSON.stringify([a.fullName,a.username,a.email,a.electionName,a.geography?.state,a.geography?.lga]).toLowerCase().includes(term));const html=rows.map(a=>{const isPU=String(a.agentRole||'').toLowerCase()==='polling_unit_agent';return `<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.username||'')}</div></td><td>${esc(a.electionName||electionNames[a.electionType]||a.electionType||'—')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||a.agentRole||'—')}</td><td>${esc(scopeText(a))}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td><td>${deviceCell(a)}</td><td><div class="rowactions"><button class="smallbtn" data-toggle="${esc(a.id)}">${a.active===false||a.status==='disabled'?'Enable':'Disable'}</button>${isPU?` <button class="smallbtn" data-device-reset="${esc(a.id)}">Reset Registered Device</button>`:''}</div></td></tr>`}).join('');const head='<thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Assigned coverage</th><th>Account</th><th>Registered device</th><th>Action</th></tr></thead>';const table=rows?`<table>${head}<tbody>${html}</tbody></table>`:'<div class="empty">No agents match this filter.</div>'; $('agentsTable').innerHTML=table;document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));$('statusTable').innerHTML=table;document.querySelectorAll('#statusTable [data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));document.querySelectorAll('[data-device-reset]').forEach(b=>b.onclick=()=>resetRegisteredDevice(b.dataset.deviceReset));}
-async function resetRegisteredDevice(uid){const a=agentsCache.find(x=>x.id===uid);if(!a||String(a.agentRole||'').toLowerCase()!=='polling_unit_agent')return;const binding=deviceBindingsCache[uid];if(!binding){alert('No registered device binding exists for this agent.');return;}if(!confirm(`Reset the registered phone for ${a.fullName||a.email||uid}? The current phone will lose authorization. The agent must sign in on the replacement phone while online. Election reports will not be deleted.`))return;try{await deleteDoc(doc(db,'agentDeviceBindings',uid));deviceBindingsCache[uid]=null;renderAgents();alert('Registered device reset. The next eligible online login from a replacement installation can register the new phone.')}catch(e){alert('Device reset failed: '+(e.message||e)+'\nCheck the Super Admin delete permission for agentDeviceBindings.')}}
+async function loadAgents(){try{const snap=await getDocs(collection(db,'electionAgents'));agentsCache=snap.docs.map(d=>({id:d.id,...d.data()}));$('statAgents').textContent=agentsCache.length;$('statActive').textContent=agentsCache.filter(a=>a.active!==false&&a.status!=='disabled').length;$('statDisabled').textContent=agentsCache.filter(a=>a.active===false||a.status==='disabled').length;renderAgents();renderRecent()}catch(e){console.warn(e);$('statAgents').textContent='—';$('recentAgents').innerHTML='<div class="empty">Unable to read electionAgents. Check Firestore rules.</div>';}}
+function renderAgents(){const term=($('agentSearch')?.value||'').toLowerCase(),filter=$('agentFilter')?.value||'';const rows=agentsCache.filter(a=>(!filter||a.electionType===filter)&&JSON.stringify([a.fullName,a.username,a.email,a.electionName,a.geography?.state,a.geography?.lga]).toLowerCase().includes(term));const html=rows.map(a=>`<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.username||'')}</div></td><td>${esc(a.electionName||electionNames[a.electionType]||a.electionType||'—')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||a.agentRole||'—')}</td><td>${esc(scopeText(a))}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td><td><div class="rowactions"><button class="smallbtn" data-toggle="${esc(a.id)}">${a.active===false||a.status==='disabled'?'Enable':'Disable'}</button></div></td></tr>`).join('');$('agentsTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Assigned coverage</th><th>Status</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents match this filter.</div>';document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));$('statusTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Account</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents registered.</div>';document.querySelectorAll('#statusTable [data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));}
 function scopeText(a){if(nationalRoleIds.has(a.agentRole))return 'Nigeria · All 36 states and the FCT';const g=a.geography||{};return [g.state,g.senatorialZone,g.federalConstituency,g.lga,g.ward,g.pollingUnit].filter(Boolean).join(' → ')||'—'}
 function renderRecent(){const rows=[...agentsCache].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).slice(0,5);$('recentAgents').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${esc(a.fullName||a.email||a.id)}</td><td>${esc(a.electionName||electionNames[a.electionType]||'')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||'')}</td><td>${esc(scopeText(a))}</td><td>${a.active===false?'Disabled':'Active'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No agent records yet.</div>'}
-async function toggleAgent(uid){const a=agentsCache.find(x=>x.id===uid);if(!a)return;const active=a.active===false||a.status==='disabled';try{await updateDoc(doc(db,'electionAgents',uid),{active,status:active?'active':'disabled',updatedAt:serverTimestamp()});await updateDoc(doc(db,'users',uid),{active,status:active?'active':'disabled',updatedAt:serverTimestamp()});await loadAgents()}catch(e){alert('Could not update status: '+e.message)}}$('agentSearch').addEventListener('input',renderAgents);$('agentFilter').addEventListener('change',renderAgents);
+function wardContact(profile, account={}) {
+  const g=profile.geography || profile.assignedScope || {};
+  const phone=String(profile.phone || profile.phoneNumber || account.phone || account.phoneNumber || '').trim();
+  if(profile.agentRole!=='polling_unit_agent' || profile.active===false || profile.status==='disabled' || account.active===false || account.status==='disabled' || !phone)return null;
+  const c={phone,fullName:String(profile.fullName || account.fullName || ''),electionType:profile.electionType,candidateId:profile.candidateId};
+  for(const k of ['stateCode','lgaCode','wardCode','pollingUnitCode'])c[k]=g[k] || profile[k];
+  return Object.values(c).every(v=>typeof v==='string' && v.length>0)?c:null;
+}
+function writeWardContact(batch,uid,data){
+  const ref=doc(db,'wardPollingContacts',uid);
+  if(data)batch.set(ref,data);else batch.delete(ref);
+}
+$('syncWardContacts').onclick=async function(){
+  this.disabled=true;
+  try {
+    let cursor=null, done=0;
+    do {
+      const filters=[where('agentRole','==','polling_unit_agent'),orderBy(documentId()),limit(100)];
+      if(cursor)filters.push(startAfter(cursor));
+      const page=await getDocsFromServer(query(collection(db,'electionAgents'),...filters));
+      for(let i=0;i<page.size;i+=6){
+        await Promise.all(page.docs.slice(i,i+6).map(item=>runTransaction(db,async tx=>{
+          const contactRef=doc(db,'wardPollingContacts',item.id);
+          const [current,account,prior]=await Promise.all([tx.get(item.ref),tx.get(doc(db,'users',item.id)),tx.get(contactRef)]);
+          const next=current.exists()&&account.exists()?wardContact(current.data(),account.data()):null;
+          if(next && Object.keys(next).every(k=>prior.data()?.[k]===next[k]))return;
+          if(next || prior.exists())writeWardContact(tx,item.id,next);
+        })));
+      }
+      done+=page.size;
+      $('syncWardStatus').textContent=done+' registrations checked…';
+      cursor=page.size===100?page.docs.at(-1):null;
+    }while(cursor);
+    $('syncWardStatus').textContent='Registered phone numbers synchronised.';
+  }catch{ $('syncWardStatus').textContent='Synchronisation could not finish. Check your access and retry.';}
+  finally{this.disabled=false;}
+};
+
+async function toggleAgent(uid){const a=agentsCache.find(x=>x.id===uid);if(!a)return;const active=a.active===false||a.status==='disabled';try{const batch=writeBatch(db),change={active,status:active?'active':'disabled',updatedAt:serverTimestamp()};
+batch.update(doc(db,'electionAgents',uid),change);batch.update(doc(db,'users',uid),change);
+if(a.agentRole==='polling_unit_agent')writeWardContact(batch,uid,wardContact({...a,...change}));await batch.commit();await loadAgents()}catch(e){alert('Could not update status: '+e.message)}}$('agentSearch').addEventListener('input',renderAgents);$('agentFilter').addEventListener('change',renderAgents);
 // ---------- Candidate master records (managed from Geographical Administration) ----------
 $('candidateForm').addEventListener('submit',async e=>{
  e.preventDefault();

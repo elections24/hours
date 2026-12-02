@@ -372,6 +372,39 @@ const uploadGroups = {
 };
 const uploadPanel=$('stateUploadView');
 let uploadGroup='', uploadAction='', uploadBusy=false, pendingMedia=null;
+// Confirm saved items for the current agent and assignment, including older uploads.
+let verifiedUploads=null, verifiedFinal=null, uploadCheckFailed=false, stopSavedItems=()=>{};
+function regionalState(key){
+  if(key==='final')return verifiedFinal===null?'Checking submissions…':verifiedFinal?'Submitted':'';
+  return uploadCheckFailed?'Unable to verify submission':verifiedUploads===null?'Checking submissions…':verifiedUploads.has(key)?'Submitted':'';
+}
+function paintRegional(){
+  const update=(button,label)=>{
+    if(!button)return;
+    const target=button.querySelector('span') || button;
+    target.dataset.actionLabel ||= target.textContent;
+    target.textContent=label?target.dataset.actionLabel+' · '+label:target.dataset.actionLabel;
+    if(label){button.dataset.savedItem='1';button.disabled=true;}
+    else if(button.dataset.savedItem){delete button.dataset.savedItem;button.disabled=false;}
+  };
+  for(const tile of uploadPanel.querySelectorAll('[data-action]'))update(tile,regionalState(uploadGroup+'/'+tile.dataset.action));
+  if(uploadAction)update(uploadPanel.querySelector('[type=submit]'),regionalState(uploadGroup+'/'+uploadAction));
+  update($('saveStateBtn'),regionalState('final'));
+}
+function watchRegional(){
+  stopSavedItems();verifiedUploads=null;verifiedFinal=null;uploadCheckFailed=false;
+  const uid=user.uid,scope={stateCode:assignment.stateCode,electionType:assignment.electionType,candidateId:assignment.candidateId,createdBy:uid};
+  const current=()=>uid===auth.currentUser?.uid && Object.entries(scope).every(([k,v])=>k==='createdBy'||assignment[k]===v);
+  const filters=Object.entries(scope).map(([k,v])=>where(k,'==',v));
+  const listen=(name,success,failure)=>onSnapshot(query(collection(db,name),...filters),{includeMetadataChanges:true},snap=>{
+    if(!current() || snap.metadata.fromCache || snap.metadata.hasPendingWrites)return;
+    success(snap.docs.map(d=>d.data()));paintRegional();
+  },()=>{if(current()){failure();paintRegional();}});
+  const uploads=listen('stateEvidenceUploads',rows=>{uploadCheckFailed=false;verifiedUploads=new Set(rows.map(r=>r.category+'/'+r.action));},()=>{uploadCheckFailed=true;});
+  const final=listen('stateCollations',rows=>{verifiedFinal=rows.some(r=>r.status==='submitted');},()=>{verifiedFinal=null;});
+  stopSavedItems=()=>{uploads();final();};paintRegional();
+}
+
 function uploadTile(key,label,group=false){
   return '<button type="button" class="upload-tile" data-'+(group?'group':'action')+'="'+key+'"><span>'+label+'</span><span aria-hidden="true">›</span></button>';
 }
@@ -383,7 +416,7 @@ function showUploadMenu(group=''){
   uploadPanel.innerHTML='<div class="upload-grid">'+(group
     ?Object.entries(uploadGroups[group].actions).map(([k,v])=>uploadTile(k,v)).join('')
     :Object.entries(uploadGroups).map(([k,v])=>uploadTile(k,v.label,true)).join(''))+'</div>';
-  $('uploadHeading').focus();
+  paintRegional();$('uploadHeading').focus();
 }
 function lineInputs(success){
   const txt=(key,label)=>'<label>'+label+'<input data-cell="'+key+'" maxlength="160"></label>';
@@ -421,7 +454,7 @@ function showUploadAction(action){
     updateLines();
     if (!data.lgas.length) uploadPanel.querySelector('[role=status]').textContent='Waiting for the assigned LGA list. If it stays empty, return to the results table and refresh.';
   }
-  $('uploadHeading').focus();
+  paintRegional();$('uploadHeading').focus();
 }
 function openStateUploads(){
   if($('stateUploadButton').disabled)return;
@@ -584,7 +617,7 @@ async function entryHash(bytes){
 uploadPanel.addEventListener('submit',async event=>{
   event.preventDefault();
   const form=event.target;
-  if(uploadBusy || !form.reportValidity())return;
+  if(uploadBusy || regionalState(uploadGroup+'/'+uploadAction) || !form.reportValidity())return;
   const uid=auth.currentUser?.uid, session=stateSession, feedback=form.querySelector('[role=status]');
   const sameSession=()=>uid && uid===auth.currentUser?.uid && session===stateSession;
   const group=uploadGroup,action=uploadAction,eform=action==='eform';
@@ -601,7 +634,8 @@ uploadPanel.addEventListener('submit',async event=>{
     const manual=eform?stateEntryData(form):null;
     const encoder=new TextEncoder();
     const fingerprint=file?await uploadFingerprint(file):manual;
-    const id=await entryHash(encoder.encode(JSON.stringify([common,fingerprint])));
+    const id=await entryHash(encoder.encode(JSON.stringify(common)));
+    const retryKey=id+':'+(file?fingerprint:'form');
     if(!sameSession())return;
     const ref=doc(db,'stateEvidenceUploads',id);
     let payload={form:manual};
@@ -612,17 +646,17 @@ uploadPanel.addEventListener('submit',async event=>{
       catch(error){ if(error.code!=='permission-denied') throw error; }
       if(!sameSession())return;
       if(previous && Object.entries(common).every(([key,value])=>previous[key]===value)){
-        feedback.textContent='Already saved in Firestore. Reference: '+id;
+        feedback.textContent='Submitted successfully.';
         saved=true;return;
       }
       feedback.textContent='Uploading file…';
-      if(pendingMedia?.id!==id){
+      if(pendingMedia?.id!==retryKey){
         const prepared=video?await prepareAgentVideo(file,msg=>{feedback.textContent=msg;},sameSession):file;
         if(!sameSession())return;
         feedback.textContent='Uploading file…';
         const media=await uploadStateFile(prepared,video);
         if(!sameSession())return;
-        pendingMedia={id,media};
+        pendingMedia={id:retryKey,media};
       }
       payload={media:pendingMedia.media};
     }
@@ -635,13 +669,14 @@ uploadPanel.addEventListener('submit',async event=>{
       if(!prior || !Object.entries(common).every(([k,v])=>prior[k]===v))throw error;
     }
     if(!sameSession())return;
-    feedback.textContent='Saved in Firestore. Reference: '+id;
+    feedback.textContent='Submitted successfully.';
     pendingMedia=null;saved=true;
   }catch(error){
     if(sameSession())feedback.textContent=(pendingMedia?'File uploaded. Firestore registration is pending. ':'')+(error.code==='permission-denied'?'Firestore denied this submission. Check the state upload rule and account assignment.':error.message||'Submission failed. Please retry.');
   }finally{
     if(session===stateSession){
       uploadBusy=false;$('uploadBack').disabled=false;form.querySelector('fieldset').disabled=saved;
+      if(saved)verifiedUploads?.add(group+'/'+action);paintRegional();
     }
   }
 });
@@ -682,7 +717,7 @@ function showSessionView(id) {
   }
 }
 onAuthStateChanged(auth,async u=>{
-  const session=++stateSession;
+  stopSavedItems();verifiedUploads=null;verifiedFinal=null;const session=++stateSession;
   uploadGroup=''; uploadAction=''; uploadBusy=false; pendingMedia=null;
   uploadPanel.replaceChildren(); $('uploadBack').disabled=false; $('stateUploadButton').disabled=true;
   if($('view-uploads').classList.contains('active'))switchView('lgas');
@@ -701,7 +736,7 @@ onAuthStateChanged(auth,async u=>{
     await loadProfile(u,session);
     if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;
     renderAll();
-    showSessionView('appView'); $('stateUploadButton').disabled=false;
+    showSessionView('appView');watchRegional(); $('stateUploadButton').disabled=false;
   }catch(err){
     if(session!==stateSession)return;
     console.error(err);
@@ -710,5 +745,6 @@ onAuthStateChanged(auth,async u=>{
   }
 });
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.goto)));$('menuBtn').addEventListener('click',()=>$('sidebar').classList.toggle('open'));$('lgaSearch').addEventListener('input',renderLgas);$('lgaStatus').addEventListener('change',renderLgas);$('refreshBtn').addEventListener('click',loadData);$('closeDetail').addEventListener('click',()=>$('detailModal').classList.remove('show'));$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('show')});$('lgaTable').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.category)openEvidence(b.dataset.code,b.dataset.category,b.dataset.start);else if(b.dataset.record)openLga(b.dataset.record)});
-$('stateForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('saveStateBtn');btn.disabled=true;btn.textContent='Saving…';try{if(!user||!assignment.stateCode)throw new Error('Your assigned State is not loaded.');const rows=eligibleLgaCollations();if(!rows.length)throw new Error('No eligible LGA collation records are available. Nothing can be submitted yet.');if(!$('confirmLgaReview').checked)throw new Error('Confirm that you have reviewed the Local Government records.');const t=totals();const sourceLgaCollationIds=rows.map(r=>({id:r.id,lgaCode:r.lgaCode,lga:r.lga||r.lgaName||''}));const payload={recordType:'state_collation',createdBy:user.uid,createdByName:first(profile.fullName,user.displayName,user.email),createdAt:serverTimestamp(),collationDate:$('collationDate').value,reviewStatus:$('reviewStatus').value,status:'submitted',electionType:assignment.electionType,electionName:assignment.electionName,candidateId:assignment.candidateId,candidateName:assignment.candidateName,stateCode:assignment.stateCode,state:assignment.state,sourceCounts:{lgas:rows.length,wards:t.wards},sourceLgaCollationIds,stateTotals:{validVotes:t.valid,rejectedBallots:t.rejected},summary:$('stateSummary').value.trim(),discrepancies:$('stateDiscrepancies').value.trim()};await addDoc(collection(db,'stateCollations'),payload);notice('stateNotice','State collation saved successfully. Original LGA and ward records remain unchanged.');$('stateForm').reset();$('collationDate').value=new Date().toISOString().slice(0,10);$('validVotes').value=t.valid;$('rejectedVotes').value=t.rejected}catch(err){console.error(err);notice('stateNotice',err.code==='permission-denied'?'Firebase denied this save. Firestore Rules must permit this State Agent to create a stateCollations record for the assigned State.':`Could not save State collation: ${err.message||err}`,true)}finally{btn.disabled=false;btn.textContent='Save State Collation'}});
+$('stateForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('saveStateBtn');if(btn.disabled || regionalState('final'))return;btn.disabled=true;btn.textContent='Saving…';try{if(!user||!assignment.stateCode)throw new Error('Your assigned State is not loaded.');const rows=eligibleLgaCollations();if(!rows.length)throw new Error('No eligible LGA collation records are available. Nothing can be submitted yet.');if(!$('confirmLgaReview').checked)throw new Error('Confirm that you have reviewed the Local Government records.');const t=totals();const sourceLgaCollationIds=rows.map(r=>({id:r.id,lgaCode:r.lgaCode,lga:r.lga||r.lgaName||''}));const payload={recordType:'state_collation',createdBy:user.uid,createdByName:first(profile.fullName,user.displayName,user.email),createdAt:serverTimestamp(),collationDate:$('collationDate').value,reviewStatus:$('reviewStatus').value,status:'submitted',electionType:assignment.electionType,electionName:assignment.electionName,candidateId:assignment.candidateId,candidateName:assignment.candidateName,stateCode:assignment.stateCode,state:assignment.state,sourceCounts:{lgas:rows.length,wards:t.wards},sourceLgaCollationIds,stateTotals:{validVotes:t.valid,rejectedBallots:t.rejected},summary:$('stateSummary').value.trim(),discrepancies:$('stateDiscrepancies').value.trim()};const id=await entryHash(new TextEncoder().encode(JSON.stringify([payload.createdBy,payload.stateCode,payload.lgaCode||'',payload.electionType,payload.candidateId,'final'])));
+  await setDoc(doc(db,'stateCollations',id),payload);verifiedFinal=true;notice('stateNotice','Submitted successfully.');$('stateForm').reset();$('collationDate').value=new Date().toISOString().slice(0,10);$('validVotes').value=t.valid;$('rejectedVotes').value=t.rejected}catch(err){console.error(err);notice('stateNotice',err.code==='permission-denied'?'Firebase denied this save. Firestore Rules must permit this State Agent to create a stateCollations record for the assigned State.':`Could not save State collation: ${err.message||err}`,true)}finally{btn.disabled=Boolean(regionalState('final'));paintRegional()}});
 </script></body></html>

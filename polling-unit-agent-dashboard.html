@@ -483,7 +483,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <form id="reportForm"><div class="form-grid">
       <div class="field"><label for="reportCategory">Election stage</label><select id="reportCategory" required><option value="">Select election stage</option><option>Opening of Polls</option><option>Accreditation</option><option>Voting Process</option><option>Vote Counting</option><option>Result Announcement</option><option>Closing of Polls</option></select></div>
       <div class="field"><label for="reportTime">Observation time</label><input id="reportTime" type="datetime-local" required></div>
-    </div><div class="form-actions"><button class="btn" type="submit">Save election status</button></div><div class="notice" role="status" id="reportNotice"></div></form>
+    </div><div class="form-actions"><button class="btn" id="stageSendOnce" type="submit">Save election status</button></div><div class="notice" role="status" id="reportNotice"></div></form>
   </div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
     <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
@@ -496,7 +496,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   <form id="backupForm"><div class="form-grid">
     <div class="field full"><label for="backupDetails">Request details</label><textarea id="backupDetails" required placeholder="Describe the issue, current situation, and support needed…"></textarea></div>
     <div class="field full"><label for="backupOpenedAt">Time request opened</label><input id="backupOpenedAt" type="text" readonly aria-readonly="true" value="Waiting for request page to open…"></div>
-  </div><div class="form-actions"><button class="btn" type="submit">Submit backup request</button></div><div class="notice" role="status" id="backupNotice"></div></form></div>
+  </div><div class="form-actions"><button class="btn" id="backupSendOnce" type="submit">Submit backup request</button></div><div class="notice" role="status" id="backupNotice"></div></form></div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
     <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
@@ -512,7 +512,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <div class="field"><label for="alertEvidence">Other evidence available</label><select id="alertEvidence"><option value="">None</option><option>Video</option><option>Witness details</option><option>Other documentation</option></select></div>
     <div class="field full"><label for="alertDetails">Incident description</label><textarea id="alertDetails" required placeholder="Describe the observed activity, location, and relevant details…"></textarea></div>
     <div class="field full"><label for="alertPhoto">Attach a photo (optional)</label><input type="file" id="alertPhoto" accept="image/*"></div>
-  </div><div class="form-actions"><button class="btn" type="submit">Submit alert</button></div><div class="notice" role="status" id="alertNotice"></div></form></div>
+  </div><div class="form-actions"><button class="btn" id="alertSendOnce" type="submit">Submit alert</button></div><div class="notice" role="status" id="alertNotice"></div></form></div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
     <button class="btn" type="button" data-back style="background:#087a57;border-color:#087a57;color:#fff;min-width:92px;">Back</button>
   </div>
@@ -897,6 +897,9 @@ const evidencePageSettings={
 };
 
 const formItems = {
+  backup:['backupRequests','backupSendOnce'],
+  'vote-alert':['voteBuyingAlerts','alertSendOnce'],
+  'upload-report':['pollingUnitReports','stageSendOnce'],
   'ec8a-form': ['ec8aResults','saveEc8aBtn'],
   'ov-ec8a-form': ['pollingUnitReports','saveOvEc8aBtn'],
   'violence-eform': ['pollingUnitReports','submitViolenceFormBtn']
@@ -907,6 +910,9 @@ function receiptItem(collectionName, row) {
     return Object.keys(evidencePageSettings).find(key=>evidencePageSettings[key].type===row.evidenceType);
   }
   if(row.status!=='submitted')return;
+  if(collectionName==='backupRequests')return 'backup';
+  if(collectionName==='voteBuyingAlerts')return 'vote-alert';
+  if(collectionName==='pollingUnitReports' && Array.from($('reportCategory').options).some(o=>o.value && o.value===row.category))return 'upload-report';
   if(collectionName==='ec8aResults' && row.reportType==='successful_election' && row.formType==='EC8A-Polling-Unit')return 'ec8a-form';
   if(row.category==='over_voting_ec40g_pu' && row.reportType==='over_voting')return 'ov-ec8a-form';
   if(row.category==='violence_ec40g_pu' && row.reportType==='violence')return 'violence-eform';
@@ -950,7 +956,7 @@ function watchUploads(uid){
   const state={uid,scope,stops:[],saved:new Map(),busy:new Set(),errors:new Set(),legacy:new Set()};
   uploadState=state;
   const filters=Object.entries(scope).map(([k,v])=>where(k,'==',v));
-  for(const name of ['evidenceUploads','ec8aResults','pollingUnitReports','pollingUnitIncidentReports']){
+  for(const name of ['evidenceUploads','ec8aResults','pollingUnitReports','pollingUnitIncidentReports','backupRequests','voteBuyingAlerts']){
     const legacy=name==='pollingUnitIncidentReports';
     state.stops.push(onSnapshot(query(collection(db,name),...filters),{includeMetadataChanges:true},snapshot=>{
       if(state!==uploadState || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites)return;
@@ -1170,7 +1176,7 @@ async function submitSharedEvidence(){
     await saveItem(state,key,'evidenceUploads',{...payload,...receipt.fields});
     transferredEvidence.delete(original);
     if(current() && activeEvidenceKey===key)configureEvidence(key);
-    report('Evidence submitted successfully.');
+    report('Submitted successfully.');
   }catch(error){report(error.code==='permission-denied'?'You do not have permission to save this evidence.':error.message||'Could not save this evidence. Retry.');}
   finally{finishItem(state,key);}
 }
@@ -1327,7 +1333,7 @@ $("violenceForm").addEventListener("submit",async event=>{
   try{
     await saveItem(state,"violence-eform","pollingUnitReports",payload);
     if(state!==uploadState)return;
-    notice("violenceNotice","Violence E-Form submitted successfully.",false);
+    notice("violenceNotice","Submitted successfully.",false);
     $("violenceForm").reset();prepareViolenceEc40g();
   }catch(error){
     console.error("Violence E-Form submission failed:",error);
@@ -1400,7 +1406,7 @@ $("ovEc8aForm").addEventListener("submit",async event=>{
   try{
     await saveItem(state,"ov-ec8a-form","pollingUnitReports",payload);
     if(state!==uploadState)return;
-    notice("ovEc8aNotice","Form EC40G (PU) submitted successfully.",false);
+    notice("ovEc8aNotice","Submitted successfully.",false);
     $("ovEc8aForm").reset();
     prepareOvEc8a();
   }catch(error){
@@ -1441,7 +1447,7 @@ $("ec8aForm").addEventListener("submit",async event=>{
   try{
     await saveItem(state,"ec8a-form","ec8aResults",payload);
     if(state!==uploadState)return;
-    notice("ec8aNotice","EC8A result saved successfully.",false);
+    notice("ec8aNotice","Submitted successfully.",false);
   }catch(error){
     console.error("EC8A save failed:",error);
     notice("ec8aNotice",error.code==="permission-denied"?"Firebase denied this save. The Firestore rules must explicitly permit authorised polling-unit agents to create candidate- and polling-unit-scoped ec8aResults records.":"Could not save EC8A: "+(error.message||"Please try again."),true);
@@ -1521,7 +1527,9 @@ function attachSubmission(formId, noticeId, collectionName, photoId, folder, get
       notice(noticeId,"Enter a message before submitting.",true);
       return;
     }
-    const label = submit.textContent;
+    const key={backupForm:'backup',alertForm:'vote-alert',reportForm:'upload-report'}[formId];
+    const state=beginItem(key);if(!state)return;
+    const label=submit.dataset.idleText;
     const controls = Array.from(form.elements).filter(el=>!el.disabled);
     try {
       if (!currentUser || currentUser.uid !== auth.currentUser?.uid || !assignment.pollingUnitCode) {
@@ -1533,17 +1541,17 @@ function attachSubmission(formId, noticeId, collectionName, photoId, folder, get
       $(noticeId).className = "notice";
       if (photoId) Object.assign(payload,await photoFields($(photoId),folder));
       if (auth.currentUser?.uid !== payload.agentUid) throw new Error("Your sign-in changed. Please reopen the dashboard.");
-      await addCleanDoc(collection(db,collectionName),payload);
+      await saveItem(state,key,collectionName,payload);
+      if(state!==uploadState)return;
       if (collectionName === "pollingUnitReports") savedStage = fields.category;
       form.reset();
-      notice(noticeId,collectionName === "pollingUnitReports" ? "Election status saved." :
-        collectionName === "backupRequests" ? "Backup request sent." : "Vote buying alert sent.");
+      notice(noticeId,'Submitted successfully.');
     } catch(error) {
       notice(noticeId,error.code==="permission-denied" ? "Your account does not have permission to submit this record." :
         error.message || "Could not save. Please try again.",true);
     } finally {
       controls.forEach(el=>el.disabled=false);
-      submit.textContent = label;
+      submit.textContent=label;finishItem(state,key);
     }
   });
 }
