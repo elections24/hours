@@ -566,14 +566,26 @@ async function loadAgents(){try{const snap=await getDocs(collection(db,'election
 function renderAgents(){const term=($('agentSearch')?.value||'').toLowerCase(),filter=$('agentFilter')?.value||'';const rows=agentsCache.filter(a=>(!filter||a.electionType===filter)&&JSON.stringify([a.fullName,a.username,a.email,a.electionName,a.geography?.state,a.geography?.lga]).toLowerCase().includes(term));const html=rows.map(a=>`<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.username||'')}</div></td><td>${esc(a.electionName||electionNames[a.electionType]||a.electionType||'—')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||a.agentRole||'—')}</td><td>${esc(scopeText(a))}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td><td><div class="rowactions"><button class="smallbtn" data-toggle="${esc(a.id)}">${a.active===false||a.status==='disabled'?'Enable':'Disable'}</button></div></td></tr>`).join('');$('agentsTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Assigned coverage</th><th>Status</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents match this filter.</div>';document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));$('statusTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Account</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents registered.</div>';document.querySelectorAll('#statusTable [data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));}
 function scopeText(a){if(nationalRoleIds.has(a.agentRole))return 'Nigeria · All 36 states and the FCT';const g=a.geography||{};return [g.state,g.senatorialZone,g.federalConstituency,g.lga,g.ward,g.pollingUnit].filter(Boolean).join(' → ')||'—'}
 function renderRecent(){const rows=[...agentsCache].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).slice(0,5);$('recentAgents').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${esc(a.fullName||a.email||a.id)}</td><td>${esc(a.electionName||electionNames[a.electionType]||'')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||'')}</td><td>${esc(scopeText(a))}</td><td>${a.active===false?'Disabled':'Active'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No agent records yet.</div>'}
-function wardContact(profile, account={}) {
-  const g=profile.geography || {};
-  const scope=profile.assignedScope || {};
-  const phone=String(profile.phone || profile.phoneNumber || account.phone || account.phoneNumber || '').trim();
-  if(profile.agentRole!=='polling_unit_agent' || profile.active===false || profile.status==='disabled' || account.active===false || account.status==='disabled' || !phone || phone.length > 64)return null;
-  const c={phone,fullName:String(profile.fullName || account.fullName || ''),electionType:profile.electionType,candidateId:profile.candidateId};
-  for(const k of ['stateCode','lgaCode','wardCode','pollingUnitCode'])c[k]=g[k] || scope[k] || profile[k];
-  return Object.values(c).every(v=>typeof v==='string' && v.length>0)?c:null;
+function wardContact(account, registration = {}) {
+  const text = value => typeof value === 'string' ? value.trim() : '';
+  const phone = text(account.phone);
+  const fullName = text(account.fullName);
+  if (!phone || phone.length > 64 || !fullName) return null;
+  if ((account.agentRole || registration.agentRole) !== 'polling_unit_agent' ||
+      (registration.agentRole && registration.agentRole !== 'polling_unit_agent')) return null;
+  for (const profile of [account, registration]) {
+    if (profile.active === false || (profile.status && profile.status !== 'active')) return null;
+  }
+  const contact = {phone,fullName};
+  for (const key of ['stateCode','lgaCode','wardCode','pollingUnitCode','candidateId','electionType']) {
+    const scopeValue = profile => text(profile.geography?.[key]) || text(profile.assignedScope?.[key]) || text(profile[key]);
+    const userValue = scopeValue(account);
+    const registrationValue = scopeValue(registration);
+    if (userValue && registrationValue && userValue !== registrationValue) return null;
+    contact[key] = userValue || registrationValue;
+    if (!contact[key]) return null;
+  }
+  return contact;
 }
 function writeWardContact(batch,uid,data){
   const ref=doc(db,'wardPollingContacts',uid);
@@ -588,12 +600,14 @@ function sameWardContact(snapshot, next) {
 }
 
 function syncContactState(agent, account) {
-  if (!agent.exists() || agent.data().agentRole !== 'polling_unit_agent') return {next:null, outcome:'inactive'};
-  const registration = agent.data();
-  const user = account.data() || {};
-  if (registration.active === false || registration.status === 'disabled' ||
-      user.active === false || user.status === 'disabled') return {next:null, outcome:'inactive'};
-  const next = account.exists() ? wardContact(registration, user) : null;
+  const user = account.data();
+  const registration = agent.data() || {};
+  if (!user || (user.agentRole || registration.agentRole) !== 'polling_unit_agent' ||
+      user.active === false || registration.active === false ||
+      (user.status && user.status !== 'active') || (registration.status && registration.status !== 'active')) {
+    return {next:null, outcome:'inactive'};
+  }
+  const next = wardContact(user, registration);
   return {next, outcome:next ? 'current' : 'incomplete'};
 }
 
@@ -604,32 +618,25 @@ function syncStepError(stage, cause) {
   return error;
 }
 
-async function syncOneContact(item) {
-  const accountRef = doc(db, 'users', item.id);
-  const contactRef = doc(db, 'wardPollingContacts', item.id);
-  async function read(stage, operation) {
-    try { return await operation(); }
-    catch (error) { throw syncStepError(stage, error); }
-  }
-  const [account, prior] = await Promise.all([
-    read('reading an agent account', () => getDocFromServer(accountRef)),
-    read('reading the ward phone directory', () => getDocFromServer(contactRef))
-  ]);
-  const state = syncContactState(item, account);
-  if (sameWardContact(prior, state.next)) return state.outcome;
+async function syncOneContact(id) {
+  const accountRef = doc(db,'users',id);
+  const agentRef = doc(db,'electionAgents',id);
+  const contactRef = doc(db,'wardPollingContacts',id);
+  try {
+    const [account, agent, prior] = await Promise.all([accountRef,agentRef,contactRef].map(ref=>getDocFromServer(ref)));
+    const state = syncContactState(agent, account);
+    if (sameWardContact(prior, state.next)) return state.outcome;
+  } catch (error) { throw syncStepError('checking or saving the registered phone',error); }
   try {
     return await runTransaction(db, async tx => {
-      const [agent, user, saved] = await Promise.all([
-        tx.get(item.ref), tx.get(accountRef), tx.get(contactRef)
-      ]);
-      const latest = syncContactState(agent, user);
-      if (sameWardContact(saved, latest.next)) return latest.outcome;
-      writeWardContact(tx, item.id, latest.next);
-      return latest.next ? 'updated' : latest.outcome === 'incomplete' ? 'incomplete' : 'inactive';
+      const [account, agent, prior] = await Promise.all([tx.get(accountRef),tx.get(agentRef),tx.get(contactRef)]);
+      const state = syncContactState(agent, account);
+      if (sameWardContact(prior, state.next)) return state.outcome;
+      writeWardContact(tx, id, state.next);
+      return state.next ? 'updated' : state.outcome;
     });
-  } catch (error) { throw syncStepError('updating the ward phone directory', error); }
+  } catch (error) { throw syncStepError('checking or saving the registered phone',error); }
 }
-
 function syncFailureMessage(error) {
   const stage = error.stage || 'checking registrations';
   const code = error.code;
@@ -661,33 +668,56 @@ $('syncWardContacts').onclick = async function () {
       status.textContent = 'Phone synchronisation requires an active Super Admin account.';
       return;
     }
-    let cursor = null;
-    do {
-      const filters = [where('agentRole', '==', 'polling_unit_agent'), limit(100)];
-      if (cursor) filters.push(startAfter(cursor));
-      let page;
-      try { page = await getDocsFromServer(query(collection(db, 'electionAgents'), ...filters)); }
-      catch (error) { throw syncStepError('listing polling-unit registrations', error); }
-      for (let i = 0; i < page.size; i += 4) {
-        if (auth.currentUser?.uid !== uid) throw syncStepError('checking your sign-in', {code:'unauthenticated'});
-        const group = await Promise.allSettled(page.docs.slice(i, i + 4).map(syncOneContact));
-        for (const result of group) if (result.status === 'fulfilled') counts[result.value]++;
-        const failed = group.find(result => result.status === 'rejected');
-        if (failed) throw failed.reason;
-        status.textContent = 'Checking phones… ' + summary();
-      }
-      cursor = page.size === 100 ? page.docs[page.size - 1] : null;
-    } while (cursor);
+    const checked = new Set();
+    for (const source of ['users','electionAgents','wardPollingContacts']) {
+      let cursor = null;
+      do {
+        const filters = [limit(100)];
+        if (source !== 'wardPollingContacts') filters.push(where('agentRole', '==', 'polling_unit_agent'));
+        if (cursor) filters.push(startAfter(cursor));
+        let page;
+        try { page = await getDocsFromServer(query(collection(db, source), ...filters)); }
+        catch (error) { throw syncStepError('listing polling-unit registrations', error); }
+        const ids = page.docs.map(item => item.id).filter(id => !checked.has(id));
+        for (const id of ids) checked.add(id);
+        for (let i = 0; i < ids.length; i += 4) {
+          if (auth.currentUser?.uid !== uid) throw syncStepError('checking your sign-in', {code:'unauthenticated'});
+          const group = await Promise.allSettled(ids.slice(i, i + 4).map(syncOneContact));
+          for (const result of group) if (result.status === 'fulfilled') counts[result.value]++;
+          const failed = group.find(result => result.status === 'rejected');
+          if (failed) throw failed.reason;
+          status.textContent = 'Checking phones… ' + summary();
+        }
+        cursor = page.size === 100 ? page.docs[page.size - 1] : null;
+      } while (cursor);
+    }
     status.textContent = 'Phone check complete. ' + summary() +
-      (counts.incomplete ? ' Review registrations with a missing account, name, phone or assignment, or an invalid phone length.' : '');
+      (counts.incomplete ? ' Check the registered name and phone in users and confirm the two assignment records agree.' : '');
   } catch (error) {
     status.textContent = syncFailureMessage(error) + ' Completed so far: ' + summary();
   } finally { this.disabled = false; }
 };
 
-async function toggleAgent(uid){const a=agentsCache.find(x=>x.id===uid);if(!a)return;const active=a.active===false||a.status==='disabled';try{const batch=writeBatch(db),change={active,status:active?'active':'disabled',updatedAt:serverTimestamp()};
-batch.update(doc(db,'electionAgents',uid),change);batch.update(doc(db,'users',uid),change);
-if(a.agentRole==='polling_unit_agent')writeWardContact(batch,uid,wardContact({...a,...change}));await batch.commit();await loadAgents()}catch(e){alert('Could not update status: '+e.message)}}$('agentSearch').addEventListener('input',renderAgents);$('agentFilter').addEventListener('change',renderAgents);
+async function toggleAgent(uid) {
+  const listed = agentsCache.find(a=>a.id===uid);
+  if (!listed) return;
+  const enable = listed.active===false || listed.status==='disabled';
+  try {
+    await runTransaction(db, async tx=>{
+      const userRef=doc(db,'users',uid), agentRef=doc(db,'electionAgents',uid);
+      const [account,agent]=await Promise.all([tx.get(userRef),tx.get(agentRef)]);
+      if (!account.exists() || !agent.exists()) throw Error('Account records are incomplete.');
+      const change={active:enable,status:enable?'active':'disabled',updatedAt:serverTimestamp()};
+      tx.update(userRef,change);
+      tx.update(agentRef,change);
+      if (agent.data().agentRole==='polling_unit_agent') {
+        writeWardContact(tx,uid,wardContact({...account.data(),...change},{...agent.data(),...change}));
+      }
+    });
+    await loadAgents();
+  } catch(error) { alert('Could not update status: '+error.message); }
+}
+$('agentSearch').addEventListener('input',renderAgents);$('agentFilter').addEventListener('change',renderAgents);
 // ---------- Candidate master records (managed from Geographical Administration) ----------
 $('candidateForm').addEventListener('submit',async e=>{
  e.preventDefault();
