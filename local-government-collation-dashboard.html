@@ -117,14 +117,16 @@
 .lga-backup {margin:16px 0;}
 .lga-backup [hidden] {display:none!important;}
 #lgaBackupToggle {min-height:44px;}
-#lgaBackupPanel {margin:12px 0 0;max-width:720px;}
+#lgaBackupPanel, #lgaBackupList {margin:12px 0 0;max-width:720px;}
 #lgaBackupPanel label {display:block;font-weight:700;margin-bottom:8px;}
 #lgaBackupText {width:100%;box-sizing:border-box;resize:vertical;padding:12px 14px;border:1px solid #b5c7bc;border-radius:10px;font:inherit;font-size:16px;line-height:1.5;color:inherit;}
 #lgaBackupHint {display:block;margin:5px 0;}
-#lgaBackupLink {display:inline-block;padding:12px 0;color:var(--g);font-weight:700;text-underline-offset:3px;}
+#wardInboxButton {grid-column:1/-1;}
 #lgaBackupPanel :focus-visible {outline:2px solid var(--g);outline-offset:2px;}
 #lgaBackupItems {list-style:none;padding:0;margin:0;}
 #lgaBackupItems li {border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere;}
+.ward-call{display:inline-flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:8px 15px;border-radius:10px;border:1px solid #a7c5b9;background:#edf6f1;color:#08573f;text-decoration:none;font-weight:650}
+.ward-call:hover{background:#dfeee6}.ward-call:focus-visible{outline:3px solid #087252;outline-offset:3px}
 #lgaBackupItems small {display:block;color:var(--muted);}
 #lgaBackupItems p {white-space:pre-wrap;margin:8px 0;line-height:1.55;}
 /* Compact, independently scrollable EC8B reader. */
@@ -152,33 +154,18 @@
 .lga-party-table .lga-collation-status.received{background:#e5f4ec;color:#145c3c;border-color:#bfddcc;box-shadow:none}
 .ec-register-strip:focus-visible,.ec-scroll:focus-visible,.ec8a-compare-scroll:focus-visible{outline:2px solid #08734f;outline-offset:-2px}
 @media(max-width:600px){.evidence-box{padding:12px}.evidence-result{padding:8px}.ec-read-sheet .ec-paper-head h2{font-size:14px}.ec-read-sheet .ec-paper-head p{font-size:10.5px}}
-/* Primary Upload and Backup Request actions — compact stacked buttons matching reference photo 2 */
-#lgaUploadButton,
-#lgaBackupToggle{
-  display:block;
-  width:max-content;
-  max-width:100%;
-  min-height:64px;
-  padding:18px 30px;
-  border:0;
-  border-radius:14px;
-  background:#087a55;
-  color:#fff;
-  font-size:18px;
-  line-height:1.25;
-  font-weight:800;
-  text-align:center;
-  box-shadow:none;
-}
-#lgaUploadButton{margin-top:16px}
-#lgaBackupToggle{margin-top:16px}
-#lgaUploadButton:hover:not(:disabled),
-#lgaBackupToggle:hover:not(:disabled){background:#075f43}
-#lgaUploadButton:focus-visible,
-#lgaBackupToggle:focus-visible{outline:3px solid #9acbb5;outline-offset:3px}
-@media(max-width:520px){
-  #lgaUploadButton,#lgaBackupToggle{min-height:60px;padding:17px 26px;font-size:17px}
-}
+/* LGA actions */
+.lga-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:720px;margin:20px 0 0}
+.lga-actions .btn{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:55px;padding:10px 16px;border:1px solid #086346;border-radius:12px;text-align:left;font:650 1rem/1.3 var(--app-font,system-ui),sans-serif}
+#lgaUploadButton{background:#086346;color:white}
+#lgaBackupToggle,#wardInboxButton{background:white;color:#07583e;border-color:#99b9a9}
+.lga-action-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;background:#ffffff26;font:700 1.2rem/1 system-ui}
+#lgaBackupToggle .lga-action-icon,#wardInboxButton .lga-action-icon{background:#e7f2ec}
+.lga-actions .btn:focus-visible{outline:3px solid #0b795a;outline-offset:3px}
+.lga-actions .btn:hover:not(:disabled){box-shadow:0 2px 7px #14392820}
+.lga-actions .btn:disabled,.upload-tile:disabled{opacity:.65;cursor:default}
+.upload-tile small{display:block;margin-top:5px;font-size:.83rem;color:#315e4a}
+@media(max-width:420px){.lga-actions{grid-template-columns:1fr;gap:8px}}
 #uploadBack{min-height:44px}
 #uploadScope{margin:16px 0 4px}
 #uploadHeading{margin:0 0 16px;overflow-wrap:break-word}
@@ -241,20 +228,27 @@
    </section>
    <section class="view active" id="view-wards">
 <div class="panel"><div class="panelhead"><h2>Local Government Collation Dashboard</h2><div class="filters"><input id="wardSearch" placeholder="Search ward…"><select id="wardStatus"><option value="">All wards</option><option value="expose">Expose</option><option value="violence">Violence</option><option value="successful">Successful</option><option value="collation">Collation or EC8B received</option></select></div></div><div id="wardCount" class="muted" style="margin:0 0 12px">Loading assigned wards…</div><div id="wardTable" class="tablewrap"><div class="empty">Loading ward collation records…</div></div></div>
-    <button type="button" class="btn" id="lgaUploadButton" disabled>Upload</button>
+    <div class="lga-actions">
+      <button type="button" class="btn" id="lgaUploadButton" disabled><span class="lga-action-icon" aria-hidden="true">↑</span>Upload</button>
+      <button type="button" class="btn" id="lgaBackupToggle" aria-expanded="false" aria-controls="lgaBackupPanel" disabled><span class="lga-action-icon" aria-hidden="true">?</span>Backup Request</button>
+      <button type="button" class="btn" id="wardInboxButton" aria-expanded="false" aria-controls="lgaBackupList" disabled><span class="lga-action-icon" aria-hidden="true">☰</span><span id="wardInboxLabel">View Ward Backup Requests</span></button>
+    </div>
     <div class="lga-backup">
-      <button type="button" class="btn" id="lgaBackupToggle" aria-expanded="false" aria-controls="lgaBackupPanel" disabled>Backup Request</button>
       <div id="lgaBackupPanel" class="panel" hidden>
+        <form id="sendStateBackup">
         <label for="lgaBackupText">Write a backup request</label>
-        <textarea id="lgaBackupText" rows="5" placeholder="Describe the support you need and the location." aria-describedby="lgaBackupHint"></textarea>
-        <small class="muted" id="lgaBackupHint">Draft for this browser tab.</small>
-        <a id="lgaBackupLink" href="#lgaBackupList" aria-controls="lgaBackupList" aria-expanded="false">View Ward Backup Requests</a>
-        <div id="lgaBackupList" hidden>
-          <h3>Ward backup requests</h3>
-          <p class="muted" role="status" id="lgaBackupStatus"></p>
-          <ul id="lgaBackupItems"></ul>
-        </div>
+        <textarea id="lgaBackupText" rows="5" maxlength="2000" required placeholder="Describe the support you need and the location." aria-describedby="lgaBackupHint"></textarea>
+        <small class="muted" id="lgaBackupHint">Your State Collation Agent will receive this request.</small>
+        <button type="submit" class="btn" id="sendBackupBtn" disabled>Send to State Collation Agent</button>
+        <p id="backupSendStatus" role="status" aria-live="polite"></p>
+        </form>
       </div>
+      <section id="lgaBackupList" class="panel" aria-labelledby="wardInboxTitle" hidden>
+        <h3 id="wardInboxTitle">Ward backup requests</h3>
+        <p class="muted" role="status" id="lgaBackupStatus"></p>
+        <template id="wardCallIcon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.4 4.2c.4-.7 1.1-1.1 2-1.1h2.3l2.1 5.1-2 1.7a15.3 15.3 0 0 0 6.4 6.4l1.7-2 5.1 2.1v2.3c0 1.1-.7 2-1.8 2.2C12.4 22.3 1.3 11.1 3.4 4.2Z"/></svg></template>
+        <ul id="lgaBackupItems"></ul>
+      </section>
     </div>
    </section>
    <section class="view" id="view-uploads">
@@ -313,7 +307,7 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,doc,getDoc,setDoc,getDocFromServer,collection,query,where,onSnapshot,addDoc,serverTimestamp,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,getDoc,setDoc,getDocFromServer,collection,query,where,onSnapshot,serverTimestamp,getDocs,getDocsFromServer,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
 const $=id=>document.getElementById(id);
@@ -577,7 +571,7 @@ function showWardEvidence(type) {
   if (!rows.length) { result.textContent = 'No submissions of this type for '+wardName+' Ward yet.'; return; }
   const html = rows.map(r => '<section class="ward-evidence-record"><h3>'+esc(r.documentName || r.fileName || wardName)+'</h3><p class="muted">'+
     esc(fmt(r.createdAt))+' · '+esc(r.createdByName || r.fullName || r.createdBy || '')+'</p>'+
-    (manual ? readEc8bSheet(r) : wardMediaMarkup(r))+'<p class="muted">Reference '+esc(r.id)+'</p></section>').join('');
+    (manual ? readEc8bSheet(r) : wardMediaMarkup(r))+'</section>').join('');
   // An unrelated ward upload should not restart a video that is already playing.
   if (result._rendered !== html || !result.firstElementChild) result.innerHTML = html;
   result._rendered = html;
@@ -721,18 +715,58 @@ function renderManualForms(forms) {
       const count=Array.isArray(f.pollingUnits)?f.pollingUnits.length:0;
       return `<details class="ec-paper" data-id="${esc(f.id)}" ${opened.has(f.id)?'open':''}><summary><strong>${esc(f.ward||f.wardCode)}</strong> · ${count} polling unit(s) · ${esc(f.wardTotals?.validVotes)} calculated valid votes</summary>
         ${readEc8bSheet(f)}
-        <p class="muted">Submitted by ${esc(f.createdByName||f.createdBy)} · ${esc(fmt(f.createdAt))} · Reference ${esc(f.id)}</p></details>`;
+        <p class="muted">Submitted by ${esc(f.createdByName||f.createdBy)} · ${esc(fmt(f.createdAt))}</p></details>`;
     }).join('');
 }
 
 const backupToggle = $('lgaBackupToggle');
 const backupPanel = $('lgaBackupPanel');
 const backupText = $('lgaBackupText');
-const backupLink = $('lgaBackupLink');
+const wardInboxButton = $('wardInboxButton');
+const wardInboxLabel = $('wardInboxLabel');
 const backupList = $('lgaBackupList');
 const backupItems = $('lgaBackupItems');
 const backupStatus = $('lgaBackupStatus');
-let backupScope, backupDraftKey, stopBackupList, backupGeneration = 0;
+let backupScope, stopBackupList, backupGeneration = 0;
+let outgoingBackup = null;
+const sendBackupBtn = $('sendBackupBtn');
+function updateBackupControls() {
+  const current = outgoingBackup;
+  const locked = !current || current.submitted || current.busy;
+  sendBackupBtn.disabled = locked || !backupText.value.trim();
+  backupText.readOnly = locked;
+  sendBackupBtn.textContent = current?.submitted ? 'Submitted' :
+    current?.busy ? 'Sending…' : 'Send to State Collation Agent';
+}
+function confirmBackup(current, message) {
+  if (outgoingBackup !== current || auth.currentUser?.uid !== current.uid) return;
+  current.submitted = true;
+  backupText.value = message;
+  $('backupSendStatus').textContent = '';
+  updateBackupControls();
+}
+function wardCallbackNumber(value) {
+  if (typeof value !== 'string' || value.length > 64 ||
+      !/^ *\+?[ ()\-\.]*[0-9](?:[ ()\-\.]*[0-9]){6,14}[ ()\-\.]*$/.test(value)) return '';
+  const compact = value.replace(/[ ()\-\.]/g, '');
+  return /^0[789][01]\d{8}$/.test(compact) ? '+234' + compact.slice(1) : compact;
+}
+function wardCallControl(row) {
+  const number = wardCallbackNumber(row.senderPhone);
+  if (!number) {
+    const status = document.createElement('small');
+    status.textContent = 'Sender’s phone number unavailable';
+    return status;
+  }
+  const call = document.createElement('a');
+  call.className = 'ward-call';
+  call.href = 'tel:' + number;
+  const label = 'Call ' + (row.agentName || 'ward agent') + ' at ' + number;
+  call.setAttribute('aria-label', label);
+  call.title = label;
+  call.append($('wardCallIcon').content.cloneNode(true), document.createTextNode('Call sender'));
+  return call;
+}
 function closeBackupList() {
   backupGeneration++;
   if (stopBackupList) stopBackupList();
@@ -740,14 +774,19 @@ function closeBackupList() {
   backupItems.replaceChildren();
   backupStatus.textContent = '';
   backupList.hidden = true;
-  backupLink.setAttribute('aria-expanded','false');
-  backupLink.textContent = 'View Ward Backup Requests';
+  wardInboxButton.setAttribute('aria-expanded','false');
+  wardInboxLabel.textContent = 'View Ward Backup Requests';
 }
 function resetBackupPanel() {
   closeBackupList();
-  backupScope = backupDraftKey = null;
+  outgoingBackup?.unsubscribe?.();
+  outgoingBackup = null;
+  backupScope = null;
+  $('backupSendStatus').textContent = '';
+  updateBackupControls();
   backupPanel.hidden = true;
   backupToggle.disabled = true;
+  wardInboxButton.disabled = true;
   backupToggle.setAttribute('aria-expanded','false');
   backupText.value = '';
 }
@@ -756,30 +795,72 @@ function enableBackupPanel(uid) {
   const fields = ['stateCode','lgaCode','electionType','candidateId'];
   if (!fields.every(k => assignment[k] && assignment[k] !== 'undefined')) return;
   backupScope = Object.fromEntries(fields.map(k => [k,assignment[k]]));
-  backupDraftKey = 'botas:lga-backup:' + JSON.stringify([uid,backupScope]);
-  try { backupText.value = sessionStorage.getItem(backupDraftKey) || ''; } catch {}
+  const {stateCode, electionType, candidateId, lgaCode} = backupScope;
+  const ref = doc(db, 'lgaBackupRequests', stateCode, 'elections', electionType,
+    'candidates', candidateId, 'requests', uid + '~' + lgaCode);
+  const current = {uid, ref, lgaCode, submitted: false, busy: false};
+  outgoingBackup = current;
   backupToggle.disabled = false;
+  wardInboxButton.disabled = false;
+  updateBackupControls();
+  current.unsubscribe = onSnapshot(ref, {includeMetadataChanges: true}, snap => {
+    if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites && snap.exists()) {
+      confirmBackup(current, snap.data().message);
+    }
+  }, () => {
+    if (outgoingBackup === current && !current.submitted && !current.busy) {
+      $('backupSendStatus').textContent = 'Submission status is unavailable. Sending will check again.';
+    }
+  });
 }
-backupText.addEventListener('input', () => {
-  if (!backupDraftKey) return;
-  try { sessionStorage.setItem(backupDraftKey,backupText.value); } catch {}
+backupText.addEventListener('input', updateBackupControls);
+$('sendStateBackup').addEventListener('submit', async event => {
+  event.preventDefault();
+  const current = outgoingBackup;
+  const message = backupText.value.trim();
+  if (!current || current.uid !== auth.currentUser?.uid || current.submitted || current.busy || !message) return;
+  current.busy = true;
+  $('backupSendStatus').textContent = '';
+  updateBackupControls();
+  try {
+    const savedMessage = await runTransaction(db, async transaction => {
+      const previous = await transaction.get(current.ref);
+      if (previous.exists()) return previous.data().message;
+      transaction.set(current.ref, {
+        agentUid: current.uid, lgaCode: current.lgaCode, message, createdAt: serverTimestamp()
+      });
+      return message;
+    });
+    confirmBackup(current, savedMessage);
+  } catch (error) {
+    if (outgoingBackup === current && !current.submitted) {
+      $('backupSendStatus').textContent = error.code === 'permission-denied'
+        ? 'Your account could not send this request. Ask your administrator to check access, then retry.'
+        : 'Delivery could not be confirmed. Check your connection and retry.';
+    }
+  } finally {
+    if (outgoingBackup === current) {
+      current.busy = false;
+      updateBackupControls();
+    }
+  }
 });
 backupToggle.addEventListener('click', () => {
   backupPanel.hidden = !backupPanel.hidden;
   backupToggle.setAttribute('aria-expanded',String(!backupPanel.hidden));
-  if (backupPanel.hidden) closeBackupList();
-  else backupText.focus();
+  if (!backupPanel.hidden) { closeBackupList(); backupText.focus(); }
 });
-backupLink.addEventListener('click', event => {
-  event.preventDefault();
+wardInboxButton.addEventListener('click', () => {
   if (!backupList.hidden) { closeBackupList(); return; }
   if (!backupScope) return;
+  backupPanel.hidden = true;
+  backupToggle.setAttribute('aria-expanded','false');
   const generation = ++backupGeneration;
   const uid = auth.currentUser?.uid;
   const isCurrent = () => uid && uid === auth.currentUser?.uid && generation === backupGeneration;
   backupList.hidden = false;
-  backupLink.setAttribute('aria-expanded','true');
-  backupLink.textContent = 'Hide Ward Backup Requests';
+  wardInboxButton.setAttribute('aria-expanded','true');
+  wardInboxLabel.textContent = 'Hide Ward Backup Requests';
   backupStatus.textContent = 'Loading ward requests…';
   const constraints = Object.entries(backupScope).map(([field,value]) => where(field,'==',value));
   stopBackupList = onSnapshot(query(collection(db,'wardBackupRequests'),...constraints), snapshot => {
@@ -796,15 +877,15 @@ backupLink.addEventListener('click', event => {
       sender.textContent = [row.agentName,fmt(row.createdAt)].filter(Boolean).join(' · ');
       const message = document.createElement('p');
       message.textContent = row.message;
-      const reference = document.createElement('small');
-      reference.textContent = 'Reference: ' + row.id;
-      item.append(title,sender,message,reference);
+      item.append(title,sender,message,wardCallControl(row));
       backupItems.append(item);
     }
   },error => {
     if (!isCurrent()) return;
     backupItems.replaceChildren();
-    backupStatus.textContent = 'Could not load ward requests. ' + (error.code || error.message) + '. Close and reopen the list to retry.';
+    backupStatus.textContent = error.code === 'permission-denied'
+      ? 'Your account could not read ward requests. Ask your administrator to check access, then reopen the list.'
+      : 'Unable to load ward requests. Check your connection, then reopen the list.';
   });
 });
 
@@ -816,6 +897,56 @@ const uploadGroups = {
 };
 const uploadPanel=$('lgaUploadView');
 let uploadGroup='', uploadAction='', uploadSession=0, uploadBusy=false, pendingMedia=null;
+const completed = new Set();
+function receiptScope(){
+  const {stateCode,lgaCode,electionType,candidateId}=assignment;
+  return {stateCode,lgaCode,electionType,candidateId,createdBy:auth.currentUser?.uid};
+}
+function receiptQuery(name,scope){
+  return query(collection(db,name),...Object.entries(scope).map(([key,value])=>where(key,'==',value)));
+}
+function receiptKey(scope,slot){return 'eyes:lga:submitted:'+JSON.stringify([scope,slot]);}
+function isSubmitted(slot){
+  if(completed.has(slot))return true;
+  try{return localStorage.getItem(receiptKey(receiptScope(),slot))==='1';}catch{return false;}
+}
+function markSubmitted(slot){
+  completed.add(slot);
+  try{localStorage.setItem(receiptKey(receiptScope(),slot),'1');}catch{}
+}
+function paintSubmitted(){
+  for(const tile of uploadPanel.querySelectorAll('[data-action]')){
+    if(isSubmitted(uploadGroup+'/'+tile.dataset.action)){
+      tile.disabled=true;
+      if(!tile.querySelector('small')){const caption=document.createElement('small');caption.textContent='Submitted';tile.firstElementChild.append(caption);}
+    }
+  }
+  if(uploadAction && isSubmitted(uploadGroup+'/'+uploadAction)){
+    const form=uploadPanel.querySelector('form');
+    if(form){form.querySelector('fieldset').disabled=true;form.querySelector('[role=status]').textContent='Submitted';}
+  }
+  if(isSubmitted('collation')){$('saveLgaBtn').disabled=true;$('saveLgaBtn').textContent='Submitted';}
+}
+function watchUploadReceipts(){
+  const scope=receiptScope(),session=uploadSession;
+  if(!Object.values(scope).every(v=>v && v!=='undefined'))return;
+  unsubs.push(onSnapshot(receiptQuery('lgaEvidenceUploads',scope),{includeMetadataChanges:true},snap=>{
+    if(session!==uploadSession || snap.metadata.fromCache || snap.metadata.hasPendingWrites)return;
+    for(const item of snap.docs){
+      const row=item.data();
+      if(Object.hasOwn(uploadGroups,row.category) && Object.hasOwn(uploadGroups[row.category].actions,row.action) && (row.media?.cloudinaryUrl || row.form))markSubmitted(row.category+'/'+row.action);
+    }
+    paintSubmitted();
+  },()=>{}));
+  paintSubmitted();
+}
+async function existingSubmission(name,fields){
+  const page=await getDocsFromServer(receiptQuery(name,fields));
+  return page.docs.some(item=>{const row=item.data();return name==='lgaCollations'?row.status==='submitted':Boolean(row.media?.cloudinaryUrl || row.form);});
+}
+async function stableReceiptId(fields){
+  return entryHash(new TextEncoder().encode(JSON.stringify(fields)));
+}
 function uploadTile(key,label,group=false){
   return '<button type="button" class="upload-tile" data-'+(group?'group':'action')+'="'+key+'"><span>'+label+'</span><span aria-hidden="true">›</span></button>';
 }
@@ -827,6 +958,7 @@ function showUploadMenu(group=''){
   uploadPanel.innerHTML='<div class="upload-grid">'+(group
     ?Object.entries(uploadGroups[group].actions).map(([k,v])=>uploadTile(k,v)).join('')
     :Object.entries(uploadGroups).map(([k,v])=>uploadTile(k,v.label,true)).join(''))+'</div>';
+  paintSubmitted();
   $('uploadHeading').focus();
 }
 function lineInputs(success){
@@ -847,6 +979,7 @@ function updateLines(){
   });
 }
 function showUploadAction(action){
+  if(isSubmitted(uploadGroup+'/'+action))return;
   uploadAction=action; pendingMedia=null;
   const eform=action==='eform', successful=uploadGroup==='successful';
   const label=uploadGroups[uploadGroup].actions[action], formName=successful?'EC8C':'EC40G';
@@ -861,6 +994,7 @@ function showUploadAction(action){
   uploadPanel.innerHTML='<form class="panel upload-entry"><fieldset class="upload-controls">'+content+
     '<button class="btn" type="submit">'+(eform?'Save '+formName+' E-Form':'Upload file')+'</button></fieldset><p role="status" class="upload-feedback"></p></form>';
   if(eform)updateLines();
+  paintSubmitted();
   $('uploadHeading').focus();
 }
 $('lgaUploadButton').addEventListener('click',()=>{if(uploadBusy){switchView('uploads');return;}if(uploadAction){switchView('uploads');return;}showUploadMenu();});
@@ -872,7 +1006,7 @@ $('uploadBack').addEventListener('click',()=>{
 });
 uploadPanel.addEventListener('click',event=>{
   const b=event.target.closest('button');
-  if(!b||uploadBusy)return;
+  if(!b||b.disabled||uploadBusy)return;
   if(b.dataset.group)showUploadMenu(b.dataset.group);
   else if(b.dataset.action)showUploadAction(b.dataset.action);
   else if(b.hasAttribute('data-add')){
@@ -911,7 +1045,7 @@ async function entryHash(bytes){
 uploadPanel.addEventListener('submit',async event=>{
   event.preventDefault();
   const form=event.target;
-  if(uploadBusy || !form.reportValidity())return;
+  if(uploadBusy || isSubmitted(uploadGroup+'/'+uploadAction) || !form.reportValidity())return;
   const uid=auth.currentUser?.uid, session=uploadSession, feedback=form.querySelector('[role=status]');
   const sameSession=()=>uid && uid===auth.currentUser?.uid && session===uploadSession;
   const group=uploadGroup,action=uploadAction,eform=action==='eform';
@@ -926,46 +1060,38 @@ uploadPanel.addEventListener('submit',async event=>{
     if(file && (video?!file.type.startsWith('video/'):!(file.type.startsWith('image/') || file.type==='application/pdf' || (!file.type && /\.pdf$/i.test(file.name)))))throw Error(video?'Choose a video file.':'Choose a photo or PDF.');
     feedback.textContent=eform?'Saving E-Form…':'Preparing file…';
     const manual=eform?lgaEntryData(form):null;
-    const encoder=new TextEncoder();
-    const fingerprint=file?await entryHash(await file.arrayBuffer()):manual;
-    const id=await entryHash(encoder.encode(JSON.stringify([common,fingerprint])));
+    const id=await stableReceiptId(common);
+    if(await existingSubmission('lgaEvidenceUploads',common)){
+      if(sameSession()){saved=true;markSubmitted(group+'/'+action);feedback.textContent='Submitted';}return;
+    }
     if(!sameSession())return;
     const ref=doc(db,'lgaEvidenceUploads',id);
     let payload={form:manual};
     if(file){
-      // Reopening a completed upload should reuse its receipt before another media transfer.
-      let previous;
-      try { previous=(await getDocFromServer(ref)).data(); }
-      catch(error){ if(error.code!=='permission-denied') throw error; }
-      if(!sameSession())return;
-      if(previous && Object.entries(common).every(([key,value])=>previous[key]===value)){
-        feedback.textContent='Already saved in Firestore. Reference: '+id;
-        saved=true;return;
-      }
       feedback.textContent='Uploading file…';
-      if(pendingMedia?.id!==id){
+      if(pendingMedia?.id!==id || pendingMedia.file!==file){
         const media=await uploadLgaFile(file,video);
         if(!sameSession())return;
-        pendingMedia={id,media};
+        pendingMedia={id,media,file};
       }
       payload={media:pendingMedia.media};
     }
-    feedback.textContent='Saving the Firestore reference…';
+    feedback.textContent='Saving…';
     try{await setDoc(ref,{...common,...payload,createdAt:serverTimestamp()});}
     catch(error){
       // A repeat of the same submission may already have a create-only receipt.
       if(error.code!=='permission-denied')throw error;
       const prior=(await getDocFromServer(ref)).data();
-      if(!prior || !Object.entries(common).every(([k,v])=>prior[k]===v))throw error;
+      if(!(prior?.form || prior?.media?.cloudinaryUrl) || !Object.entries(common).every(([k,v])=>prior[k]===v))throw error;
     }
     if(!sameSession())return;
-    feedback.textContent='Saved in Firestore. Reference: '+id;
+    markSubmitted(group+'/'+action);feedback.textContent='Submitted';
     pendingMedia=null;saved=true;
   }catch(error){
-    if(sameSession())feedback.textContent=(pendingMedia?'File uploaded. Firestore registration is pending. ':'')+(error.code==='permission-denied'?'Firestore denied this submission. Check the LGA upload rule and account assignment.':error.message||'Submission failed. Please retry.');
+    if(sameSession())feedback.textContent=error.code?'Submission could not be confirmed. Check your connection and account access, then retry.':(error.message || 'Please try again.');
   }finally{
     if(session===uploadSession){
-      uploadBusy=false;$('uploadBack').disabled=false;form.querySelector('fieldset').disabled=saved;
+      uploadBusy=false;$('uploadBack').disabled=false;form.querySelector('fieldset').disabled=saved || isSubmitted(group+'/'+action);paintSubmitted();
     }
   }
 });
@@ -979,9 +1105,9 @@ async function loadData(){
  const wardsQ=query(collection(db,'geographyWards'),where('lgaCode','==',assignment.lgaCode));
  const collsQ=query(collection(db,'wardCollations'),where('lgaCode','==',assignment.lgaCode),where('stateCode','==',assignment.stateCode),where('electionType','==',assignment.electionType));
  const histQ=query(collection(db,'lgaCollations'),where('lgaCode','==',assignment.lgaCode));
- const listen=(q,key)=>unsubs.push(onSnapshot(q,s=>{data[key]=s.docs.map(d=>({...d.data(),id:d.id}));renderAll()},e=>{console.error(key,e);const target=key==='wards'?'progressTable':key==='collations'?'wardTable':'historyTable';$(target).innerHTML=`<div class="empty">Unable to read ${key}. Check Firestore Rules and confirm records contain the assigned lgaCode. (${esc(e.code||e.message)})</div>`}));
+ const listen=(q,key)=>unsubs.push(onSnapshot(q,s=>{data[key]=s.docs.map(d=>({...d.data(),id:d.id}));if(key==='lgaHistory' && !s.metadata.fromCache && !s.metadata.hasPendingWrites && data[key].some(r=>r.status==='submitted' && Object.entries(receiptScope()).every(([k,v])=>r[k]===v))){markSubmitted('collation');paintSubmitted();}renderAll()},e=>{console.error(key,e);const target=key==='wards'?'progressTable':key==='collations'?'wardTable':'historyTable';$(target).innerHTML=`<div class="empty">Unable to read ${key}. Check Firestore Rules and confirm records contain the assigned lgaCode. (${esc(e.code||e.message)})</div>`}));
  unsubs.push(listenWardFeed('forms'),listenWardFeed('media'));
- listen(wardsQ,'wards');listen(collsQ,'collations');listen(histQ,'lgaHistory');
+ watchUploadReceipts();listen(wardsQ,'wards');listen(collsQ,'collations');listen(histQ,'lgaHistory');
 }
 function renderAll(){renderOverview();renderWards();renderTotals();renderHistory()}
 async function loadProfile(u){
@@ -1024,6 +1150,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$(
 async function logout(){unsubs.forEach(f=>f());unsubs=[];await signOut(auth);window.location.replace('index.html')}
 $('logoutBtn').addEventListener('click',logout);
 onAuthStateChanged(auth,async u=>{
+ completed.clear();$('saveLgaBtn').disabled=false;$('saveLgaBtn').textContent='Save LGA Collation';
  uploadSession++; uploadGroup=uploadAction=''; uploadBusy=false; pendingMedia=null;
  uploadPanel.replaceChildren();$('uploadBack').disabled=false;$('lgaUploadButton').disabled=true;
  if($('view-uploads').classList.contains('active'))switchView('wards');
@@ -1053,7 +1180,7 @@ $('wardEvidenceModal').addEventListener('keydown',e=>{
 });
 $('closeDetail').addEventListener('click',()=>$('detailModal').classList.remove('show'));$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('show')});
 $('lgaForm').addEventListener('submit',async e=>{
- e.preventDefault();const btn=$('saveLgaBtn');btn.disabled=true;btn.textContent='Saving…';
+ e.preventDefault();const btn=$('saveLgaBtn');if(btn.disabled || isSubmitted('collation'))return;const session=uploadSession;btn.disabled=true;btn.textContent='Saving…';
  try{
   if(!user||!assignment.lgaCode)throw new Error('Your assigned Local Government is not loaded.');
   const rows=eligibleWardCollations();if(!rows.length)throw new Error('No eligible ward collation records are available. Nothing can be submitted yet.');
@@ -1069,11 +1196,21 @@ $('lgaForm').addEventListener('submit',async e=>{
    lgaTotals:{validVotes:t.valid,rejectedBallots:t.rejected},
    summary:$('lgaSummary').value.trim(),discrepancies:$('lgaDiscrepancies').value.trim()
   };
-  await addDoc(collection(db,'lgaCollations'),payload);
-  notice('lgaNotice','Local Government collation saved successfully. Ward and polling-unit source records remain unchanged.');
+  const scope=receiptScope();
+  if(!await existingSubmission('lgaCollations',scope)){
+    if(session!==uploadSession)return;
+    const ref=doc(db,'lgaCollations',await stableReceiptId([scope,'collation']));
+    try{await setDoc(ref,payload);}catch(error){
+      if(error.code!=='permission-denied')throw error;
+      const prior=(await getDocFromServer(ref)).data();
+      if(prior?.status!=='submitted'||!Object.entries(scope).every(([k,v])=>prior[k]===v))throw error;
+    }
+  }
+  if(session!==uploadSession)return;
+  markSubmitted('collation');notice('lgaNotice','Submitted');
   $('lgaForm').reset();$('collationDate').value=new Date().toISOString().slice(0,10);$('validVotes').value=t.valid;$('rejectedVotes').value=t.rejected;
  }catch(err){console.error(err);notice('lgaNotice',err.code==='permission-denied'?'Firebase denied this save. Firestore Rules must permit this LGA Agent to create an lgaCollations record for the assigned LGA.':`Could not save LGA collation: ${err.message||err}`,true)}
- finally{btn.disabled=false;btn.textContent='Save LGA Collation'}
+ finally{if(session===uploadSession){btn.disabled=isSubmitted('collation');btn.textContent=btn.disabled?'Submitted':'Save LGA Collation';}}
 });
 </script>
 </body>
