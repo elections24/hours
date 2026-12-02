@@ -549,37 +549,57 @@ function contactLinks(code, contacts=contactsFor(code)){
   }).join('');
 }
 function contactCard(code) {
-  return '<section class="agent-contact-card"><div><small>Registered polling-unit agent</small>' +
-    '<div aria-live="polite" data-contact-unit="' + esc(code) + '">' + contactLinks(code) + '</div></div></section>';
+  return '<section class="agent-contact-card"><div><small>Submitted by</small>' +
+    '<div aria-live="polite" data-contact-unit="' + esc(code) + '"></div></div></section>';
 }
-async function refreshModalContact() {
-  const card = $('detailContent').querySelector('[data-contact-unit]');
-  if (!card) return;
-  const code = card.dataset.contactUnit;
-  card.innerHTML = contactLinks(code);
-  if (!['error','denied'].includes(directoryState)) return;
 
-  // A submitted report identifies its author. Read only the contact published for that agent.
+let contactRequest = 0;
+async function refreshModalContact() {
+  const request = ++contactRequest;
+  const card = $('detailContent').querySelector('[data-contact-unit]');
+  if (!card || !$('detailModal').classList.contains('show')) return;
+  const code = card.dataset.contactUnit;
   const {agentUid:viewer,...area} = ec8bAssignment();
-  if (!Object.values(area).every(v => typeof v === 'string' && v.trim())) return;
-  const ids = new Set(recordsForPu(code)
-    .filter(row => row.agentRole === 'polling_unit_agent' &&
-      Object.entries(area).every(([field,value]) => row[field] === value))
-    .map(row => row.agentUid).filter(id => typeof id === 'string' && id && !id.includes('/')));
-  const found = await Promise.all(Array.from(ids, async id => {
-    try {
-      const snapshot = await getDocFromServer(doc(db,'wardPollingContacts',id));
-      if (!snapshot.exists()) return null;
-      const row = snapshot.data();
-      return Object.entries(area).every(([field,value]) => row[field] === value) &&
-        puCodesMatch(row.pollingUnitCode,code) ? row : null;
-    } catch { return null; }
-  }));
-  const contacts = found.filter(Boolean);
-  if (contacts.length && auth.currentUser?.uid === viewer &&
-      ['error','denied'].includes(directoryState) && card.isConnected) {
-    card.innerHTML = contactLinks(code, contacts);
+  const inArea = row => Object.entries(area).every(([k,v]) => typeof v === 'string' && v && row[k] === v) &&
+    puCodesMatch(row.pollingUnitCode, code);
+  const records = recordsForPu(code).filter(r => inArea(r) && (r.agentRole || r.role) === 'polling_unit_agent');
+  if (!records.length) {
+    card.textContent = 'No polling-unit submission is listed for this assignment.';
+    return;
   }
+  const valid = records.filter(r => typeof r.agentUid === 'string' && r.agentUid.trim() && !r.agentUid.includes('/') &&
+    (!r.userId || r.userId === r.agentUid));
+  const senders = new Set(valid.map(r => r.agentUid));
+  if (senders.size > 1) {
+    card.textContent = 'Sender conflict. Reports for this polling unit identify different accounts. Ask the Super Admin to review the assignment.';
+    return;
+  }
+  if (valid.length !== records.length || senders.size !== 1) {
+    card.textContent = 'The sender could not be verified for all reports from this polling unit.';
+    return;
+  }
+  const [uid] = senders;
+  card.textContent = 'Looking up the reporting agent…';
+  let contact = extraData.contacts.find(c => c.id === uid && inArea(c));
+  let reason = 'Registered contact has not been synchronised for this sender.';
+  if (!contact) {
+    try {
+      const snapshot = await getDocFromServer(doc(db,'wardPollingContacts',uid));
+      if (snapshot.exists()) {
+        const registered = snapshot.data();
+        if (inArea(registered)) contact = registered;
+        else reason = 'Registered contact does not match this report’s assignment.';
+      }
+    } catch (error) {
+      reason = error.code === 'permission-denied' ? 'Access to this sender’s registered contact could not be verified.' :
+        'Could not load this sender’s registered contact. Reopen the report to retry.';
+    }
+  }
+  const reportName = valid.map(r => first(r.fullName,r.agentName)).find(Boolean);
+  const content = contact ? contactLinks(code,[contact]) :
+    (reportName ? '<strong>'+esc(reportName)+'</strong> <small>(name on report)</small><br>' : '') +
+    '<small>'+esc(reason)+'</small>';
+  if (request === contactRequest && card.isConnected && auth.currentUser?.uid === viewer) card.innerHTML = content;
 }
 function updateContactDirectory(rows, state) {
   extraData.contacts = rows;
@@ -1105,8 +1125,8 @@ async function openPuStatus(code){
 function renderCollation(){const sources=allSubmissions();const units=new Set(data.ec8a.map(unitCode).filter(x=>x!=='—'));$('cEc8a').textContent=data.ec8a.length;$('cUnits').textContent=units.size;$('cIncidents').textContent=data.reports.length+data.alerts.length;$('cEvidence').textContent=data.evidence.length;const groups=[['EC8A results',data.ec8a],['Evidence uploads',data.evidence],['Polling-unit reports',data.reports],['Vote-buying alerts',data.alerts],['Backup requests',data.backups]];$('collationSources').innerHTML=groups.map(([label,items])=>`<div class="source-item"><div><strong>${label}</strong><p>${items.length} record(s) in ${items[0]?esc(items[0]._collection):'existing collection'}${items.length?' · Latest: '+esc(fmt(items.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt))[0].createdAt)):''}</p></div><span class="tag">${items.length}</span></div>`).join('');}
 function renderHistory(){const rows=data.collations.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt));$('historyTable').innerHTML=rows.length?`<table><thead><tr><th>Collation date</th><th>Status</th><th>Source records</th><th>Valid votes</th><th>Created by</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmt(r.collationDate||r.createdAt))}</td><td>${statusTag(r.reviewStatus||r.status)}</td><td>${esc(r.sourceCounts?.total??r.sourceSubmissionIds?.length??0)}</td><td>${esc(r.wardTotals?.validVotes??'—')}</td><td>${esc(r.createdByName||r.createdBy||'—')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No ward collation records have been saved yet.</div>'}
 
-function renderAll(){renderSubmissions();renderEc8aComparison();renderCollation();renderHistory()}
-function openDetail(col,id){const map={ec8aResults:data.ec8a,evidenceUploads:data.evidence,pollingUnitReports:data.reports,voteBuyingAlerts:data.alerts,backupRequests:data.backups};const d=(map[col]||[]).find(x=>x.id===id);if(!d)return;$('detailTitle').textContent=typeLabel(d);let fields=[['Polling unit',nameOf(d)],['Polling unit code',unitCode(d)],['Agent',agentName(d)],['Election',d.electionName||d.electionType],['Candidate',d.candidateName],['Status',d.status||d.reportStatus],['Submitted',fmt(d.createdAt)],['Report type',d.reportType],['Details',d.details||d.category||d.incidentType],['Ballot accounting',d.ballotAccounting?JSON.stringify(d.ballotAccounting):'—'],['Party results',d.partyResults?JSON.stringify(d.partyResults):'—']];let html=`<div class="detailgrid">${fields.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(typeof v==='object'?JSON.stringify(v):v)}</b></div>`).join('')}</div>`;const url=first(d.cloudinaryUrl,d.secure_url,d.cloudinary?.secure_url,'');if(url)html+=`<p><a class="evidence-link" href="${esc(url)}" target="_blank" rel="noopener">Open supporting evidence</a></p>`;$('detailContent').innerHTML=html;$('detailModal').classList.add('show')}
+function renderAll(){renderSubmissions();renderEc8aComparison();renderCollation();renderHistory();void refreshModalContact()}
+function openDetail(col,id){const map={ec8aResults:data.ec8a,evidenceUploads:data.evidence,pollingUnitReports:data.reports,voteBuyingAlerts:data.alerts,backupRequests:data.backups};const d=(map[col]||[]).find(x=>x.id===id);if(!d)return;$('detailTitle').textContent=typeLabel(d);let fields=[['Polling unit',nameOf(d)],['Polling unit code',unitCode(d)],['Agent',agentName(d)],['Election',d.electionName||d.electionType],['Candidate',d.candidateName],['Status',d.status||d.reportStatus],['Submitted',fmt(d.createdAt)],['Report type',d.reportType],['Details',d.details||d.category||d.incidentType],['Ballot accounting',d.ballotAccounting?JSON.stringify(d.ballotAccounting):'—'],['Party results',d.partyResults?JSON.stringify(d.partyResults):'—']];let html=`<div class="detailgrid">${fields.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(typeof v==='object'?JSON.stringify(v):v)}</b></div>`).join('')}</div>`;const url=first(d.cloudinaryUrl,d.secure_url,d.cloudinary?.secure_url,'');if(url)html+=`<p><a class="evidence-link" href="${esc(url)}" target="_blank" rel="noopener">Open supporting evidence</a></p>`;$('detailContent').innerHTML=contactCard(puCodeOf(d))+html;$('detailModal').classList.add('show');void refreshModalContact()}
 let wardViewStack=['overview'];
 function syncBackButton(){const b=$('topBackBtn');if(b)b.disabled=wardViewStack.length<=1&&!document.querySelector('.modal.show')}
 function switchView(v,fromBack=false){
