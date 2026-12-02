@@ -1,0 +1,76 @@
+    match /wardBackupRequests/{id} {
+
+      function assignedBackupAgent(data, wardWriter) {
+        let uid = request.auth.uid;
+        let account = hasUserDoc(uid) ? userData(uid) : {};
+        let agent = hasAgentDoc(uid) ? agentData(uid) : account;
+        let fallback = wardWriter ? account : {};
+        let role = agent.get(
+          'agentRole',
+          agent.get('role', fallback.get('agentRole', ''))
+        );
+
+        return account.get('active', true) != false
+          && account.get('status', 'active') == 'active'
+          && agent.get('active', false) == true
+          && agent.get('status', '') == 'active'
+          && (
+            wardWriter
+              ? role in ['ward_collation_agent', 'ward_collation']
+                && data.agentUid == uid
+                && wardEvidenceFieldMatches(
+                  data.wardCode,
+                  wardEvidenceCode(agent, 'wardCode',
+                    wardEvidenceCode(fallback, 'wardCode', ''))
+                )
+              : role in [
+                  'local_government_collation_agent',
+                  'lga_collation_agent',
+                  'local_government_collation'
+                ]
+          )
+          && wardEvidenceFieldMatches(
+            data.stateCode,
+            wardEvidenceCode(agent, 'stateCode',
+              wardEvidenceCode(fallback, 'stateCode', ''))
+          )
+          && wardEvidenceFieldMatches(
+            data.lgaCode,
+            wardEvidenceCode(agent, 'lgaCode',
+              wardEvidenceCode(fallback, 'lgaCode', ''))
+          )
+          && wardEvidenceFieldMatches(
+            data.electionType,
+            agent.get('electionType', fallback.get('electionType', ''))
+          )
+          && wardEvidenceFieldMatches(
+            data.candidateId,
+            agent.get('candidateId', fallback.get('candidateId', ''))
+          );
+      }
+
+      allow create: if signedIn()
+        && assignedBackupAgent(request.resource.data, true)
+        && request.resource.data.keys().hasOnly([
+          'agentUid', 'stateCode', 'lgaCode', 'wardCode',
+          'electionType', 'candidateId', 'wardName',
+          'agentName', 'senderPhone', 'message', 'createdAt'
+        ])
+        && request.resource.data.senderPhone is string
+        && request.resource.data.senderPhone.size() <= 64
+        && request.resource.data.senderPhone.matches(' *[+]?[ ().-]*[0-9]([ ().-]*[0-9]){6,14}[ ().-]*')
+        && request.resource.data.senderPhone == userData(request.auth.uid).get('phone', '')
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.wardName is string
+        && request.resource.data.agentName is string
+        && wardEvidenceHasText(request.resource.data.message)
+        && request.resource.data.message.size() <= 2000;
+
+      allow get: if !isRegionalRoomOfficer()
+        && signedIn()
+        && assignedBackupAgent(resource.data, true);
+
+      allow read: if !isRegionalRoomOfficer()
+        && signedIn()
+        && assignedBackupAgent(resource.data, false);
+    }

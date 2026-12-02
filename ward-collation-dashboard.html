@@ -1948,6 +1948,12 @@ backupText.addEventListener('input', () => {
   $('backupFeedback').textContent = '';
   $('backupLength').textContent = backupText.value.length + ' / 2,000';
 });
+function wardCallbackNumber(value) {
+  if (typeof value !== 'string' || value.length > 64 ||
+      !/^ *\+?[ ()\-\.]*[0-9](?:[ ()\-\.]*[0-9]){6,14}[ ()\-\.]*$/.test(value)) return '';
+  const compact = value.replace(/[ ()\-\.]/g, '');
+  return /^0[789][01]\d{8}$/.test(compact) ? '+234' + compact.slice(1) : compact;
+}
 $('wardBackupForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (backupBusy || wardFlag('BACKUP')) return;
@@ -1972,11 +1978,18 @@ $('wardBackupForm').addEventListener('submit', async event => {
       storeBackupDraft();
     }
     const ref=doc(db,'wardBackupRequests',await fixedId([scope,'BACKUP']));
-    const record = {...scope, wardName:assignment.ward || scope.wardCode,
+    feedback.textContent = 'Checking your registered phone number…';
+    const registration = await getDocFromServer(doc(db,'users',scope.agentUid));
+    const senderPhone = registration.data()?.phone;
+    if (!wardCallbackNumber(senderPhone)) {
+      throw Error('Ask your administrator to correct the phone number on your registration, then retry.');
+    }
+    if (auth.currentUser?.uid !== scope.agentUid) throw Error('Your signed-in account changed.');
+    const record = {...scope, senderPhone, wardName:assignment.ward || scope.wardCode,
       agentName:first(profile.fullName,agent.fullName,user.displayName,'Ward agent'),
       message,createdAt:serverTimestamp()};
     feedback.textContent = 'Sending your request…';
-    timer = setTimeout(() => { feedback.textContent = 'Waiting for Firestore confirmation. Keep this page open or reopen this tab and retry with the same text.'; }, 15000);
+    timer = setTimeout(() => { feedback.textContent = 'Waiting for submission confirmation. Keep this page open.'; }, 15000);
     try { await setDoc(ref,record); }
     catch (error) {
       if (error.code !== 'permission-denied') throw error;
