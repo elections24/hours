@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ward callback numbers · THE EYES</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f1f6f3;color:#18392e;font:1rem/1.55 system-ui,sans-serif}main{margin:clamp(20px,8vh,80px) auto;max-width:640px;padding:24px}section{padding:24px;background:white;border:1px solid #d3e1d9;border-radius:16px}h1{font-size:1.55rem;line-height:1.2;margin:0}button{font:inherit;font-weight:650;background:#086346;color:white;border:0;border-radius:10px;padding:12px 16px;min-height:44px}button:disabled{opacity:.55}a{color:#086346}li{overflow-wrap:anywhere}</style>
+<main><section><h1>Restore ward callback numbers</h1><p>Match older backup requests to the phone number registered by the ward agent who sent each one.</p>
+<button disabled id="repair">Restore missing numbers</button><p role="status" id="status">Checking account…</p><ul id="issues"></ul>
+<a href="index.html">Main sign-in</a></section></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,doc,collection,query,orderBy,documentId,startAfter,limit,getDocsFromServer,getDocFromServer,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
+function wardCallbackNumber(value) {
+  if (typeof value !== 'string' || value.length > 64 ||
+      !/^ *\+?[ ()\-\.]*[0-9](?:[ ()\-\.]*[0-9]){6,14}[ ()\-\.]*$/.test(value)) return '';
+  const compact = value.replace(/[ ()\-\.]/g, '');
+  return /^0[789][01]\d{8}$/.test(compact) ? '+234' + compact.slice(1) : compact;
+}
+
+const repair=document.getElementById('repair'),status=document.getElementById('status'),issues=document.getElementById('issues');
+let generation=0;
+onAuthStateChanged(auth,async u=>{
+  const session=++generation;
+  repair.disabled=true;issues.replaceChildren();
+  status.textContent='Sign in on the main page with your Super Admin account, then reopen this page.';
+  if(!u)return;
+  try{
+    const p=(await getDocFromServer(doc(db,'users',u.uid))).data();
+    if(session!==generation)return;
+    if(p?.role!=='super_admin'||p.active===false||(p.status && p.status!=='active'))return;
+    status.textContent='Ready to check submitted requests.';repair.disabled=false;
+  }catch{if(session===generation)status.textContent='Unable to verify your account. Check your connection and reload.';}
+});
+repair.addEventListener('click',async()=>{
+  if(repair.disabled)return;
+  const session=generation,uid=auth.currentUser?.uid;
+  const current=()=>session===generation && auth.currentUser?.uid===uid;
+  repair.disabled=true;issues.replaceChildren();
+  let checked=0,updated=0,unresolved=0,cursor=null;
+  try{
+    do{
+      const constraints=[orderBy(documentId()),limit(100)];
+      if(cursor)constraints.push(startAfter(cursor));
+      const page=await getDocsFromServer(query(collection(db,'wardBackupRequests'),...constraints));
+      for(const record of page.docs){
+        if(!current())return;
+        checked++;
+        if(wardCallbackNumber(record.data().senderPhone))continue;
+        const result=await runTransaction(db,async tx=>{
+          const row=(await tx.get(record.ref)).data();
+          if(!row || wardCallbackNumber(row.senderPhone))return 'skip';
+          if(typeof row.agentUid!=='string'||!row.agentUid.trim()||row.agentUid.includes('/'))return 'missing';
+          const registration=await tx.get(doc(db,'users',row.agentUid));
+          const phone=registration.data()?.phone;
+          if(!wardCallbackNumber(phone))return 'missing';
+          if(!current())throw Error('Account changed');
+          tx.update(record.ref,{senderPhone:phone});
+          return 'updated';
+        });
+        if(!current())return;
+        if(result==='updated')updated++;
+        if(result==='missing'){
+          unresolved++;const li=document.createElement('li'),row=record.data();
+          li.textContent=[row.wardName||row.wardCode,row.agentName||row.agentUid].filter(Boolean).join(' · ')+' — check the sender ID and registered phone number.';
+          issues.append(li);
+        }
+      }
+      cursor=page.size===100?page.docs[page.docs.length-1]:null;
+      if(current())status.textContent='Checked '+checked+' · Restored '+updated+' · Need attention '+unresolved;
+    }while(cursor && current());
+    if(current())status.textContent='Finished. Checked '+checked+' · Restored '+updated+' · Need attention '+unresolved;
+  }catch(error){
+    if(current())status.textContent='Stopped after restoring '+updated+'. '+(error.code==='permission-denied'?'Check that the backup request rules are published.':'Check your connection.')+' You can run this again.';
+  }finally{if(current())repair.disabled=false;}
+});
+</script></html>

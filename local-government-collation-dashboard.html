@@ -732,18 +732,10 @@ let outgoingBackup = null;
 const sendBackupBtn = $('sendBackupBtn');
 function updateBackupControls() {
   const current = outgoingBackup;
-  const locked = !current || current.submitted || current.busy;
+  const locked = !current || current.busy;
   sendBackupBtn.disabled = locked || !backupText.value.trim();
   backupText.readOnly = locked;
-  sendBackupBtn.textContent = current?.submitted ? 'Submitted' :
-    current?.busy ? 'Sending…' : 'Send to State Collation Agent';
-}
-function confirmBackup(current, message) {
-  if (outgoingBackup !== current || auth.currentUser?.uid !== current.uid) return;
-  current.submitted = true;
-  backupText.value = message;
-  $('backupSendStatus').textContent = '';
-  updateBackupControls();
+  sendBackupBtn.textContent = current?.busy ? 'Sending…' : 'Send to State Collation Agent';
 }
 function wardCallbackNumber(value) {
   if (typeof value !== 'string' || value.length > 64 ||
@@ -755,7 +747,7 @@ function wardCallControl(row) {
   const number = wardCallbackNumber(row.senderPhone);
   if (!number) {
     const status = document.createElement('small');
-    status.textContent = 'Sender’s phone number unavailable';
+    status.textContent = 'Registered number pending · reopen the sender’s ward dashboard or run the admin phone repair.';
     return status;
   }
   const call = document.createElement('a');
@@ -779,7 +771,6 @@ function closeBackupList() {
 }
 function resetBackupPanel() {
   closeBackupList();
-  outgoingBackup?.unsubscribe?.();
   outgoingBackup = null;
   backupScope = null;
   $('backupSendStatus').textContent = '';
@@ -796,44 +787,56 @@ function enableBackupPanel(uid) {
   if (!fields.every(k => assignment[k] && assignment[k] !== 'undefined')) return;
   backupScope = Object.fromEntries(fields.map(k => [k,assignment[k]]));
   const {stateCode, electionType, candidateId, lgaCode} = backupScope;
-  const ref = doc(db, 'lgaBackupRequests', stateCode, 'elections', electionType,
-    'candidates', candidateId, 'requests', uid + '~' + lgaCode);
-  const current = {uid, ref, lgaCode, submitted: false, busy: false};
-  outgoingBackup = current;
+  const inbox = collection(db, 'lgaBackupRequests', stateCode, 'elections', electionType,
+    'candidates', candidateId, 'requests');
+  outgoingBackup = {uid, inbox, lgaCode, busy:false, key:'eyes:backup-send:'+JSON.stringify([uid,backupScope])};
   backupToggle.disabled = false;
   wardInboxButton.disabled = false;
   updateBackupControls();
-  current.unsubscribe = onSnapshot(ref, {includeMetadataChanges: true}, snap => {
-    if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites && snap.exists()) {
-      confirmBackup(current, snap.data().message);
-    }
-  }, () => {
-    if (outgoingBackup === current && !current.submitted && !current.busy) {
-      $('backupSendStatus').textContent = 'Submission status is unavailable. Sending will check again.';
-    }
-  });
 }
-backupText.addEventListener('input', updateBackupControls);
+backupText.addEventListener('input', () => {
+  $('backupSendStatus').textContent = '';
+  updateBackupControls();
+});
 $('sendStateBackup').addEventListener('submit', async event => {
   event.preventDefault();
   const current = outgoingBackup;
   const message = backupText.value.trim();
-  if (!current || current.uid !== auth.currentUser?.uid || current.submitted || current.busy || !message) return;
+  if (!current || current.uid !== auth.currentUser?.uid || current.busy || !message) return;
   current.busy = true;
   $('backupSendStatus').textContent = '';
   updateBackupControls();
   try {
-    const savedMessage = await runTransaction(db, async transaction => {
-      const previous = await transaction.get(current.ref);
-      if (previous.exists()) return previous.data().message;
-      transaction.set(current.ref, {
+    const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(message));
+    const signature = Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,'0')).join('');
+    if (!current.attempt) {
+      try { current.attempt = JSON.parse(sessionStorage.getItem(current.key)); } catch {}
+    }
+    if (current.attempt?.signature !== signature || !/^[A-Za-z0-9]{20}$/.test(current.attempt?.nonce || '')) {
+      current.attempt = {signature,nonce:doc(current.inbox).id};
+      try { sessionStorage.setItem(current.key,JSON.stringify(current.attempt)); } catch {}
+    }
+    const ref = doc(current.inbox, [current.uid,current.lgaCode,current.attempt.nonce].join('~'));
+    await runTransaction(db, async transaction => {
+      if (auth.currentUser?.uid !== current.uid) throw Error('Account changed');
+      const previous = await transaction.get(ref);
+      if (previous.exists()) {
+        const saved = previous.data();
+        if (saved.agentUid === current.uid && saved.lgaCode === current.lgaCode && saved.message === message) return;
+        throw Error('Receipt mismatch');
+      }
+      transaction.set(ref, {
         agentUid: current.uid, lgaCode: current.lgaCode, message, createdAt: serverTimestamp()
       });
-      return message;
     });
-    confirmBackup(current, savedMessage);
+    if (outgoingBackup === current && auth.currentUser?.uid === current.uid) {
+      current.attempt = null;
+      try { sessionStorage.removeItem(current.key); } catch {}
+      backupText.value = '';
+      $('backupSendStatus').textContent = 'Submitted';
+    }
   } catch (error) {
-    if (outgoingBackup === current && !current.submitted) {
+    if (outgoingBackup === current) {
       $('backupSendStatus').textContent = error.code === 'permission-denied'
         ? 'Your account could not send this request. Ask your administrator to check access, then retry.'
         : 'Delivery could not be confirmed. Check your connection and retry.';
@@ -1215,3 +1218,4 @@ $('lgaForm').addEventListener('submit',async e=>{
 </script>
 </body>
 </html>
+

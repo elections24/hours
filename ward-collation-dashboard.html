@@ -516,7 +516,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,collection,query,where,getDocs,onSnapshot,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,collection,query,where,getDocs,getDocsFromServer,updateDoc,onSnapshot,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
 const $=id=>document.getElementById(id);const first=(...v)=>v.find(x=>x!==undefined&&x!==null&&String(x).trim()!=='');const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fmt=v=>{if(!v)return '—';let d=v?.toDate?v.toDate():(v instanceof Date?v:new Date(v));return isNaN(d)?String(v):d.toLocaleString()};const nameOf=d=>first(d?.pollingUnit,d?.pollingUnitName,d?.unitName,d?.geography?.pollingUnit,d?.ward,d?.wardName,d?.name,d?.title,'—');
@@ -640,7 +640,7 @@ function incidentEform(d){
 }
 const wardSlots={
   'ward-loss-ec8b-upload':'WARD_EC8B','ward-loss-duplicate':'WARD_EC8B_DUPLICATE','ward-loss-ec8b-eform':'WARD_EC8B_EFORM',
-  'successful-video':'WARD_SUCCESSFUL_VIDEO','violence-ec40g':'WARD_VIOLENCE_EC40G','violence-video':'WARD_VIOLENCE_VIDEO','violence-duplicate':'WARD_VIOLENCE_DUPLICATE','expose-fake':'WARD_EXPOSE_ALTERED_COPY','expose-original':'WARD_EXPOSE_ORIGINAL','backup-request':'BACKUP',collation:'COLLATION'
+  'successful-video':'WARD_SUCCESSFUL_VIDEO','violence-ec40g':'WARD_VIOLENCE_EC40G','violence-video':'WARD_VIOLENCE_VIDEO','violence-duplicate':'WARD_VIOLENCE_DUPLICATE','expose-fake':'WARD_EXPOSE_ALTERED_COPY','expose-original':'WARD_EXPOSE_ORIGINAL',collation:'COLLATION'
 };
 const wardDone = new Set();
 let receiptKey = '';
@@ -709,7 +709,7 @@ function beginWardDirectory(){
     updateContactDirectory([], 'error');
   }
   scopedListen('pollingUnitIncidentReports',area,rows=>{extraData.incidentArchive=rows.filter(r=>r.agentRole==='polling_unit_agent');renderAll();});
-  const evidenceTypes=Object.values(wardSlots).filter(t=>!['BACKUP','COLLATION'].includes(t));
+  const evidenceTypes=Object.values(wardSlots).filter(t=>!['COLLATION'].includes(t));
   function watch(name,fields,types,identify){
     scopedListen(name,fields,rows=>{
       rows.forEach(row=>{const t=identify(row);if(types.includes(t))rememberWardReceipt(t);});
@@ -729,7 +729,7 @@ function beginWardDirectory(){
     });
   }
   watch('wardEvidenceOfLoss',scope,evidenceTypes,r=>r.status==='submitted'&&r.documentType);
-  watch('wardBackupRequests',scope,['BACKUP'],()=> 'BACKUP');
+  restoreOwnBackupPhones(scope);
   watch('wardCollations',{wardCode:scope.wardCode,createdBy:agentUid,electionType:scope.electionType},['COLLATION'],r=>r.status==='submitted'&&(!r.candidateId||r.candidateId===scope.candidateId)&&'COLLATION');
   paintWardLocks();
 }
@@ -1954,9 +1954,27 @@ function wardCallbackNumber(value) {
   const compact = value.replace(/[ ()\-\.]/g, '');
   return /^0[789][01]\d{8}$/.test(compact) ? '+234' + compact.slice(1) : compact;
 }
+async function restoreOwnBackupPhones(scope) {
+  const uid = scope.agentUid;
+  try {
+    const registration = await getDocFromServer(doc(db,'users',uid));
+    const senderPhone = registration.data()?.phone;
+    if (auth.currentUser?.uid !== uid || !wardCallbackNumber(senderPhone)) return;
+    const filters = Object.entries(scope).map(([k,v]) => where(k,'==',v));
+    const history = await getDocsFromServer(query(collection(db,'wardBackupRequests'),...filters));
+    for (const snap of history.docs) {
+      if (auth.currentUser?.uid !== uid) return;
+      if (snap.data().agentUid === uid && !wardCallbackNumber(snap.data().senderPhone)) {
+        await updateDoc(snap.ref,{senderPhone});
+      }
+    }
+  } catch (error) {
+    console.warn('Could not restore registered callback numbers for previous requests.', error.code || '');
+  }
+}
 $('wardBackupForm').addEventListener('submit', async event => {
   event.preventDefault();
-  if (backupBusy || wardFlag('BACKUP')) return;
+  if (backupBusy) return;
   const message = backupText.value.trim();
   if (!message || message.length > 2000) {
     backupText.setCustomValidity('Write a request of up to 2,000 characters.');
@@ -1977,7 +1995,7 @@ $('wardBackupForm').addEventListener('submit', async event => {
       backupDraft = {id:doc(collection(db,'wardBackupRequests')).id, text:backupText.value};
       storeBackupDraft();
     }
-    const ref=doc(db,'wardBackupRequests',await fixedId([scope,'BACKUP']));
+    const ref=doc(db,'wardBackupRequests',backupDraft.id);
     feedback.textContent = 'Checking your registered phone number…';
     const registration = await getDocFromServer(doc(db,'users',scope.agentUid));
     const senderPhone = registration.data()?.phone;
@@ -2002,13 +2020,13 @@ $('wardBackupForm').addEventListener('submit', async event => {
     storeBackupDraft();
     backupText.value = '';
     $('backupLength').textContent = '0 / 2,000';
-    wardConfirmed('BACKUP');feedback.textContent='Submitted successfully.';
+    feedback.textContent='Submitted';
   } catch (error) {
     feedback.textContent = 'Request could not be confirmed. Your text is here to retry. ' + (error.code || error.message);
   } finally {
     clearTimeout(timer);
     backupBusy = false;
-    backupText.readOnly = backupSend.disabled = Boolean(wardFlag('BACKUP'));
+    backupText.readOnly = backupSend.disabled = false;
   }
 });
 
@@ -2020,3 +2038,4 @@ async function logout(){unsubs.forEach(f=>f());unsubs=[];listenersStarted=false;
 onAuthStateChanged(auth,async u=>{if(u && user && user.uid!==u.uid){$('appScreen').classList.add('hidden');location.reload();return;}
 if(!u){$('appScreen').classList.add('hidden');window.location.replace('index.html');return}try{await loadProfile(u)}catch(err){console.error('Ward dashboard startup failed:',err);$('appScreen').classList.remove('hidden');const content=document.querySelector('.content');if(content){content.innerHTML='<div class="panel"><h2>Unable to load Ward Collation Dashboard</h2><p class="sub" id="startupError"></p><button class="btn" id="returnLoginBtn" type="button">Return to login</button></div>';const msg=document.getElementById('startupError');if(msg)msg.textContent=err?.message||'An unexpected startup error occurred.';document.getElementById('returnLoginBtn')?.addEventListener('click',async()=>{await signOut(auth);window.location.replace('index.html')})}}});
 </script></body></html>
+
