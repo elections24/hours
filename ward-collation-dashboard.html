@@ -531,11 +531,61 @@ async function loadProfile(u){user=u;const [us,ag]=await Promise.all([getDoc(doc
   for (const id of ['wardEc8bContext','wardEc8bEFormContext','wardEc8bDuplicateContext']) if($(id)) $(id).textContent=wardContext;
   for (const id of ['wardEc8bElectionType','wardEc8bEFormElection','wardEc8bDuplicateElection']) if($(id)) $(id).value=assignment.electionName || assignment.electionType || '';$('agentName').textContent=first(profile.fullName,agent.fullName,u.displayName,u.email);if($('welcomeName'))$('welcomeName').textContent=first(profile.fullName,agent.fullName,u.displayName,u.email,'Agent').split(' ')[0];$('wardTitle').textContent=assignment.ward||'Assigned Ward';$('wardAddress').textContent=[assignment.lga,assignment.state].filter(Boolean).join(' · ');$('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');startListeners()}
 const extraData={contacts:[],incidentArchive:[]};
+let directoryState='loading';
 const contactsFor=code=>extraData.contacts.filter(c=>puCodesMatch(c.pollingUnitCode,code));
-function contactLinks(code){
-  const contacts=contactsFor(code);
-  if(!contacts.length)return '<small>Registered phone unavailable</small>';
-  return contacts.map(c=>'<a href="tel:'+esc(String(c.phone).replace(/[^+0-9]/g,''))+'">'+esc(c.fullName)+' · '+esc(c.phone)+'</a>').join('<br>');
+function contactLinks(code, contacts=contactsFor(code)){
+  if (!contacts.length) {
+    const message = directoryState === 'loading' ? 'Looking up the registered agent…' :
+      directoryState === 'denied' ? 'Your account could not read the ward contact directory.' :
+      directoryState === 'error' ? 'The ward contact directory could not be loaded.' :
+      'No registered contact is listed for this polling unit.';
+    return '<small>' + message + '</small>';
+  }
+  return contacts.map(contact => {
+    const phone = String(contact.phone || '').trim();
+    const dial = phone.replace(/[^+0-9]/g, '');
+    return '<div><strong>' + esc(contact.fullName || 'Name not recorded') + '</strong><br>' +
+      (dial ? '<a href="tel:' + esc(dial) + '">' + esc(phone) + '</a>' : '<small>Phone number not recorded</small>') + '</div>';
+  }).join('');
+}
+function contactCard(code) {
+  return '<section class="agent-contact-card"><div><small>Registered polling-unit agent</small>' +
+    '<div aria-live="polite" data-contact-unit="' + esc(code) + '">' + contactLinks(code) + '</div></div></section>';
+}
+async function refreshModalContact() {
+  const card = $('detailContent').querySelector('[data-contact-unit]');
+  if (!card) return;
+  const code = card.dataset.contactUnit;
+  card.innerHTML = contactLinks(code);
+  if (!['error','denied'].includes(directoryState)) return;
+
+  // A submitted report identifies its author. Read only the contact published for that agent.
+  const {agentUid:viewer,...area} = ec8bAssignment();
+  if (!Object.values(area).every(v => typeof v === 'string' && v.trim())) return;
+  const ids = new Set(recordsForPu(code)
+    .filter(row => row.agentRole === 'polling_unit_agent' &&
+      Object.entries(area).every(([field,value]) => row[field] === value))
+    .map(row => row.agentUid).filter(id => typeof id === 'string' && id && !id.includes('/')));
+  const found = await Promise.all(Array.from(ids, async id => {
+    try {
+      const snapshot = await getDocFromServer(doc(db,'wardPollingContacts',id));
+      if (!snapshot.exists()) return null;
+      const row = snapshot.data();
+      return Object.entries(area).every(([field,value]) => row[field] === value) &&
+        puCodesMatch(row.pollingUnitCode,code) ? row : null;
+    } catch { return null; }
+  }));
+  const contacts = found.filter(Boolean);
+  if (contacts.length && auth.currentUser?.uid === viewer &&
+      ['error','denied'].includes(directoryState) && card.isConnected) {
+    card.innerHTML = contactLinks(code, contacts);
+  }
+}
+function updateContactDirectory(rows, state) {
+  extraData.contacts = rows;
+  directoryState = state;
+  void refreshModalContact();
+  renderEc8aComparison();
 }
 function reportOutcome(record){
   const tag=[record.evidenceType,record.category,record.formType].filter(Boolean).join(' ').toLowerCase();
@@ -572,8 +622,30 @@ const wardSlots={
   'ward-loss-ec8b-upload':'WARD_EC8B','ward-loss-duplicate':'WARD_EC8B_DUPLICATE','ward-loss-ec8b-eform':'WARD_EC8B_EFORM',
   'successful-video':'WARD_SUCCESSFUL_VIDEO','violence-ec40g':'WARD_VIOLENCE_EC40G','violence-video':'WARD_VIOLENCE_VIDEO','violence-duplicate':'WARD_VIOLENCE_DUPLICATE','expose-fake':'WARD_EXPOSE_ALTERED_COPY','expose-original':'WARD_EXPOSE_ORIGINAL','backup-request':'BACKUP',collation:'COLLATION'
 };
-const wardReady=new Set(),wardDone=new Set(),wardErrors=new Set();
-function wardFlag(type){return wardDone.has(type)?'Submitted':wardErrors.has(type)?'Unable to verify submission':wardReady.has(type)?'':'Checking submissions…';}
+const wardDone = new Set();
+let receiptKey = '';
+function wardFlag(type) { return wardDone.has(type) ? 'Submitted' : ''; }
+function restoreWardReceipts(scope) {
+  receiptKey = 'the-eyes:ward:confirmed:v1:' + JSON.stringify(scope);
+  wardDone.clear();
+  try {
+    const saved = JSON.parse(localStorage.getItem(receiptKey) || '[]');
+    if (Array.isArray(saved)) {
+      for (const type of saved) if (Object.values(wardSlots).includes(type)) wardDone.add(type);
+    }
+  } catch {}
+}
+function rememberWardReceipt(type) {
+  if (!Object.values(wardSlots).includes(type) || wardDone.has(type)) return;
+  wardDone.add(type);
+  if (receiptKey) {
+    try {
+      const other = JSON.parse(localStorage.getItem(receiptKey) || '[]');
+      const known = Array.isArray(other) ? other.filter(t => Object.values(wardSlots).includes(t)) : [];
+      localStorage.setItem(receiptKey, JSON.stringify([...new Set([...known,...wardDone])]));
+    } catch {}
+  }
+}
 function paintWardLocks(){
   for(const [view,type] of Object.entries(wardSlots)){
     const state=wardFlag(type);
@@ -593,7 +665,7 @@ function paintWardLocks(){
     }
   }
 }
-function wardConfirmed(type){wardDone.add(type);paintWardLocks();}
+function wardConfirmed(type){rememberWardReceipt(type);paintWardLocks();}
 async function fixedId(namespace,prefix=''){
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(namespace)));
   return prefix+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
@@ -609,15 +681,32 @@ async function saveWardRecord(ref,record){
 }
 function beginWardDirectory(){
   const scope=ec8bAssignment(),{agentUid,...area}=scope;
-  scopedListen('wardPollingContacts',area,rows=>{extraData.contacts=rows;renderEc8aComparison();});
+  restoreWardReceipts(scope);
+  if (Object.values(area).every(v => typeof v === 'string' && v.trim())) {
+    scopedListen('wardPollingContacts', area, rows => updateContactDirectory(rows, 'ready'),
+      error => updateContactDirectory([], error.code === 'permission-denied' ? 'denied' : 'error'));
+  } else {
+    updateContactDirectory([], 'error');
+  }
   scopedListen('pollingUnitIncidentReports',area,rows=>{extraData.incidentArchive=rows.filter(r=>r.agentRole==='polling_unit_agent');renderAll();});
   const evidenceTypes=Object.values(wardSlots).filter(t=>!['BACKUP','COLLATION'].includes(t));
   function watch(name,fields,types,identify){
     scopedListen(name,fields,rows=>{
-      types.forEach(t=>{wardReady.add(t);wardErrors.delete(t);});
-      rows.forEach(row=>{const t=identify(row);if(types.includes(t))wardDone.add(t);});
+      rows.forEach(row=>{const t=identify(row);if(types.includes(t))rememberWardReceipt(t);});
       paintWardLocks();
-    },()=>{types.forEach(t=>wardErrors.add(t));paintWardLocks();});
+    }, async () => {
+      // A failed history query is never a receipt. Check individually addressable submissions.
+      await Promise.all(types.map(async type => {
+        try {
+          const media = Object.values(wardMediaTypes).includes(type);
+          const id = await fixedId([scope,type],media ? 'media-' : '');
+          const snapshot = await getDocFromServer(doc(db,name,id));
+          if (auth.currentUser?.uid !== agentUid || !snapshot.exists()) return;
+          const row = snapshot.data();
+          if (Object.entries(fields).every(([k,v])=>row[k]===v) && identify(row)===type) wardConfirmed(type);
+        } catch { /* Without a confirmed record this item stays open. */ }
+      }));
+    });
   }
   watch('wardEvidenceOfLoss',scope,evidenceTypes,r=>r.status==='submitted'&&r.documentType);
   watch('wardBackupRequests',scope,['BACKUP'],()=> 'BACKUP');
@@ -934,7 +1023,7 @@ async function openPuView(code, mode='successful'){
     </section>`:'';
   $('detailContent').innerHTML=`
     <div class="detailgrid evidence-context-grid"><div class="wide"><small>Polling unit</small><b>${esc(title)}</b></div><div><small>PU code</small><b>${esc(code)}</b></div><div><small>Assigned ward</small><b>${esc(assignment.ward||'—')}</b></div></div>
-    <section class="agent-contact-card"><div><small>Registered polling-unit agent</small><div>${contactLinks(code)}</div></div></section>
+    ${contactCard(code)}
     <section class="submitted-evidence-grid" aria-label="Submitted evidence">
       <div class="evidence-grid-title">${esc(modalHeading)}</div>
       <button class="evidence-grid-button" type="button" data-evidence-kind="ec8a"><span>View Form ${mode==='successful'?'EC8A':'EC40G'}</span></button>
@@ -944,6 +1033,7 @@ async function openPuView(code, mode='successful'){
     </section>
     <section id="evidenceCategoryPanel" class="evidence-category-panel" hidden></section>
     ${resolutionMarkup}`;
+  void refreshModalContact();
   document.querySelectorAll('[data-evidence-kind]').forEach(btn=>btn.addEventListener('click',()=>{
     const kind=btn.dataset.evidenceKind;
     const names={ec8a:mode==='successful'?'Form EC8A':'Form EC40G',eform:mode==='successful'?'EC8A E-Form':'EC40G E-Form',media:'Video',duplicate:'Duplicate Copy'};
@@ -1004,11 +1094,12 @@ async function openPuStatus(code){
   $('detailContent').innerHTML='<div class="empty">Loading agent contact and submitted reports…</div>';
   $('detailModal').classList.add('show');syncBackButton();
 
-  const contactHtml='<section class="agent-contact-card"><div><small>Registered polling-unit agent</small><div>'+contactLinks(code)+'</div></div></section>';
+  const contactHtml=contactCard(code);
   const reportsHtml=records.length
     ? `<section class="pu-detail-section"><h3>Other submitted reports <span class="tag">${records.length}</span></h3>${records.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt)).map(d=>`<div class="evidence-category-item"><strong>${esc(typeLabel(d))}</strong><div class="muted">${esc(agentName(d))} · ${esc(fmt(d.createdAt))}</div><div>${esc(d.details||d.description||d.message||d.category||'Report submitted')}</div></div>`).join('')}</section>`
     : '<div class="empty">No other submitted reports found for this polling unit.</div>';
   $('detailContent').innerHTML=contactHtml+reportsHtml;
+  void refreshModalContact();
   syncBackButton();
 }
 function renderCollation(){const sources=allSubmissions();const units=new Set(data.ec8a.map(unitCode).filter(x=>x!=='—'));$('cEc8a').textContent=data.ec8a.length;$('cUnits').textContent=units.size;$('cIncidents').textContent=data.reports.length+data.alerts.length;$('cEvidence').textContent=data.evidence.length;const groups=[['EC8A results',data.ec8a],['Evidence uploads',data.evidence],['Polling-unit reports',data.reports],['Vote-buying alerts',data.alerts],['Backup requests',data.backups]];$('collationSources').innerHTML=groups.map(([label,items])=>`<div class="source-item"><div><strong>${label}</strong><p>${items.length} record(s) in ${items[0]?esc(items[0]._collection):'existing collection'}${items.length?' · Latest: '+esc(fmt(items.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt))[0].createdAt)):''}</p></div><span class="tag">${items.length}</span></div>`).join('');}
@@ -1440,7 +1531,7 @@ manualForm.addEventListener('submit',async event=>{
     await saveWardRecord(ec8bRef,record);
     wardConfirmed('WARD_EC8B_EFORM');notice('ec8bStatus','Submitted successfully.');
   }catch(error){
-    $('ec8bEntry').disabled=false;
+    $('ec8bEntry').disabled=Boolean(wardFlag('WARD_EC8B_EFORM'));
     notice('ec8bStatus','EC8B could not be saved. Your entries are still here. '+(error.message||error.code),true);
   }finally{savingEc8b=false;}
 });
@@ -1602,7 +1693,7 @@ async function submitWardEc8b(file, pendingId) {
     ec8bStatus.textContent = (received ? 'File received. Registration pending. ' : 'EC8B submission could not finish. ') +
       (error.code || error.message || 'Please retry.');
   } finally {
-    ec8bBusy = false; ec8bButton.disabled = false; ec8bInput.disabled = false;
+    ec8bBusy = false; ec8bButton.disabled = ec8bInput.disabled = Boolean(wardFlag('WARD_EC8B'));
     renderPendingEc8b();
   }
 }
