@@ -68,7 +68,7 @@
 <div class="field full"><label for="notes">Assignment Notes</label><textarea id="notes" rows="2"></textarea></div>
 </div>
 <label class="checkboxrow"><input type="checkbox" id="confirmScope" required><span>Confirm Agent Assignment</span></label>
-<div class="actions"><button class="btn primary" id="createAgentBtn">Create Account</button><button class="btn secondary" type="reset">Clear</button></div><div id="agentNotice" class="notice"></div><button id="syncWardContacts" type="button" class="btn secondary">Synchronise registered agent phones</button><p id="syncWardStatus" role="status"></p>
+<div class="actions"><button class="btn primary" id="createAgentBtn">Create Account</button><button class="btn secondary" type="reset">Clear</button></div><div id="agentNotice" class="notice"></div><button id="syncWardContacts" type="button" class="btn secondary">Synchronise registered agent phones</button><button id="syncLgaWardContacts" type="button" class="btn secondary">Synchronise ward agent phones</button><p id="syncLgaWardStatus" role="status"></p><p id="syncWardStatus" role="status"></p>
 </form>
 
 </section>
@@ -598,6 +598,7 @@ $('agentForm').addEventListener('submit',async e=>{
   registration.set(doc(db,'users',createdUser.uid),profile);
   registration.set(doc(db,'electionAgents',createdUser.uid),profile);
   if(profile.agentRole==='polling_unit_agent')writeWardContact(registration,createdUser.uid,wardContact(profile));
+  if(wardRoles.includes(profile.agentRole))writeWardContact(registration,createdUser.uid,wardContact(profile,{},true),true);
   await registration.commit();
   notice('agentNotice',`Agent account created successfully.\nCandidate: ${profile.candidateName}\nCandidate ID: ${profile.candidateId}\nName: ${profile.fullName}\nElection: ${profile.electionName}\nRole: ${profile.agentRoleLabel}\nScope: ${scopeText(profile)}\nUID: ${createdUser.uid}\n\nPlease provide the temporary password securely to the agent.`, 'success');
   $('agentForm').reset();fill($('agentRole'),[],'Select election type first');fill($('candidateSelect'),[],'Select election type first');$('candidateSelect').disabled=true;resetGeoAfter('state');await loadStates();updateGeoVisibility();await loadAgents();
@@ -611,18 +612,22 @@ async function loadAgents(){try{const snap=await getDocs(collection(db,'election
 function renderAgents(){const term=($('agentSearch')?.value||'').toLowerCase(),filter=$('agentFilter')?.value||'';const rows=agentsCache.filter(a=>(!filter||a.electionType===filter)&&JSON.stringify([a.fullName,a.username,a.email,a.electionName,a.geography?.state,a.geography?.lga]).toLowerCase().includes(term));const html=rows.map(a=>`<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.username||'')}</div></td><td>${esc(a.electionName||electionNames[a.electionType]||a.electionType||'—')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||a.agentRole||'—')}</td><td>${esc(scopeText(a))}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td><td><div class="rowactions"><button class="smallbtn" data-toggle="${esc(a.id)}">${a.active===false||a.status==='disabled'?'Enable':'Disable'}</button></div></td></tr>`).join('');$('agentsTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Assigned coverage</th><th>Status</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents match this filter.</div>';document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));$('statusTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Account</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents registered.</div>';document.querySelectorAll('#statusTable [data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));}
 function scopeText(a){if(nationalRoleIds.has(a.agentRole))return 'Nigeria · All 36 states and the FCT';const g=a.geography||{};return [g.state,g.senatorialZone,g.federalConstituency,g.lga,g.ward,g.pollingUnit].filter(Boolean).join(' → ')||'—'}
 function renderRecent(){const rows=[...agentsCache].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).slice(0,5);$('recentAgents').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${esc(a.fullName||a.email||a.id)}</td><td>${esc(a.electionName||electionNames[a.electionType]||'')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||'')}</td><td>${esc(scopeText(a))}</td><td>${a.active===false?'Disabled':'Active'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No agent records yet.</div>'}
-function wardContact(account, registration = {}) {
+const wardRoles = ['ward_collation_agent','ward_collation'];
+function wardContact(account, registration = {}, forLga = false) {
   const text = value => typeof value === 'string' ? value.trim() : '';
   const phone = text(account.phone);
   const fullName = text(account.fullName);
   if (!phone || phone.length > 64 || !fullName) return null;
-  if ((account.agentRole || registration.agentRole) !== 'polling_unit_agent' ||
-      (registration.agentRole && registration.agentRole !== 'polling_unit_agent')) return null;
+  const roles = forLga ? wardRoles : ['polling_unit_agent'];
+  if (!roles.includes(account.agentRole || registration.agentRole) ||
+      (registration.agentRole && !roles.includes(registration.agentRole))) return null;
   for (const profile of [account, registration]) {
     if (profile.active === false || (profile.status && profile.status !== 'active')) return null;
   }
-  const contact = {phone,fullName};
-  for (const key of ['stateCode','lgaCode','wardCode','pollingUnitCode','candidateId','electionType']) {
+  const contact = forLga ? {phone:account.phone,fullName:account.fullName} : {phone,fullName};
+  const fields = ['stateCode','lgaCode','wardCode','candidateId','electionType'];
+  if (!forLga) fields.push('pollingUnitCode');
+  for (const key of fields) {
     const scopeValue = profile => text(profile.geography?.[key]) || text(profile.assignedScope?.[key]) || text(profile[key]);
     const userValue = scopeValue(account);
     const registrationValue = scopeValue(registration);
@@ -632,8 +637,8 @@ function wardContact(account, registration = {}) {
   }
   return contact;
 }
-function writeWardContact(batch,uid,data){
-  const ref=doc(db,'wardPollingContacts',uid);
+function writeWardContact(batch,uid,data,forLga=false){
+  const ref=doc(db,forLga?'lgaWardContacts':'wardPollingContacts',uid);
   if(data)batch.set(ref,data);else batch.delete(ref);
 }
 function sameWardContact(snapshot, next) {
@@ -644,15 +649,15 @@ function sameWardContact(snapshot, next) {
     Object.keys(next).every(key => saved[key] === next[key]);
 }
 
-function syncContactState(agent, account) {
+function syncContactState(agent, account, forLga) {
   const user = account.data();
   const registration = agent.data() || {};
-  if (!user || (user.agentRole || registration.agentRole) !== 'polling_unit_agent' ||
+  if (!user || !(forLga ? wardRoles : ['polling_unit_agent']).includes(user.agentRole || registration.agentRole) ||
       user.active === false || registration.active === false ||
       (user.status && user.status !== 'active') || (registration.status && registration.status !== 'active')) {
     return {next:null, outcome:'inactive'};
   }
-  const next = wardContact(user, registration);
+  const next = wardContact(user, registration, forLga);
   return {next, outcome:next ? 'current' : 'incomplete'};
 }
 
@@ -663,21 +668,23 @@ function syncStepError(stage, cause) {
   return error;
 }
 
-async function syncOneContact(id) {
+async function syncOneContact(id,forLga) {
   const accountRef = doc(db,'users',id);
   const agentRef = doc(db,'electionAgents',id);
-  const contactRef = doc(db,'wardPollingContacts',id);
-  try {
-    const [account, agent, prior] = await Promise.all([accountRef,agentRef,contactRef].map(ref=>getDocFromServer(ref)));
-    const state = syncContactState(agent, account);
-    if (sameWardContact(prior, state.next)) return state.outcome;
-  } catch (error) { throw syncStepError('checking or saving the registered phone',error); }
+  const contactRef = doc(db,forLga?'lgaWardContacts':'wardPollingContacts',id);
+  if (!forLga) {
+    try {
+      const [account, agent, prior] = await Promise.all([accountRef,agentRef,contactRef].map(ref=>getDocFromServer(ref)));
+      const state = syncContactState(agent, account);
+      if (sameWardContact(prior, state.next)) return state.outcome;
+    } catch (error) { throw syncStepError('checking or saving the registered phone',error); }
+  }
   try {
     return await runTransaction(db, async tx => {
       const [account, agent, prior] = await Promise.all([tx.get(accountRef),tx.get(agentRef),tx.get(contactRef)]);
-      const state = syncContactState(agent, account);
+      const state = syncContactState(agent, account, forLga);
       if (sameWardContact(prior, state.next)) return state.outcome;
-      writeWardContact(tx, id, state.next);
+      writeWardContact(tx, id, state.next,forLga);
       return state.next ? 'updated' : state.outcome;
     });
   } catch (error) { throw syncStepError('checking or saving the registered phone',error); }
@@ -694,14 +701,14 @@ function syncFailureMessage(error) {
   return 'Could not finish ' + stage + ' (' + safeCode + ').';
 }
 
-$('syncWardContacts').onclick = async function () {
+async function syncAgentDirectory(forLga) {
   if (this.disabled) return;
   this.disabled = true;
-  const status = $('syncWardStatus');
+  const status = $(forLga?'syncLgaWardStatus':'syncWardStatus');
   const counts = {updated:0, current:0, inactive:0, incomplete:0};
   const summary = () => counts.updated + ' updated, ' + counts.current + ' already current, ' +
     counts.inactive + ' inactive or unassigned, ' + counts.incomplete + ' incomplete.';
-  status.textContent = 'Checking registered polling-unit agent phones…';
+  status.textContent = forLga ? 'Checking registered ward agent phones…' : 'Checking registered polling-unit agent phones…';
   try {
     const uid = auth.currentUser?.uid;
     if (!uid) throw syncStepError('checking your sign-in', {code:'unauthenticated'});
@@ -714,20 +721,21 @@ $('syncWardContacts').onclick = async function () {
       return;
     }
     const checked = new Set();
-    for (const source of ['users','electionAgents','wardPollingContacts']) {
+    const directory = forLga ? 'lgaWardContacts' : 'wardPollingContacts';
+    for (const source of ['users','electionAgents',directory]) {
       let cursor = null;
       do {
         const filters = [limit(100)];
-        if (source !== 'wardPollingContacts') filters.push(where('agentRole', '==', 'polling_unit_agent'));
+        if (source !== directory) filters.push(forLga ? where('agentRole','in',wardRoles) : where('agentRole','==','polling_unit_agent'));
         if (cursor) filters.push(startAfter(cursor));
         let page;
         try { page = await getDocsFromServer(query(collection(db, source), ...filters)); }
-        catch (error) { throw syncStepError('listing polling-unit registrations', error); }
+        catch (error) { throw syncStepError('listing agent registrations', error); }
         const ids = page.docs.map(item => item.id).filter(id => !checked.has(id));
         for (const id of ids) checked.add(id);
         for (let i = 0; i < ids.length; i += 4) {
           if (auth.currentUser?.uid !== uid) throw syncStepError('checking your sign-in', {code:'unauthenticated'});
-          const group = await Promise.allSettled(ids.slice(i, i + 4).map(syncOneContact));
+          const group = await Promise.allSettled(ids.slice(i, i + 4).map(id=>syncOneContact(id,forLga)));
           for (const result of group) if (result.status === 'fulfilled') counts[result.value]++;
           const failed = group.find(result => result.status === 'rejected');
           if (failed) throw failed.reason;
@@ -743,6 +751,8 @@ $('syncWardContacts').onclick = async function () {
   } finally { this.disabled = false; }
 };
 
+$('syncWardContacts').onclick = function(){return syncAgentDirectory.call(this,false)};
+$('syncLgaWardContacts').onclick = function(){return syncAgentDirectory.call(this,true)};
 async function toggleAgent(uid) {
   const listed = agentsCache.find(a=>a.id===uid);
   if (!listed) return;
@@ -755,6 +765,9 @@ async function toggleAgent(uid) {
       const change={active:enable,status:enable?'active':'disabled',updatedAt:serverTimestamp()};
       tx.update(userRef,change);
       tx.update(agentRef,change);
+      if (wardRoles.includes(agent.data().agentRole)) {
+        writeWardContact(tx,uid,wardContact({...account.data(),...change},{...agent.data(),...change},true),true);
+      }
       if (agent.data().agentRole==='polling_unit_agent') {
         writeWardContact(tx,uid,wardContact({...account.data(),...change},{...agent.data(),...change}));
       }
