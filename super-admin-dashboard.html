@@ -8,6 +8,19 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}.app{min-height:100vh}.topbar{height:auto;min-height:82px;background:var(--green);color:white;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:12px 22px;gap:12px}.topbar>.mobile-menu{justify-self:start}.topbar>.brand{justify-self:center;text-align:center;white-space:nowrap}.topbar>.top-right{justify-self:end}.brand{font-weight:900;letter-spacing:2px;font-size:20px}.brand small{display:block;font-size:10px;letter-spacing:1px;font-weight:500;opacity:.8}.top-right{display:flex;align-items:center;justify-content:flex-end;gap:12px;font-size:12px}.top-right button{background:#ffffff18;color:white;border:1px solid #ffffff40;border-radius:9px;padding:9px 13px}.layout{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:calc(100vh - 70px)}aside{background:#fff;border-right:1px solid var(--line);padding:18px 12px}.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:#8aa092;font-weight:bold;padding:12px}.navbtn{width:100%;text-align:left;border:0;background:transparent;padding:12px 14px;border-radius:10px;color:#385648;font-weight:600;margin:2px 0}.navbtn:hover,.navbtn.active{background:#eaf4ee;color:var(--green)}main{padding:25px;min-width:0}.pagehead{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;flex-wrap:wrap;margin-bottom:22px}.pagehead h1{margin:0;font-size:27px}.sub{color:var(--muted);margin:6px 0 0;font-size:13px}.pill{display:inline-block;border-radius:30px;background:#e9f4ed;color:var(--green);font-size:11px;font-weight:bold;padding:5px 9px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}.stat,.panel{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.stat{padding:17px}.stat .label{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:27px;margin-top:5px;color:var(--green)}.panel{padding:20px;margin-bottom:18px}.panel h2{margin:0 0 5px;font-size:17px}.panel .desc{font-size:12px;color:var(--muted);margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{min-width:0}.field.full{grid-column:1/-1}label{display:block;font-size:12px;font-weight:bold;margin:0 0 6px;color:#385648}input,select,textarea{width:100%;border:1px solid #d5e2d9;border-radius:9px;background:white;padding:11px 12px;color:var(--ink);outline:none}input:focus,select:focus,textarea:focus{border-color:#4d9672;box-shadow:0 0 0 3px #0b513812}input[readonly]{background:#f4f7f5}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.btn{border:0;border-radius:9px;padding:11px 15px;font-weight:bold}.primary{background:var(--green);color:white}.secondary{background:#edf4ef;color:var(--green);border:1px solid var(--line)}.danger{background:#fff0ef;color:var(--red);border:1px solid #f5d1cd}.notice{display:none;padding:12px;border-radius:9px;margin-top:13px;font-size:12px;white-space:pre-wrap}.notice.show{display:block}.notice.error{background:#fff0ef;color:#a12820}.notice.success{background:#eaf6ee;color:#17633e}.notice.info{background:#eef5fb;color:#23547b}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:680px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #e6eee8;font-size:12px;vertical-align:top}th{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:#718679;background:#f8faf8}.status{font-size:11px;border-radius:20px;padding:4px 8px;background:#edf4ef;color:#226344}.status.disabled{background:#fff0ef;color:#a12820}.rowactions{display:flex;gap:6px;flex-wrap:wrap}.smallbtn{font-size:11px;padding:6px 9px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--green)}.smallbtn.red{color:var(--red)}.helper{font-size:11px;color:var(--muted);margin-top:5px}.sectionstep{border-left:3px solid var(--gold);padding-left:12px;margin:18px 0 12px;font-weight:bold}.inline{display:flex;gap:8px;align-items:center}.inline>*{flex:1}.checkboxrow{display:flex;gap:8px;align-items:flex-start;font-size:12px;margin-top:13px}.checkboxrow input{width:auto;margin-top:3px}.geo-notice{border:1px dashed #c6d9cc;border-radius:10px;background:#f8fbf9;padding:13px;color:#526b5b;font-size:12px}.empty{text-align:center;color:var(--muted);padding:25px}.login-card{max-width:440px;margin:8vh auto;background:white;padding:28px;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.login-card h1{margin:7px 0}.footer{text-align:center;color:#8aa092;font-size:11px;padding:18px}.mobile-menu{display:none}
 @media(max-width:950px){.cards{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:190px minmax(0,1fr)}main{padding:17px}}
 @media(max-width:650px){.layout{display:block}aside{display:none;border-bottom:1px solid var(--line)}aside.open{display:block}.mobile-menu{display:inline-block;background:#ffffff20;color:white;border:1px solid #ffffff50;border-radius:8px;padding:8px 11px}.topbar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:12px 10px;gap:5px}.topbar>.brand{font-size:17px;letter-spacing:1.3px}.topbar>.brand small{font-size:8px;letter-spacing:.25px}.top-right button{padding:8px 9px;white-space:nowrap}main{padding:13px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.cards{gap:8px}.stat{padding:12px}.stat strong{font-size:23px}.pagehead h1{font-size:23px}}
+
+/* Geographical agent management modal */
+.geo-modal-backdrop{position:fixed;inset:0;background:rgba(8,35,24,.58);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9999}
+.geo-modal-card{width:min(520px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:16px;padding:22px;box-shadow:0 20px 70px #0003}
+.geo-modal-card h2{margin:0 0 6px;font-size:20px}
+.geo-modal-card .desc{margin:0 0 18px;color:var(--muted);font-size:12px}
+.geo-modal-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.geo-modal-actions button{flex:1;min-width:120px}
+.geo-agent-actions{display:flex;gap:6px;flex-wrap:wrap}
+.geo-agent-actions .smallbtn{white-space:nowrap}
+.geo-agent-actions .smallbtn.red{border-color:#f2c9c5;background:#fff5f4}
+@media(max-width:650px){.geo-modal-card{padding:17px}.geo-modal-actions{flex-direction:column}.geo-modal-actions button{width:100%}}
+
 </style>
 </head>
 <body>
@@ -78,8 +91,19 @@
   <div class="actions"><button class="btn primary" id="geoAgentCreateBtn" type="submit">Create Geography Agent</button><button class="btn secondary" type="reset">Clear Form</button></div>
   <div id="geoAgentNotice" class="notice"></div>
  </form>
- <div class="panel"><h2>Registered Geographical Agents</h2><p class="desc">Accounts created for geographical registration.</p><div id="geoAgentTable" class="tablewrap"><div class="empty">Loading agents…</div></div></div>
+ <div class="panel"><h2>Registered Geographical Agents</h2><p class="desc">Manage each agent's account status, geographical assignment, and access.</p><div id="geoAgentTable" class="tablewrap"><div class="empty">Loading agents…</div></div></div>
 </section>
+
+<div id="geoAgentEditModal" class="geo-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="geoAgentEditTitle">
+ <div class="geo-modal-card">
+  <h2 id="geoAgentEditTitle">Reassign Geographical Agent</h2>
+  <p class="desc">Select an existing State and an LGA belonging to that State. The new assignment will be saved to both agent profile records.</p>
+  <div class="field"><label for="geoAgentEditState">State *</label><select id="geoAgentEditState" required><option value="">Loading States…</option></select></div>
+  <div class="field" style="margin-top:12px"><label for="geoAgentEditLga">Local Government Area *</label><select id="geoAgentEditLga" required disabled><option value="">Select State first</option></select></div>
+  <div id="geoAgentEditNotice" class="notice"></div>
+  <div class="geo-modal-actions"><button type="button" class="btn secondary" id="geoAgentEditCancel">Cancel</button><button type="button" class="btn primary" id="geoAgentEditSave">Save New Assignment</button></div>
+ </div>
+</div>
 <section class="page hidden" id="agentsPage"><div class="pagehead"><div><h1>Registered Agents</h1><p class="sub">Search, inspect, and manage election-specific agent assignments.</p></div><button class="btn primary" data-goto="register">＋ Register Agent</button></div><div class="panel"><div class="grid"><div class="field"><label>Search agents</label><input id="agentSearch" placeholder="Name, username, email, state, election…"></div><div class="field"><label>Filter election</label><select id="agentFilter"><option value="">All elections</option><option value="presidential">Presidential</option><option value="gubernatorial">Gubernatorial</option><option value="senatorial">Senatorial</option><option value="house_of_representatives">House of Representatives</option></select></div></div><div id="agentsTable" class="tablewrap" style="margin-top:15px"><div class="empty">Loading agents…</div></div></div></section>
 <section class="page hidden" id="geographyPage">
 <div class="pagehead"><div><h1>Geographical Administration</h1><p class="sub">Create States, LGAs, Wards, and Polling Units in four separate sections.</p></div><span class="pill">Super Admin only</span></div>
@@ -1083,15 +1107,140 @@ $('geoAgentForm').addEventListener('submit',async e=>{
     notice('geoAgentNotice',msg,'error');console.error(err);
   }finally{btn.disabled=false;btn.textContent='Create Geography Agent';}
 });
+
+let geoAgentEditingUid = null;
+
 async function renderGeoAgents(){
   const host=$('geoAgentTable');if(!host)return;
   try{
     const snap=await getDocs(collection(db,'electionAgents'));
     const rows=snap.docs.map(d=>({id:d.id,...d.data()}))
-      .filter(a=>a.agentRole==='geographical_registration_agent');
-    host.innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>State</th><th>Local Government</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.email||'')}</div></td><td>${esc(a.geography?.state||'—')}</td><td>${esc(a.geography?.lga||'—')}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No geographical agents registered yet.</div>';
+      .filter(a=>a.agentRole==='geographical_registration_agent')
+      .sort((a,b)=>String(a.fullName||a.email||'').localeCompare(String(b.fullName||b.email||'')));
+    host.innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>State</th><th>Local Government</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(a=>{
+      const disabled=a.active===false||a.status==='disabled';
+      return `<tr>
+       <td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.username||'')} · ${esc(a.email||'')}</div></td>
+       <td>${esc(a.geography?.state||a.assignedScope?.state||a.stateName||'—')}</td>
+       <td>${esc(a.geography?.lga||a.assignedScope?.lga||a.lgaName||'—')}</td>
+       <td><span class="status ${disabled?'disabled':''}">${disabled?'Deactivated':'Active'}</span></td>
+       <td><div class="geo-agent-actions">
+        <button type="button" class="smallbtn" data-geo-toggle="${esc(a.id)}">${disabled?'Activate':'Deactivate'}</button>
+        <button type="button" class="smallbtn" data-geo-reassign="${esc(a.id)}">Reassign</button>
+        <button type="button" class="smallbtn red" data-geo-remove="${esc(a.id)}">Delete</button>
+       </div></td>
+      </tr>`;
+    }).join('')}</tbody></table>`:'<div class="empty">No geographical agents registered yet.</div>';
+
+    host.querySelectorAll('[data-geo-toggle]').forEach(b=>b.addEventListener('click',()=>toggleGeoAgentStatus(b.dataset.geoToggle)));
+    host.querySelectorAll('[data-geo-reassign]').forEach(b=>b.addEventListener('click',()=>openGeoAgentReassignment(b.dataset.geoReassign)));
+    host.querySelectorAll('[data-geo-remove]').forEach(b=>b.addEventListener('click',()=>removeGeoAgent(b.dataset.geoRemove)));
   }catch(err){host.innerHTML='<div class="empty">Could not load geographical agents. Check Firestore read rules.</div>';console.warn(err);}
 }
+
+async function getGeoAgentProfile(uid){
+  const [u,a]=await Promise.all([getDoc(doc(db,'users',uid)),getDoc(doc(db,'electionAgents',uid))]);
+  if(!u.exists()&&!a.exists())throw new Error('Agent profile no longer exists.');
+  const up=u.exists()?u.data():{},ap=a.exists()?a.data():{};
+  if((ap.agentRole||up.agentRole)!=='geographical_registration_agent')throw new Error('This account is not a Geographical Registration Agent.');
+  return {up,ap};
+}
+
+async function toggleGeoAgentStatus(uid){
+  const row=await getGeoAgentProfile(uid).catch(e=>{alert(e.message);return null;});
+  if(!row)return;
+  const currentlyDisabled=row.ap.active===false||row.ap.status==='disabled'||row.up.active===false||row.up.status==='disabled';
+  const nextActive=currentlyDisabled;
+  const action=nextActive?'activate':'deactivate';
+  const label=row.ap.fullName||row.up.fullName||row.ap.email||uid;
+  if(!confirm(`Are you sure you want to ${action} ${label}? ${nextActive?'The agent will be allowed to sign in again.':'The agent will lose access to the Geographical Registration Agent portal.'}`))return;
+  try{
+    const change={active:nextActive,status:nextActive?'active':'disabled',updatedAt:serverTimestamp(),statusUpdatedBy:auth.currentUser?.uid||null};
+    const batch=writeBatch(db);
+    batch.set(doc(db,'users',uid),change,{merge:true});
+    batch.set(doc(db,'electionAgents',uid),change,{merge:true});
+    await batch.commit();
+    await renderGeoAgents();
+    notice('geoAgentNotice',`${label} has been ${nextActive?'activated':'deactivated'}.`,'success');
+  }catch(err){alert('Could not change agent status: '+(err.message||err));}
+}
+
+async function openGeoAgentReassignment(uid){
+  try{
+    const {up,ap}=await getGeoAgentProfile(uid);
+    geoAgentEditingUid=uid;
+    const current=ap.assignedScope||up.assignedScope||{};
+    const currentGeo=ap.geography||up.geography||{};
+    await loadGeoAgentAssignmentsForEdit();
+    $('geoAgentEditState').value=String(current.stateCode||currentGeo.stateCode||'');
+    await loadGeoAgentEditLgas();
+    $('geoAgentEditLga').value=String(current.lgaCode||currentGeo.lgaCode||'');
+    $('geoAgentEditNotice').className='notice';
+    $('geoAgentEditNotice').textContent='';
+    $('geoAgentEditModal').classList.remove('hidden');
+  }catch(err){alert('Could not open reassignment form: '+(err.message||err));}
+}
+
+async function loadGeoAgentAssignmentsForEdit(){
+  const states=await fetchCollection('geographyStates');
+  states.sort((a,b)=>recordName(a).localeCompare(recordName(b)));
+  fill($('geoAgentEditState'),states,'Select existing State',recordName);
+}
+
+async function loadGeoAgentEditLgas(){
+  const stateId=$('geoAgentEditState').value;
+  fill($('geoAgentEditLga'),[],'Loading Local Government Areas…');
+  $('geoAgentEditLga').disabled=true;
+  if(!stateId){fill($('geoAgentEditLga'),[],'Select State first');return;}
+  const lgas=await fetchCollection('geographyLGAs');
+  const matched=lgas.filter(x=>String(x.stateCode??'').trim()===stateId)
+    .sort((a,b)=>recordName(a).localeCompare(recordName(b)));
+  fill($('geoAgentEditLga'),matched,matched.length?'Select Local Government Area':'No LGAs found for this State',recordName);
+  $('geoAgentEditLga').disabled=!matched.length;
+}
+
+$('geoAgentEditState').addEventListener('change',()=>loadGeoAgentEditLgas().catch(err=>notice('geoAgentEditNotice','Could not load LGAs: '+err.message,'error')));
+$('geoAgentEditCancel').addEventListener('click',()=>{$('geoAgentEditModal').classList.add('hidden');geoAgentEditingUid=null;});
+$('geoAgentEditModal').addEventListener('click',e=>{if(e.target===$('geoAgentEditModal')){$('geoAgentEditModal').classList.add('hidden');geoAgentEditingUid=null;}});
+$('geoAgentEditSave').addEventListener('click',async()=>{
+  const uid=geoAgentEditingUid,stateId=$('geoAgentEditState').value,lgaId=$('geoAgentEditLga').value;
+  if(!uid||!stateId||!lgaId){notice('geoAgentEditNotice','Select both a State and Local Government Area.','error');return;}
+  const btn=$('geoAgentEditSave');btn.disabled=true;btn.textContent='Saving…';
+  try{
+    const [stateSnap,lgaSnap]=await Promise.all([getDoc(doc(db,'geographyStates',stateId)),getDoc(doc(db,'geographyLGAs',lgaId))]);
+    if(!stateSnap.exists()||!lgaSnap.exists())throw new Error('The selected State or LGA no longer exists. Reload the form.');
+    const stateData=stateSnap.data(),lgaData=lgaSnap.data();
+    if(String(lgaData.stateCode??'')!==stateId)throw new Error('The selected LGA does not belong to the selected State.');
+    const stateName=recordName({...stateData,id:stateId}),lgaName=recordName({...lgaData,id:lgaId});
+    const {up,ap}=await getGeoAgentProfile(uid);
+    const geography={...(ap.geography||up.geography||{}),stateCode:stateId,state:stateName,lgaCode:lgaId,lga:lgaName};
+    const assignedScope={...(ap.assignedScope||up.assignedScope||{}),scopeLevel:'lga',stateCode:stateId,lgaCode:lgaId};
+    const change={geography,assignedScope,stateCode:stateId,stateName,lgaCode:lgaId,lgaName,updatedAt:serverTimestamp(),reassignedBy:auth.currentUser?.uid||null};
+    const batch=writeBatch(db);
+    batch.set(doc(db,'users',uid),change,{merge:true});
+    batch.set(doc(db,'electionAgents',uid),change,{merge:true});
+    await batch.commit();
+    $('geoAgentEditModal').classList.add('hidden');geoAgentEditingUid=null;
+    await renderGeoAgents();
+    notice('geoAgentNotice',`Agent assignment updated successfully.\\nNew State: ${stateName}\\nNew LGA: ${lgaName}`,'success');
+  }catch(err){notice('geoAgentEditNotice','Reassignment failed: '+(err.message||err),'error');}
+  finally{btn.disabled=false;btn.textContent='Save New Assignment';}
+});
+
+async function removeGeoAgent(uid){
+  try{
+    const {up,ap}=await getGeoAgentProfile(uid);
+    const label=ap.fullName||up.fullName||ap.email||uid;
+    if(!confirm(`Permanently remove ${label} from the Geographical Registration Agent records? This deletes users/${uid} and electionAgents/${uid}. The Firebase Authentication login itself cannot be deleted from this browser-only dashboard; the removed account will no longer pass the agent portal's Firestore profile checks.`))return;
+    const batch=writeBatch(db);
+    batch.delete(doc(db,'users',uid));
+    batch.delete(doc(db,'electionAgents',uid));
+    await batch.commit();
+    await renderGeoAgents();
+    notice('geoAgentNotice',`${label} has been removed from the agent profile records. Note: the Firebase Authentication user still exists and should be deleted through a trusted Admin SDK/Cloud Function if you require full account deletion.`,'success');
+  }catch(err){alert('Could not remove geographical agent: '+(err.message||err));}
+}
+
 
 </script>
 </body></html>
