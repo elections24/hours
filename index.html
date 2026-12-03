@@ -186,6 +186,7 @@
         <noscript>Enable JavaScript and reload to sign in.</noscript>
         <div id="status" class="status" role="status" aria-live="polite"></div>
       </form>
+      <a id="nationalCollationEntry" class="officer-entry" href="?role=national_collation_agent">Presidential National Collation Agent sign-in</a>
       <a id="lgaOfficerEntry" class="officer-entry" href="?role=lga_situation_room_officer">LGA Situation Room Officer sign-in</a>
     </section>
   </main>
@@ -401,8 +402,9 @@
     });
     if (isRoleEntry) {
       document.getElementById('lgaOfficerEntry').hidden = true;
+      document.getElementById('nationalCollationEntry').hidden = true;
       document.querySelector('.form-heading h2').textContent =
-        (officerRoles[entryRole] || 'National Collation Agent') + ' sign-in';
+        (officerRoles[entryRole] || 'Presidential National Collation Agent') + ' sign-in';
       const mainLink = document.createElement('a');
       mainLink.href = 'index.html';
       mainLink.textContent = 'Main sign-in page';
