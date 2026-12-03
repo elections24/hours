@@ -1,0 +1,33 @@
+// Add inside match /databases/{database}/documents, alongside wardPollingContacts.
+match /lgaWardContacts/{senderUid} {
+  function contactAdmin() {
+    return isSuperAdmin()
+      && userData(request.auth.uid).get('active', true) == true
+      && userData(request.auth.uid).get('status', 'active') == 'active';
+  }
+  function currentLga(d) {
+    let account = userData(request.auth.uid);
+    let a = hasAgentDoc(request.auth.uid) ? agentData(request.auth.uid) : account;
+    return a.get('agentRole', a.get('role','')) in
+      ['local_government_collation_agent','local_government_collation','lga_collation_agent']
+      && account.get('active',true) == true && account.get('status','active') == 'active'
+      && a.get('active',false) == true && a.get('status','') == 'active'
+      && wardEvidenceFieldMatches(d.stateCode,wardEvidenceCode(a,'stateCode',''))
+      && wardEvidenceFieldMatches(d.lgaCode,wardEvidenceCode(a,'lgaCode',''))
+      && wardEvidenceFieldMatches(d.electionType,a.get('electionType',''))
+      && wardEvidenceFieldMatches(d.candidateId,a.get('candidateId',''));
+  }
+  function registered(d) {
+    let u = getAfter(/databases/$(database)/documents/users/$(senderUid)).data;
+    return d.keys().hasOnly(['phone','fullName','wardCode','lgaCode','stateCode','electionType','candidateId'])
+      && d.keys().hasAll(['phone','fullName','wardCode','lgaCode','stateCode','electionType','candidateId'])
+      && d.phone is string && d.phone.size() <= 64 && wardEvidenceHasText(d.phone)
+      && d.phone == u.get('phone','') && d.fullName == u.get('fullName','')
+      && wardEvidenceHasText(d.fullName) && wardEvidenceHasText(d.wardCode)
+      && wardEvidenceHasText(d.lgaCode) && wardEvidenceHasText(d.stateCode)
+      && wardEvidenceHasText(d.electionType) && wardEvidenceHasText(d.candidateId);
+  }
+  allow read: if signedIn() && (contactAdmin() || currentLga(resource.data));
+  allow create, update: if signedIn() && contactAdmin() && registered(request.resource.data);
+  allow delete: if signedIn() && contactAdmin();
+}

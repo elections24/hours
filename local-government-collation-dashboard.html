@@ -121,6 +121,7 @@
 #lgaBackupPanel label {display:block;font-weight:700;margin-bottom:8px;}
 #lgaBackupText {width:100%;box-sizing:border-box;resize:vertical;padding:12px 14px;border:1px solid #b5c7bc;border-radius:10px;font:inherit;font-size:16px;line-height:1.5;color:inherit;}
 #lgaBackupHint {display:block;margin:5px 0;}
+.lga-ward-contact{margin:5px 0;font-size:.86rem;line-height:1.4}.lga-ward-contact strong{display:block}.lga-ward-contact .ward-call{margin-top:3px;min-height:44px;font-variant-numeric:tabular-nums}
 #wardInboxButton {grid-column:1/-1;}
 #lgaBackupPanel :focus-visible {outline:2px solid var(--g);outline-offset:2px;}
 #lgaBackupItems {list-style:none;padding:0;margin:0;}
@@ -418,10 +419,11 @@ function renderWards(){
     return n==null ? '<td class="no-result">—</td>' : '<td>'+n.toLocaleString()+'</td>';
   }).join('');
   const status=form?'EC8B received':feed?.error?'EC8B unavailable':!feed?'Loading EC8B…':r?'Collation received · awaiting EC8B':'Awaiting EC8B';
-  return `<tr><td><span class="lga-row-name">${esc(recordName(w))}</span><span class="lga-row-code">${esc(code)}</span><div class="lga-status-buttons"><button class="lga-status-btn ${flags.over?'active over':''}" type="button" data-ward-status="expose" data-ward-id="${esc(w.id)}" data-ward-code="${esc(code)}" data-ward-name="${esc(recordName(w))}">Expose</button><button class="lga-status-btn ${flags.violence?'active violence':''}" type="button" data-ward-status="violence" data-ward-id="${esc(w.id)}" data-ward-code="${esc(code)}" data-ward-name="${esc(recordName(w))}">Violence</button><button class="lga-status-btn ${flags.success?'active success':''}" type="button" data-ward-status="successful" data-ward-id="${esc(w.id)}" data-ward-code="${esc(code)}" data-ward-name="${esc(recordName(w))}">Successful</button></div><div class="lga-collation-status ${form?'received':'pending'}">${status}</div></td>${cells}</tr><tr class="ward-detail-row hidden" id="ward-detail-${esc(code)}"><td colspan="${wardResultColumns.length+1}"><div class="ward-pu-detail" id="ward-pu-${esc(code)}"></div></td></tr>`;
+  return `<tr><td><span class="lga-row-name">${esc(recordName(w))}</span><span class="lga-row-code">${esc(code)}</span>${contactSlot(code,"",false)}<div class="lga-status-buttons"><button class="lga-status-btn ${flags.over?'active over':''}" type="button" data-ward-status="expose" data-ward-id="${esc(w.id)}" data-ward-code="${esc(code)}" data-ward-name="${esc(recordName(w))}">Expose</button><button class="lga-status-btn ${flags.violence?'active violence':''}" type="button" data-ward-status="violence" data-ward-id="${esc(w.id)}" data-ward-code="${esc(code)}" data-ward-name="${esc(recordName(w))}">Violence</button><button class="lga-status-btn ${flags.success?'active success':''}" type="button" data-ward-status="successful" data-ward-id="${esc(w.id)}" data-ward-code="${esc(code)}" data-ward-name="${esc(recordName(w))}">Successful</button></div><div class="lga-collation-status ${form?'received':'pending'}">${status}</div></td>${cells}</tr><tr class="ward-detail-row hidden" id="ward-detail-${esc(code)}"><td colspan="${wardResultColumns.length+1}"><div class="ward-pu-detail" id="ward-pu-${esc(code)}"></div></td></tr>`;
  }).join('');
  const totalCells=wardResultColumns.map(([key])=>`<td>${incomplete.has(key) ? '—' : totals.get(key)?.toLocaleString() ?? '—'}</td>`).join('');
  $('wardTable').innerHTML=rows.length?`<div class="ec8a-compare-scroll" role="region" tabindex="0" aria-label="Ward EC8B figures by political party and ballot totals"><table class="lga-party-table"><thead><tr><th>WARD</th>${wardResultColumns.map(([,label])=>`<th scope="col">${esc(label)}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot><tr><td><span class="lga-row-name">TOTAL</span><span class="lga-row-code">EC8B figures · visible wards</span></td>${totalCells}</tr></tfoot></table></div>`:'<div class="empty">No wards match this filter.</div>';
+ paintContacts($('wardTable'));
 }
 function puCode(p){return String(first(p.pollingUnitCode,p.code,p.unitCode,p.id,''));}
 function puName(p){return first(p.pollingUnitName,p.name,p.pollingUnit,p.label,p.title,puCode(p),'Unnamed polling unit');}
@@ -571,10 +573,12 @@ function showWardEvidence(type) {
   if (!rows.length) { result.textContent = 'No submissions of this type for '+wardName+' Ward yet.'; return; }
   const html = rows.map(r => '<section class="ward-evidence-record"><h3>'+esc(r.documentName || r.fileName || wardName)+'</h3><p class="muted">'+
     esc(fmt(r.createdAt))+' · '+esc(r.createdByName || r.fullName || r.createdBy || '')+'</p>'+
+    contactSlot(r.wardCode,sameArea(r) ? validSender(r) : '',true) +
     (manual ? readEc8bSheet(r) : wardMediaMarkup(r))+'</section>').join('');
   // An unrelated ward upload should not restart a video that is already playing.
   if (result._rendered !== html || !result.firstElementChild) result.innerHTML = html;
   result._rendered = html;
+  paintContacts(result);
 }
 
 async function toggleWardPollingUnits(wardCode){
@@ -753,71 +757,91 @@ function wardDialLink(name,number) {
   call.append($('wardCallIcon').content.cloneNode(true), document.createTextNode('Call sender'));
   return call;
 }
-async function loadRegisteredPhone(requestId) {
-  const {getFunctions, httpsCallable} = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js");
-  const lookup = httpsCallable(getFunctions(app, 'us-central1'), 'wardRegistrationCallback', {timeout:8000});
-  return (await lookup({requestId})).data;
+const contactScope = ['stateCode','lgaCode','candidateId','electionType'];
+let directory = new Map(), directContacts = new Map(), directoryState = 'loading', directoryRevision = 0;
+
+function sameArea(row) {
+  return contactScope.every(k => typeof assignment[k] === 'string' && assignment[k] && row[k] === assignment[k]);
 }
-function createWardCalls(isCurrent) {
-  const pending = new Map();
-  const targets = new WeakMap();
-  const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) {
-        observer.unobserve(entry.target);
-        targets.get(entry.target)?.();
-      }
-    }
-  }, {rootMargin:'150px'}) : null;
-  function control(row, serverConfirmed) {
-    const box = document.createElement('div');
-    const hint = document.createElement('small');
-    hint.textContent = 'Looking up registered number…';
-    box.append(hint);
-    async function lookup() {
-      if (!isCurrent()) return;
-      hint.textContent = 'Looking up registered number…';
-      box.replaceChildren(hint);
-      box.setAttribute('aria-busy','true');
-      if (!pending.has(row.id)) pending.set(row.id,loadRegisteredPhone(row.id));
-      try {
-        const result = await pending.get(row.id);
-        if (!isCurrent() || !box.isConnected) return;
-        if (result.status === 'ready' && /^[+]?[1-9][0-9]{6,14}$/.test(result.phone)) {
-          box.replaceChildren(wardDialLink(row.agentName,result.phone));
-        } else {
-          const messages = {phone_missing:'No usable phone number on this registration.',
-            registration_missing:'Sender registration could not be found.',
-            sender_unverified:'The sender could not be matched to this ward request.'};
-          hint.textContent = messages[result.status] || 'Unable to verify the registered number.';
-        }
-      } catch (error) {
-        if (!isCurrent() || !box.isConnected) return;
-        pending.delete(row.id);
-        const serviceUnavailable = error instanceof TypeError ||
-          ['functions/unavailable','functions/internal','functions/deadline-exceeded','functions/not-found'].includes(error.code);
-        const saved = serverConfirmed && row.agentUid && serviceUnavailable && requestDialNumber(row.senderPhone);
-        if (saved) {
-          hint.textContent = 'Registered number saved with this request.';
-          box.replaceChildren(wardDialLink(row.agentName,saved),hint);
-          return;
-        }
-        hint.textContent = error.code === 'functions/permission-denied' ? 'Your assignment does not allow this lookup.' :
-          error.code === 'functions/unauthenticated' ? 'Sign in again to look up this sender.' :
-          serviceUnavailable && serverConfirmed && !row.senderPhone ?
-            'Live lookup is unavailable. A registration number has not yet been attached to this request.' :
-            'Phone lookup could not connect.';
-        const retry = document.createElement('button');
-        retry.type = 'button'; retry.className = 'ward-call'; retry.textContent = 'Retry lookup';
-        retry.addEventListener('click',lookup,{once:true});
-        box.append(retry);
-      } finally { box.removeAttribute('aria-busy'); }
-    }
-    if (observer) { targets.set(box,lookup); observer.observe(box); }
-    else queueMicrotask(lookup);
-    return box;
+function validSender(row) {
+  const uid = row.agentUid || row.createdBy;
+  return typeof uid === 'string' && uid.trim() && !uid.includes('/') &&
+    [row.agentUid,row.userId,row.createdBy].every(id=>!id || id===uid) ? uid : '';
+}
+function contactSlot(ward, uid, submitted) {
+  return '<div class="lga-ward-contact" data-area-ward="'+esc(ward)+'"' +
+    (submitted ? ' data-contact-sender="'+esc(uid)+'"' : '') + '></div>';
+}
+function contactCard(contact) {
+  const box = document.createElement('div'), name = document.createElement('strong');
+  name.textContent = contact.fullName || 'Ward agent';
+  box.append(name);
+  const number = requestDialNumber(contact.phone);
+  if (number) {
+    const link = wardDialLink(name.textContent,number);
+    link.lastChild.textContent = contact.phone.trim();
+    box.append(link);
+  } else box.append(document.createTextNode('No usable registered number.'));
+  return box;
+}
+async function paintContact(slot) {
+  const revision = directoryRevision, viewer = auth.currentUser?.uid, ward = slot.dataset.areaWard;
+  if (!viewer || !ward) return;
+  if (!slot.hasAttribute('data-contact-sender')) {
+    const rows = [...directory.values()].filter(c => sameArea(c) && c.wardCode === ward);
+    if (rows.length) slot.replaceChildren(...rows.map(contactCard));
+    else slot.textContent = directoryState === 'ready' ? 'No registered ward agent contact listed.' :
+      directoryState === 'loading' ? 'Looking up registered agent…' : 'Ward contact directory unavailable.';
+    return;
   }
-  return {control, reset:()=>observer?.disconnect()};
+  const uid = slot.dataset.contactSender;
+  if (!uid) {slot.textContent = 'The sender could not be verified for this record.';return;}
+  let contact = directory.get(uid);
+  if (!contact) {
+    slot.textContent = 'Looking up the sender…';
+    try {
+      if (!directContacts.has(uid)) {
+        directContacts.set(uid,getDocFromServer(doc(db,'lgaWardContacts',uid)).then(snap=>snap.data()));
+      }
+      contact = await directContacts.get(uid);
+    } catch(error) {
+      if (revision !== directoryRevision || auth.currentUser?.uid !== viewer || !slot.isConnected) return;
+      slot.textContent = directoryState === 'ready' && error.code === 'permission-denied'
+        ? 'No matching registered contact in this assignment.'
+        : error.code === 'permission-denied' ? 'Ward contact access is unavailable.' : 'Could not load the ward contact.';
+      if (error.code !== 'permission-denied') {
+        directContacts.delete(uid);
+        const retry = document.createElement('button');
+        retry.type = 'button'; retry.className = 'btn secondary'; retry.textContent = 'Retry lookup';
+        retry.onclick = ()=>paintContact(slot); slot.append(retry);
+      }
+      return;
+    }
+  }
+  if (revision !== directoryRevision || auth.currentUser?.uid !== viewer || !slot.isConnected) return;
+  if (!contact || !sameArea(contact) || contact.wardCode !== ward) {
+    slot.textContent = 'No matching registered contact in this assignment.'; return;
+  }
+  slot.replaceChildren(contactCard(contact));
+}
+function paintContacts(root=document) {
+  root.querySelectorAll('[data-area-ward]').forEach(slot=>void paintContact(slot));
+}
+function clearContactDirectory() {
+  directoryRevision++; directory.clear(); directContacts.clear(); directoryState='loading';
+}
+function watchWardContacts() {
+  const uid = auth.currentUser.uid, generation = feedGeneration;
+  const filters = contactScope.map(k => where(k,'==',assignment[k]));
+  const current = () => auth.currentUser?.uid === uid && generation === feedGeneration;
+  function accept(rows,state) {
+    directoryRevision++;
+    directory = new Map(rows.map(d => [d.id,d.data()]));
+    directContacts.clear(); directoryState=state; paintContacts();
+  }
+  return onSnapshot(query(collection(db,'lgaWardContacts'),...filters),{includeMetadataChanges:true},snapshot=>{
+    if (current() && !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) accept(snapshot.docs,'ready');
+  },error=>{if(current())accept([],error.code || 'error')});
 }
 function closeBackupList() {
   backupGeneration++;
@@ -925,11 +949,10 @@ wardInboxButton.addEventListener('click', () => {
   wardInboxButton.setAttribute('aria-expanded','true');
   wardInboxLabel.textContent = 'Hide Ward Backup Requests';
   backupStatus.textContent = 'Loading ward requests…';
-  const calls = createWardCalls(isCurrent);
   const constraints = Object.entries(backupScope).map(([field,value]) => where(field,'==',value));
   const stopRequests = onSnapshot(query(collection(db,'wardBackupRequests'),...constraints), {includeMetadataChanges:true}, snapshot => {
     if (!isCurrent()) return;
-    calls.reset();
+    if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {backupStatus.textContent='Waiting for confirmed ward requests…';return;}
     const rows = snapshot.docs.map(doc => ({...doc.data(),id:doc.id}))
       .sort((a,b) => dateMs(b.createdAt)-dateMs(a.createdAt) || b.id.localeCompare(a.id));
     backupItems.replaceChildren();
@@ -942,8 +965,12 @@ wardInboxButton.addEventListener('click', () => {
       sender.textContent = [row.agentName,fmt(row.createdAt)].filter(Boolean).join(' · ');
       const message = document.createElement('p');
       message.textContent = row.message;
-      item.append(title,sender,message,calls.control(row,!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites));
+      const slot=document.createElement('div'); slot.className='lga-ward-contact';
+      slot.dataset.areaWard=row.wardCode || '';
+      slot.dataset.contactSender=sameArea(row) ? validSender(row) : '';
+      item.append(title,sender,message,slot);
       backupItems.append(item);
+      void paintContact(slot);
     }
   },error => {
     if (!isCurrent()) return;
@@ -952,7 +979,7 @@ wardInboxButton.addEventListener('click', () => {
       ? 'Your account could not read ward requests. Ask your administrator to check access, then reopen the list.'
       : 'Unable to load ward requests. Check your connection, then reopen the list.';
   });
-  stopBackupList = () => { stopRequests(); calls.reset(); };
+  stopBackupList = stopRequests;
 });
 
 // LGA uploads are independent of ward evidence and final LGA collation records.
@@ -1163,6 +1190,7 @@ uploadPanel.addEventListener('submit',async event=>{
 });
 
 async function loadData(){
+ clearContactDirectory();
  feedGeneration++;
  feeds.clear();
  if (evidenceWard) showWardEvidence(evidenceWard.type);
@@ -1172,7 +1200,7 @@ async function loadData(){
  const collsQ=query(collection(db,'wardCollations'),where('lgaCode','==',assignment.lgaCode),where('stateCode','==',assignment.stateCode),where('electionType','==',assignment.electionType));
  const histQ=query(collection(db,'lgaCollations'),where('lgaCode','==',assignment.lgaCode));
  const listen=(q,key)=>unsubs.push(onSnapshot(q,s=>{data[key]=s.docs.map(d=>({...d.data(),id:d.id}));if(key==='lgaHistory' && !s.metadata.fromCache && !s.metadata.hasPendingWrites && data[key].some(r=>r.status==='submitted' && Object.entries(receiptScope()).every(([k,v])=>r[k]===v))){markSubmitted('collation');paintSubmitted();}renderAll()},e=>{console.error(key,e);const target=key==='wards'?'progressTable':key==='collations'?'wardTable':'historyTable';$(target).innerHTML=`<div class="empty">Unable to read ${key}. Check Firestore Rules and confirm records contain the assigned lgaCode. (${esc(e.code||e.message)})</div>`}));
- unsubs.push(listenWardFeed('forms'),listenWardFeed('media'));
+ unsubs.push(watchWardContacts(),listenWardFeed('forms'),listenWardFeed('media'));
  watchUploadReceipts();listen(wardsQ,'wards');listen(collsQ,'collations');listen(histQ,'lgaHistory');
 }
 function renderAll(){renderOverview();renderWards();renderTotals();renderHistory()}
@@ -1222,7 +1250,7 @@ onAuthStateChanged(auth,async u=>{
  if($('view-uploads').classList.contains('active'))switchView('wards');
  feedGeneration++;
  unsubs.forEach(stop=>stop());unsubs=[];
- closeWardEvidence();feeds.clear();
+ clearContactDirectory();closeWardEvidence();feeds.clear();
  data={wards:[],collations:[],lgaHistory:[]};renderAll();
  resetBackupPanel();$('manualWardForms').textContent='Loading ward E-Forms…';if(!u){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');await loadProfile(u)}catch(err){console.error(err);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');notice('loginNotice',err.message||'Unable to load account. Your sign-in is still active; do not enter your password again until the account assignment is checked.',true);/* Keep the Firebase session alive; do not sign the user out on profile-loading errors. */}});
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
