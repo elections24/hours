@@ -1790,6 +1790,33 @@ service cloud.firestore {
         );
     }
 
+    match /stateBackupRequests/{id} {
+      function stateSender(d) {
+        let p = stateRoomProfile();
+        return regionalRoomRole() in ['state_collation_agent','state_collation']
+          && activeStateRoom(p) && d.agentUid == request.auth.uid
+          && d.electionType == 'presidential' && d.electionType == p.get('electionType','')
+          && d.candidateId == p.candidateId
+          && wardEvidenceFieldMatches(d.stateCode,wardEvidenceCode(p,'stateCode',''));
+      }
+      function backupRecipient(d) {
+        let role = regionalRoomRole();
+        return role == 'state_situation_room_officer' ? regionalRoomRead(d)
+          : role == 'national_situation_room_officer' ? nationalRoomRead(d)
+          : nationalPresidentialRead(d, request.auth.uid);
+      }
+      allow create: if signedIn() && stateSender(request.resource.data)
+        && id.split('~').size() == 2 && id.split('~')[0] == request.auth.uid
+        && id.split('~')[1].matches('[A-Za-z0-9]{20}')
+        && request.resource.data.keys().hasOnly(['agentUid','stateCode','electionType','candidateId','message','callbackPhone','createdAt'])
+        && wardEvidenceHasText(request.resource.data.message) && request.resource.data.message.size() <= 2000
+        && request.resource.data.callbackPhone is string
+        && request.resource.data.callbackPhone.matches('[+][1-9][0-9]{6,14}')
+        && request.resource.data.createdAt == request.time;
+      allow get: if signedIn() && (stateSender(resource.data) || backupRecipient(resource.data));
+      allow list: if signedIn() && backupRecipient(resource.data);
+    }
+
     match /stateEvidenceUploads/{roomRecord} {
       allow read: if signedIn()
         && (

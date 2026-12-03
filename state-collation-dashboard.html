@@ -84,6 +84,13 @@
 .hidden{display:none!important}
 .lga-callback{display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;min-height:44px;margin-top:8px;padding:8px 14px;color:#08573f;background:#edf6f1;border:1px solid #a7c5b9;border-radius:10px;font-weight:650;text-decoration:none}.lga-callback:focus-visible{outline:2px solid #087252;outline-offset:2px}
 #stateBackupItems{margin:0;padding:0;list-style:none}#stateBackupItems li{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}#stateBackupItems small{display:block;margin-top:4px}#stateBackupItems p{white-space:pre-wrap;line-height:1.5;margin:.5rem 0 0}#retryBackupInbox[hidden]{display:none}
+.state-support-toggle{display:block;width:100%;min-height:48px;text-align:left;margin:8px 0;color:#095d45;border:1px solid #a9c6b9;background:#f6faf8}
+#stateSupportForm{padding:16px 0}
+#stateSupportForm[hidden]{display:none}
+#stateSupportForm .field{margin:12px 0}
+#stateSupportForm input,#stateSupportForm textarea{box-sizing:border-box;width:100%;font-size:16px}
+#stateSupportForm button{min-height:44px}
+#stateSupportStatus:empty{display:none}
 </style></head><body>
 <div id="sessionLoading" class="session-loading">
   <p role="status">Opening your State Collation dashboard…</p>
@@ -99,6 +106,17 @@
 <section class="view" id="view-overview"><div class="eyebrow">Assigned collation area</div><h1 id="welcomeTitle">State Dashboard</h1><p class="sub">Review submitted Local Government collations and prepare the State collation record.</p><div class="assigned"><h2 id="stateTitle">Loading assigned State…</h2><p>State-level election collation</p><div class="geo"><div><small>Election</small><b id="electionTitle">—</b></div><div><small>Candidate</small><b id="candidateTitle">—</b></div><div><small>Assigned State code</small><b id="stateCodeTitle">—</b></div></div></div><div class="stats"><div class="stat"><small>Registered LGAs</small><strong id="statLgas">—</strong></div><div class="stat"><small>LGA collations received</small><strong id="statReceived">—</strong></div><div class="stat"><small>LGAs awaiting collation</small><strong id="statPending">—</strong></div><div class="stat"><small>Reported valid votes</small><strong id="statVotes">—</strong></div></div><div class="panel"><div class="panelhead"><h2>Local Government collation progress</h2><span class="tag">Live</span></div><div id="progressSummary" class="muted">Loading progress…</div><div id="progressTable" class="tablewrap" style="margin-top:12px"></div></div></section>
 <section class="view active" id="view-lgas"><div class="panel"><div class="panelhead"><h2>State Collation Dashboard</h2><div class="filters"><input id="lgaSearch" placeholder="Search Local Government…"><select id="lgaStatus"><option value="">All LGAs</option><option value="expose">Expose</option><option value="violence">Violence</option><option value="successful">Successful</option><option value="ec8c">EC8C received</option><option value="collation">Completed collation</option></select></div></div><div id="lgaCount" class="muted" style="margin:0 0 12px">Loading assigned LGAs…</div><p class="feed-notice" id="feedNotice" role="status"></p><div id="lgaTable" class="tablewrap"><div class="empty">Loading Local Government collation records…</div></div>
 <button type="button" class="btn" id="stateUploadButton" aria-controls="view-uploads" disabled><span>Upload</span><span aria-hidden="true">→</span></button>
+<button type="button" class="btn secondary state-support-toggle" id="stateSupportToggle" aria-expanded="false" aria-controls="stateSupportForm" disabled>Backup Request</button>
+<form id="stateSupportForm" hidden>
+  <h2>Send a backup request</h2>
+  <p class="muted">Send to <strong>State Situation Room, National Collation Agent and National Situation Room</strong></p>
+  <div class="field"><label for="stateSupportMessage">What support does your state need?</label>
+    <textarea id="stateSupportMessage" required rows="5" maxlength="2000" placeholder="Describe the situation and where support is needed."></textarea></div>
+  <div class="field"><label for="stateSupportPhone">Phone number for this request</label>
+    <input id="stateSupportPhone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="64" placeholder="Enter your callback number"></div>
+  <button class="btn" type="submit" id="stateSupportSend">Send request</button>
+  <p class="muted" aria-live="polite" role="status" id="stateSupportStatus"></p>
+</form>
 <button type="button" class="btn secondary" data-goto="backup">LGA Backup Requests<span id="backupCount"></span></button>
 </div></section>
 <section class="view" id="view-backup">
@@ -718,6 +736,101 @@ function renderAll(){
     $('validVotes').value = ''; $('rejectedVotes').value = '';
   }
 }
+const supportForm = $('stateSupportForm'), supportToggle = $('stateSupportToggle');
+const supportMessage = $('stateSupportMessage'), supportPhone = $('stateSupportPhone');
+let supportAttempt = null, supportBusy = false;
+function resetOutgoingSupport() {
+  supportForm.reset();
+  supportForm.hidden = true;
+  supportToggle.disabled = true;
+  supportToggle.setAttribute('aria-expanded','false');
+  supportBusy = false;
+  supportAttempt = null;
+  supportMessage.readOnly = supportPhone.readOnly = $('stateSupportSend').disabled = false;
+  supportPhone.setCustomValidity('');
+  supportMessage.setCustomValidity('');
+  $('stateSupportStatus').textContent = '';
+}
+supportToggle.addEventListener('click', () => {
+  supportForm.hidden = !supportForm.hidden;
+  supportToggle.setAttribute('aria-expanded',String(!supportForm.hidden));
+  if (!supportForm.hidden) supportMessage.focus();
+});
+function callbackNumber(value) {
+  const trimmed = value.trim();
+  if (!/^[+]?[0-9 ().-]+$/.test(trimmed)) return '';
+  let number = trimmed.replace(/[ ().-]/g,'').replace(/^00/,'+');
+  if (/^0[0-9]{10}$/.test(number)) number = '+234' + number.slice(1);
+  if (/^234[0-9]{10}$/.test(number)) number = '+' + number;
+  return /^[+][1-9][0-9]{6,14}$/.test(number) ? number : '';
+}
+supportForm.addEventListener('input', () => {
+  supportPhone.setCustomValidity('');
+  supportMessage.setCustomValidity('');
+  $('stateSupportStatus').textContent = '';
+});
+supportForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const uid = auth.currentUser?.uid, session = stateSession;
+  if (!uid || uid !== user?.uid || supportToggle.disabled || supportBusy) return;
+  const sameSession = () => session === stateSession && uid === auth.currentUser?.uid;
+  const message = supportMessage.value.trim(), callbackPhone = callbackNumber(supportPhone.value);
+  if (!message || message.length > 2000) {
+    supportMessage.setCustomValidity('Enter a request of up to 2,000 characters.');
+    supportMessage.reportValidity(); return;
+  }
+  if (!callbackPhone) {
+    supportPhone.setCustomValidity('Enter a Nigerian phone number or an international number starting with +.');
+    supportPhone.reportValidity(); return;
+  }
+  const {stateCode,electionType,candidateId} = assignment;
+  const record = {agentUid:uid,stateCode,electionType,candidateId,message,callbackPhone};
+  const key = 'eyes:state-support:' + JSON.stringify([uid,stateCode,electionType,candidateId]);
+  const status = $('stateSupportStatus');
+  supportBusy = supportMessage.readOnly = supportPhone.readOnly = $('stateSupportSend').disabled = true;
+  status.textContent = 'Sending…';
+  try {
+    const payload = JSON.stringify([message,callbackPhone]);
+    let signature;
+    if (globalThis.crypto?.subtle && typeof TextEncoder === 'function') {
+      const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
+      signature = Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+    }
+    if (!sameSession()) return;
+    if (!supportAttempt && signature) {
+      try { supportAttempt = JSON.parse(sessionStorage.getItem(key)); } catch {}
+    }
+    if (!supportAttempt || (signature ? supportAttempt.signature !== signature : supportAttempt.payload !== payload)
+        || !/^[a-zA-Z0-9]{20}$/.test(supportAttempt.nonce)) {
+      const nonce = doc(collection(db,'stateBackupRequests')).id;
+      supportAttempt = signature ? {signature,nonce} : {payload,nonce};
+      if (signature) { try { sessionStorage.setItem(key,JSON.stringify(supportAttempt)); } catch {} }
+    }
+    const ref = doc(db,'stateBackupRequests',uid + '~' + supportAttempt.nonce);
+    try { await setDoc(ref,{...record,createdAt:serverTimestamp()}); }
+    catch (err) {
+      if (!sameSession()) return;
+      if (!['permission-denied','unavailable','deadline-exceeded','already-exists','unknown'].includes(err.code)) throw err;
+      let snapshot;
+      try { snapshot = await getDocFromServer(ref); } catch { throw err; }
+      if (!snapshot.exists() || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites ||
+          !Object.entries(record).every(([k,v])=>snapshot.data()[k]===v)) throw err;
+    }
+    if (!sameSession()) return;
+    supportAttempt = null;
+    try { sessionStorage.removeItem(key); } catch {}
+    supportMessage.value = '';
+    status.textContent = 'Submitted';
+  } catch (err) {
+    if (sameSession()) status.textContent = err.code === 'permission-denied'
+      ? 'Your account could not send this request. Ask your administrator to check your assignment and access.'
+      : err.code === 'resource-exhausted' ? 'The service limit was reached. Please retry later.'
+      : 'Delivery could not be confirmed. Retry with the same message and number.';
+  } finally {
+    if (sameSession()) supportBusy = supportMessage.readOnly = supportPhone.readOnly = $('stateSupportSend').disabled = false;
+  }
+});
+
 let stopBackupInbox, inboxGeneration = 0;
 function clearBackupInbox() {
   inboxGeneration++;
@@ -775,7 +888,7 @@ function watchBackupInbox() {
   });
 }
 $('retryBackupInbox').addEventListener('click', watchBackupInbox);
-async function loadProfile(u,session){const userSnap=await getDoc(doc(db,'users',u.uid)),userData=userSnap.exists()?userSnap.data():{};let agentData={};try{const agentSnap=await getDoc(doc(db,'electionAgents',u.uid));if(agentSnap.exists())agentData=agentSnap.data()}catch(err){console.warn('Could not read electionAgents; falling back to users profile.',err)}if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;user=u;const a=Object.keys(agentData).length?agentData:userData;const role=roleName(a)||roleName(userData);if(!['state_collation_agent','state_collation'].includes(role))throw new Error('This signed-in account is not assigned to the State Collation Agent role. Ask the Super Admin to check agentRole in electionAgents/{uid} or users/{uid}.');if(a.active===false||a.status==='disabled'||userData.active===false||userData.status==='disabled')throw new Error('Your account is disabled. Contact the Super Admin.');profile={...userData,...a};loadAssignment(a);$('sideName').textContent=first(profile.fullName,u.displayName,u.email,'State Agent');$('sideScope').textContent=assignment.state;$('topName').textContent=first(profile.fullName,u.email,'');$('welcomeTitle').textContent=`${assignment.state} State Collation Dashboard`;$('stateTitle').textContent=assignment.state;$('stateCodeTitle').textContent=assignment.stateCode;$('electionTitle').textContent=assignment.electionName;$('candidateTitle').textContent=assignment.candidateName||'Not specified';$('collationDate').value=new Date().toISOString().slice(0,10);renderProfile();await loadData()}
+async function loadProfile(u,session){const userSnap=await getDoc(doc(db,'users',u.uid)),userData=userSnap.exists()?userSnap.data():{};let agentData={};try{const agentSnap=await getDoc(doc(db,'electionAgents',u.uid));if(agentSnap.exists())agentData=agentSnap.data()}catch(err){console.warn('Could not read electionAgents; falling back to users profile.',err)}if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;user=u;const a=Object.keys(agentData).length?agentData:userData;const role=roleName(a)||roleName(userData);if(!['state_collation_agent','state_collation'].includes(role))throw new Error('This signed-in account is not assigned to the State Collation Agent role. Ask the Super Admin to check agentRole in electionAgents/{uid} or users/{uid}.');if(a.active===false||a.status==='disabled'||userData.active===false||userData.status==='disabled')throw new Error('Your account is disabled. Contact the Super Admin.');profile={...userData,...a};loadAssignment(a);supportPhone.value=typeof userData.phone==='string'?userData.phone:'';$('sideName').textContent=first(profile.fullName,u.displayName,u.email,'State Agent');$('sideScope').textContent=assignment.state;$('topName').textContent=first(profile.fullName,u.email,'');$('welcomeTitle').textContent=`${assignment.state} State Collation Dashboard`;$('stateTitle').textContent=assignment.state;$('stateCodeTitle').textContent=assignment.stateCode;$('electionTitle').textContent=assignment.electionName;$('candidateTitle').textContent=assignment.candidateName||'Not specified';$('collationDate').value=new Date().toISOString().slice(0,10);renderProfile();await loadData()}
 $('loginForm').addEventListener('submit',e=>e.preventDefault());$('logoutBtn').addEventListener('click',async()=>{unsubs.forEach(f=>f());await signOut(auth);window.location.replace('index.html')});let stateSession=0;
 function showSessionView(id) {
   for (const view of ['sessionLoading', 'loginView', 'appView']) {
@@ -783,7 +896,7 @@ function showSessionView(id) {
   }
 }
 onAuthStateChanged(auth,async u=>{
-  clearBackupInbox();
+  clearBackupInbox(); resetOutgoingSupport();
   stopSavedItems();verifiedUploads=null;verifiedFinal=null;const session=++stateSession;
   uploadGroup=''; uploadAction=''; uploadBusy=false; pendingMedia=null;
   uploadPanel.replaceChildren(); $('uploadBack').disabled=false; $('stateUploadButton').disabled=true;
@@ -804,6 +917,9 @@ onAuthStateChanged(auth,async u=>{
     if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;
     renderAll();
     showSessionView('appView');watchBackupInbox();watchRegional(); $('stateUploadButton').disabled=false;
+    const canSendSupport = assignment.electionType === 'presidential';
+    supportToggle.disabled = !canSendSupport;
+    supportToggle.hidden = !canSendSupport;
   }catch(err){
     if(session!==stateSession)return;
     console.error(err);
