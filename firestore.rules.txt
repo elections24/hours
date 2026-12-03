@@ -1289,20 +1289,35 @@ service cloud.firestore {
           );
       }
 
+      function registeredPhone(d) {
+        let phone = userData(request.auth.uid).get('phone', '');
+        return phone is string && phone.size() <= 64 && wardEvidenceHasText(phone)
+          && d.get('senderPhone', '') == phone;
+      }
+
       allow create: if signedIn()
         && assignedBackupAgent(request.resource.data, true)
         && request.resource.data.keys().hasOnly([
           'agentUid', 'stateCode', 'lgaCode', 'wardCode',
           'electionType', 'candidateId', 'wardName',
-          'agentName', 'message', 'createdAt'
+          'agentName', 'message', 'createdAt', 'senderPhone', 'phoneVerifiedAt'
         ])
+        && (!('senderPhone' in request.resource.data) || registeredPhone(request.resource.data))
+        && (!('phoneVerifiedAt' in request.resource.data)
+          || ('senderPhone' in request.resource.data && request.resource.data.phoneVerifiedAt == request.time))
         && request.resource.data.createdAt == request.time
         && request.resource.data.wardName is string
         && request.resource.data.agentName is string
         && wardEvidenceHasText(request.resource.data.message)
         && request.resource.data.message.size() <= 2000;
 
-      allow get: if !isRegionalRoomOfficer()
+      allow update: if signedIn()
+        && assignedBackupAgent(resource.data, true)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['senderPhone', 'phoneVerifiedAt'])
+        && registeredPhone(request.resource.data)
+        && request.resource.data.phoneVerifiedAt == request.time;
+
+      allow get, list: if !isRegionalRoomOfficer()
         && signedIn()
         && assignedBackupAgent(resource.data, true);
 

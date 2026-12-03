@@ -772,6 +772,14 @@ function contactSlot(ward, uid, submitted) {
   return '<div class="lga-ward-contact" data-area-ward="'+esc(ward)+'"' +
     (submitted ? ' data-contact-sender="'+esc(uid)+'"' : '') + '></div>';
 }
+const requestContacts = new WeakMap();
+function attachRequestContact(slot, row) {
+  const uid = validSender(row);
+  if (uid && uid === row.agentUid && sameArea(row) && row.wardCode === slot.dataset.areaWard &&
+      typeof row.phoneVerifiedAt?.toMillis === 'function' && requestDialNumber(row.senderPhone)) {
+    requestContacts.set(slot, {uid, wardCode:row.wardCode, fullName:row.agentName, phone:row.senderPhone});
+  }
+}
 function contactCard(contact) {
   const box = document.createElement('div'), name = document.createElement('strong');
   name.textContent = contact.fullName || 'Ward agent';
@@ -796,6 +804,11 @@ async function paintContact(slot) {
   }
   const uid = slot.dataset.contactSender;
   if (!uid) {slot.textContent = 'The sender could not be verified for this record.';return;}
+  const confirmed = requestContacts.get(slot);
+  if (confirmed && confirmed.uid === uid && confirmed.wardCode === ward) {
+    slot.replaceChildren(contactCard(confirmed));
+    return;
+  }
   let contact = directory.get(uid);
   if (!contact) {
     slot.textContent = 'Looking up the sender…';
@@ -968,6 +981,7 @@ wardInboxButton.addEventListener('click', () => {
       const slot=document.createElement('div'); slot.className='lga-ward-contact';
       slot.dataset.areaWard=row.wardCode || '';
       slot.dataset.contactSender=sameArea(row) ? validSender(row) : '';
+      attachRequestContact(slot,row);
       item.append(title,sender,message,slot);
       backupItems.append(item);
       void paintContact(slot);

@@ -1964,8 +1964,9 @@ async function restoreOwnBackupPhones(scope) {
     const history = await getDocsFromServer(query(collection(db,'wardBackupRequests'),...filters));
     for (const snap of history.docs) {
       if (auth.currentUser?.uid !== uid) return;
-      if (snap.data().agentUid === uid && !wardCallbackNumber(snap.data().senderPhone)) {
-        await updateDoc(snap.ref,{senderPhone});
+      const saved = snap.data();
+      if (saved.agentUid === uid && (saved.senderPhone !== senderPhone || !saved.phoneVerifiedAt?.toMillis)) {
+        await updateDoc(snap.ref,{senderPhone,phoneVerifiedAt:serverTimestamp()});
       }
     }
   } catch (error) {
@@ -2003,7 +2004,7 @@ $('wardBackupForm').addEventListener('submit', async event => {
       throw Error('Ask your administrator to correct the phone number on your registration, then retry.');
     }
     if (auth.currentUser?.uid !== scope.agentUid) throw Error('Your signed-in account changed.');
-    const record = {...scope, senderPhone, wardName:assignment.ward || scope.wardCode,
+    const record = {...scope, senderPhone, phoneVerifiedAt:serverTimestamp(), wardName:assignment.ward || scope.wardCode,
       agentName:first(profile.fullName,agent.fullName,user.displayName,'Ward agent'),
       message,createdAt:serverTimestamp()};
     feedback.textContent = 'Sending your request…';
