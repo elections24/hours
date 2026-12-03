@@ -1329,6 +1329,45 @@ service cloud.firestore {
         && assignedBackupAgent(resource.data, false);
     }
 
+    match /lgaBackupRequests/{state}/elections/{election}/candidates/{candidate}/requests/{id} {
+      function backupAssignment() {
+        let uid = request.auth.uid;
+        return hasAgentDoc(uid) ? agentData(uid) : userData(uid);
+      }
+      function backupScopeMatches(a) {
+        let account = userData(request.auth.uid);
+        return account.get('active',true) == true && account.get('status','active') == 'active'
+          && a.get('active',false) == true && a.get('status','') == 'active'
+          && wardEvidenceFieldMatches(state,wardEvidenceCode(a,'stateCode',''))
+          && wardEvidenceFieldMatches(election,a.get('electionType',''))
+          && wardEvidenceFieldMatches(candidate,a.get('candidateId',''));
+      }
+      function ownLgaRequest() {
+        let a = backupAssignment();
+        let parts = id.split('~');
+        return backupScopeMatches(a) && a.get('agentRole',a.get('role','')) in
+          ['local_government_collation_agent','local_government_collation','lga_collation_agent']
+          && parts.size() == 3 && parts[0] == request.auth.uid
+          && wardEvidenceFieldMatches(parts[1],wardEvidenceCode(a,'lgaCode',''))
+          && parts[2].matches('[A-Za-z0-9]{20}');
+      }
+      function assignedStateAgent() {
+        let a = backupAssignment();
+        return backupScopeMatches(a)
+          && a.get('agentRole',a.get('role','')).lower().matches('state[ _-]+collation([ _-]+agent)?');
+      }
+      allow get: if signedIn() && (ownLgaRequest() || assignedStateAgent());
+      allow list: if signedIn() && assignedStateAgent();
+      allow create: if signedIn() && ownLgaRequest()
+        && request.resource.data.keys().hasOnly(['agentUid','lgaCode','message','callbackPhone','createdAt'])
+        && request.resource.data.agentUid == request.auth.uid
+        && request.resource.data.lgaCode == id.split('~')[1]
+        && wardEvidenceHasText(request.resource.data.message) && request.resource.data.message.size() <= 2000
+        && request.resource.data.callbackPhone is string
+        && request.resource.data.callbackPhone.matches('[+][1-9][0-9]{6,14}')
+        && request.resource.data.createdAt == request.time;
+    }
+
     match /backupRequests/{id} {
 
       allow create: if assignmentMatches(request.resource.data)

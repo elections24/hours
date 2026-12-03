@@ -119,7 +119,8 @@
 #lgaBackupToggle {min-height:44px;}
 #lgaBackupPanel, #lgaBackupList {margin:12px 0 0;max-width:720px;}
 #lgaBackupPanel label {display:block;font-weight:700;margin-bottom:8px;}
-#lgaBackupText {width:100%;box-sizing:border-box;resize:vertical;padding:12px 14px;border:1px solid #b5c7bc;border-radius:10px;font:inherit;font-size:16px;line-height:1.5;color:inherit;}
+#lgaBackupPhone {min-height:44px;margin-bottom:12px;}
+#lgaBackupText, #lgaBackupPhone {width:100%;box-sizing:border-box;resize:vertical;padding:12px 14px;border:1px solid #b5c7bc;border-radius:10px;font:inherit;font-size:16px;line-height:1.5;color:inherit;}
 #lgaBackupHint {display:block;margin:5px 0;}
 .lga-ward-contact{margin:5px 0;font-size:.86rem;line-height:1.4}.lga-ward-contact strong{display:block}.lga-ward-contact .ward-call{margin-top:3px;min-height:44px;font-variant-numeric:tabular-nums}
 #wardInboxButton {grid-column:1/-1;}
@@ -240,6 +241,8 @@
         <label for="lgaBackupText">Write a backup request</label>
         <textarea id="lgaBackupText" rows="5" maxlength="2000" required placeholder="Describe the support you need and the location." aria-describedby="lgaBackupHint"></textarea>
         <small class="muted" id="lgaBackupHint">Your State Collation Agent will receive this request.</small>
+        <label for="lgaBackupPhone">Phone number for this request</label>
+        <input id="lgaBackupPhone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="64" placeholder="Enter your callback number">
         <button type="submit" class="btn" id="sendBackupBtn" disabled>Send to State Collation Agent</button>
         <p id="backupSendStatus" role="status" aria-live="polite"></p>
         </form>
@@ -726,6 +729,7 @@ function renderManualForms(forms) {
 const backupToggle = $('lgaBackupToggle');
 const backupPanel = $('lgaBackupPanel');
 const backupText = $('lgaBackupText');
+const backupPhone = $('lgaBackupPhone');
 const wardInboxButton = $('wardInboxButton');
 const wardInboxLabel = $('wardInboxLabel');
 const backupList = $('lgaBackupList');
@@ -738,7 +742,7 @@ function updateBackupControls() {
   const current = outgoingBackup;
   const locked = !current || current.busy;
   sendBackupBtn.disabled = locked || !backupText.value.trim();
-  backupText.readOnly = locked;
+  backupText.readOnly = backupPhone.readOnly = locked;
   sendBackupBtn.textContent = current?.busy ? 'Sending…' : 'Send to State Collation Agent';
 }
 function requestDialNumber(value) {
@@ -878,9 +882,10 @@ function resetBackupPanel() {
   backupToggle.disabled = true;
   wardInboxButton.disabled = true;
   backupToggle.setAttribute('aria-expanded','false');
-  backupText.value = '';
+  backupText.value = backupPhone.value = '';
+  backupPhone.setCustomValidity('');
 }
-function enableBackupPanel(uid) {
+function enableBackupPanel(uid, registeredPhone) {
   if (uid !== auth.currentUser?.uid) return;
   const fields = ['stateCode','lgaCode','electionType','candidateId'];
   if (!fields.every(k => assignment[k] && assignment[k] !== 'undefined')) return;
@@ -889,10 +894,15 @@ function enableBackupPanel(uid) {
   const inbox = collection(db, 'lgaBackupRequests', stateCode, 'elections', electionType,
     'candidates', candidateId, 'requests');
   outgoingBackup = {uid, inbox, lgaCode, busy:false, key:'eyes:backup-send:'+JSON.stringify([uid,backupScope])};
+  backupPhone.value = typeof registeredPhone === 'string' ? registeredPhone : '';
   backupToggle.disabled = false;
   wardInboxButton.disabled = false;
   updateBackupControls();
 }
+backupPhone.addEventListener('input', () => {
+  backupPhone.setCustomValidity('');
+  $('backupSendStatus').textContent = '';
+});
 backupText.addEventListener('input', () => {
   $('backupSendStatus').textContent = '';
   updateBackupControls();
@@ -902,11 +912,17 @@ $('sendStateBackup').addEventListener('submit', async event => {
   const current = outgoingBackup;
   const message = backupText.value.trim();
   if (!current || current.uid !== auth.currentUser?.uid || current.busy || !message) return;
+  const callbackPhone = requestDialNumber(backupPhone.value);
+  if (!callbackPhone.startsWith('+')) {
+    backupPhone.setCustomValidity('Enter an 11-digit Nigerian mobile number or an international number starting with +.');
+    backupPhone.reportValidity();
+    return;
+  }
   current.busy = true;
   $('backupSendStatus').textContent = '';
   updateBackupControls();
   try {
-    const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(message));
+    const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([message,callbackPhone])));
     const signature = Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,'0')).join('');
     if (!current.attempt) {
       try { current.attempt = JSON.parse(sessionStorage.getItem(current.key)); } catch {}
@@ -921,11 +937,11 @@ $('sendStateBackup').addEventListener('submit', async event => {
       const previous = await transaction.get(ref);
       if (previous.exists()) {
         const saved = previous.data();
-        if (saved.agentUid === current.uid && saved.lgaCode === current.lgaCode && saved.message === message) return;
+        if (saved.agentUid === current.uid && saved.lgaCode === current.lgaCode && saved.message === message && saved.callbackPhone === callbackPhone) return;
         throw Error('Receipt mismatch');
       }
       transaction.set(ref, {
-        agentUid: current.uid, lgaCode: current.lgaCode, message, createdAt: serverTimestamp()
+        agentUid: current.uid, lgaCode: current.lgaCode, message, callbackPhone, createdAt: serverTimestamp()
       });
     });
     if (outgoingBackup === current && auth.currentUser?.uid === current.uid) {
@@ -1243,7 +1259,7 @@ async function loadProfile(u){
  if(!isLgaRole)throw new Error('This signed-in account is not assigned to the Local Government Collation Agent role. Ask the Super Admin to check the role in users/{uid}.');
  if(a.active===false||a.status==='disabled'||userData.active===false||userData.status==='disabled')throw new Error('Your account is disabled. Contact the Super Admin.');
  profile={...userData,...a};
- loadAssignment(a); enableBackupPanel(u.uid); $('lgaUploadButton').disabled=false;
+ loadAssignment(a); enableBackupPanel(u.uid,userData.phone); $('lgaUploadButton').disabled=false;
  $('sideName').textContent=first(profile.fullName,u.displayName,u.email,'LGA Agent');
  $('sideScope').textContent=`${assignment.lga} · ${assignment.state}`;
  $('topName').textContent=first(profile.fullName,u.email,'');
