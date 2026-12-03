@@ -19,7 +19,7 @@
 </section>
 <div id="appView" class="app hidden">
 <header class="topbar"><button class="mobile-menu" id="mobileMenu">☰ Menu</button><div class="brand">◉ THE EYES <small>Election Monitoring &amp; Reporting System</small></div><div class="top-right"><button id="logoutBtn">Sign out</button></div></header>
-<div class="layout"><aside id="sidebar"><div class="nav-label">Administration</div><button class="navbtn active" data-page="dashboard">▦ Dashboard</button><button class="navbtn" data-page="register">＋ Register Agent</button><button class="navbtn" data-page="agents">♙ Registered Agents</button><button class="navbtn" data-page="geography">⌖ Geographical Administration</button><button class="navbtn" data-page="status">◉ Agent Account Status</button><button class="navbtn" data-page="settings">⚙ Firebase &amp; Data Guide</button></aside>
+<div class="layout"><aside id="sidebar"><div class="nav-label">Administration</div><button class="navbtn active" data-page="dashboard">▦ Dashboard</button><button class="navbtn" data-page="register">＋ Register Agent</button><button class="navbtn" data-page="geoAgent">⌖ Register Geography Agent</button><button class="navbtn" data-page="agents">♙ Registered Agents</button><button class="navbtn" data-page="geography">⌖ Geographical Administration</button><button class="navbtn" data-page="status">◉ Agent Account Status</button><button class="navbtn" data-page="settings">⚙ Firebase &amp; Data Guide</button></aside>
 <main>
 <section class="page" id="dashboardPage"><div class="pagehead"><div><h1>Super Admin Dashboard</h1><p class="sub">Manage election agents, election assignments, and geographical access.</p></div><span class="pill">Super Admin access</span></div>
 <div class="cards"><div class="stat"><div class="label">Registered agents</div><strong id="statAgents">—</strong></div><div class="stat"><div class="label">Active agents</div><strong id="statActive">—</strong></div><div class="stat"><div class="label">Disabled agents</div><strong id="statDisabled">—</strong></div><div class="stat"><div class="label">Election types</div><strong>4</strong></div></div>
@@ -58,6 +58,27 @@
 <div class="actions"><button class="btn primary" id="createAgentBtn">Create Account</button><button class="btn secondary" type="reset">Clear</button></div><div id="agentNotice" class="notice"></div><button id="syncWardContacts" type="button" class="btn secondary">Synchronise registered agent phones</button><p id="syncWardStatus" role="status"></p>
 </form>
 
+</section>
+
+<section class="page hidden" id="geoAgentPage">
+ <div class="pagehead"><div><h1>Register Geographical Agent</h1><p class="sub">Assign an agent to an existing State and Local Government Area.</p></div><span class="pill">Geography access only</span></div>
+ <form id="geoAgentForm" class="panel">
+  <div class="grid">
+   <div class="field"><label for="geoAgentState">Existing State *</label><select id="geoAgentState" required><option value="">Loading States…</option></select></div>
+   <div class="field"><label for="geoAgentLga">Existing Local Government Area *</label><select id="geoAgentLga" required disabled><option value="">Select State first</option></select></div>
+   <div class="field"><label for="geoAgentName">Full Name *</label><input id="geoAgentName" required autocomplete="name"></div>
+   <div class="field"><label for="geoAgentUsername">Username *</label><input id="geoAgentUsername" required autocomplete="username"></div>
+   <div class="field"><label for="geoAgentEmail">Email Address *</label><input id="geoAgentEmail" type="email" required autocomplete="email"></div>
+   <div class="field"><label for="geoAgentPassword">Temporary Password *</label><input id="geoAgentPassword" type="password" minlength="6" required autocomplete="new-password"></div>
+   <div class="field"><label for="geoAgentPhone">Phone Number</label><input id="geoAgentPhone" type="tel"></div>
+   <div class="field"><label for="geoAgentStatus">Account Status</label><select id="geoAgentStatus"><option value="active">Active</option><option value="disabled">Disabled</option></select></div>
+  </div>
+  <div class="geo-notice" style="margin-top:15px">The agent will only be assigned to the selected existing State and LGA. The agent dashboard will allow creating Wards and Polling Units under that LGA. It will not provide access to create or edit States or LGAs.</div>
+  <label class="checkboxrow"><input type="checkbox" id="geoAgentConfirm" required><span>Confirm this geographical assignment.</span></label>
+  <div class="actions"><button class="btn primary" id="geoAgentCreateBtn" type="submit">Create Geography Agent</button><button class="btn secondary" type="reset">Clear Form</button></div>
+  <div id="geoAgentNotice" class="notice"></div>
+ </form>
+ <div class="panel"><h2>Registered Geographical Agents</h2><p class="desc">Accounts created for geographical registration.</p><div id="geoAgentTable" class="tablewrap"><div class="empty">Loading agents…</div></div></div>
 </section>
 <section class="page hidden" id="agentsPage"><div class="pagehead"><div><h1>Registered Agents</h1><p class="sub">Search, inspect, and manage election-specific agent assignments.</p></div><button class="btn primary" data-goto="register">＋ Register Agent</button></div><div class="panel"><div class="grid"><div class="field"><label>Search agents</label><input id="agentSearch" placeholder="Name, username, email, state, election…"></div><div class="field"><label>Filter election</label><select id="agentFilter"><option value="">All elections</option><option value="presidential">Presidential</option><option value="gubernatorial">Gubernatorial</option><option value="senatorial">Senatorial</option><option value="house_of_representatives">House of Representatives</option></select></div></div><div id="agentsTable" class="tablewrap" style="margin-top:15px"><div class="empty">Loading agents…</div></div></div></section>
 <section class="page hidden" id="geographyPage">
@@ -267,7 +288,7 @@ function inecZonesForState(stateName){
 
 
 function notice(id,msg,type='info'){const n=$(id);n.textContent=msg;n.className='notice show '+type}
-function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(page+'Page').classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('sidebar').classList.remove('open');if(page==='agents'||page==='status'||page==='dashboard')loadAgents();if(page==='geography'){reloadGeoStateOptions().catch(console.warn);initGeoManage().catch(console.warn);loadCandidates().catch(console.warn);}}
+function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(page+'Page').classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('sidebar').classList.remove('open');if(page==='agents'||page==='status'||page==='dashboard')loadAgents();if(page==='geography'){reloadGeoStateOptions().catch(console.warn);initGeoManage().catch(console.warn);loadCandidates().catch(console.warn);}if(page==='geoAgent'){loadGeoAgentAssignments().catch(console.warn);renderGeoAgents().catch(console.warn);}}
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));$('mobileMenu').onclick=()=>$('sidebar').classList.toggle('open');
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim().toLowerCase(),$('loginPassword').value)}catch(err){notice('loginNotice',err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
 onAuthStateChanged(auth,async user=>{if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{const snap=await getDoc(doc(db,'users',user.uid)),profile=snap.exists()?snap.data():{};if(profile.role!=='super_admin'||profile.active===false||profile.status==='disabled'){await signOut(auth);notice('loginNotice','Access denied. This account is not an active Super Administrator.','error');return}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');if($('adminEmail'))$('adminEmail').textContent=user.email||'Super Administrator';await loadStates();showPage('dashboard')}catch(err){await signOut(auth);notice('loginNotice','Could not verify Super Admin role. '+(err.message||''),'error')}});
@@ -997,5 +1018,80 @@ $('geoPuLga').addEventListener('change',()=>reloadGeoPuWards().catch(e=>notice('
     if(formId==='geoPuForm'){populateStates('geoPuState');fill($('geoPuLga'),[],'Select State first');fill($('geoPuWard'),[],'Select LGA first');}
   },0));
 });
+
+// =============================================================
+// GEOGRAPHICAL REGISTRATION AGENT — Super Admin provisioning
+// =============================================================
+async function loadGeoAgentAssignments(){
+  const states=await fetchCollection('geographyStates');
+  states.sort((a,b)=>recordName(a).localeCompare(recordName(b)));
+  fill($('geoAgentState'),states,'Select existing State',recordName);
+}
+$('geoAgentState').addEventListener('change',async()=>{
+  const stateId=$('geoAgentState').value;
+  fill($('geoAgentLga'),[],'Loading Local Government Areas…');
+  $('geoAgentLga').disabled=true;
+  if(!stateId){fill($('geoAgentLga'),[],'Select State first');return;}
+  try{
+    const lgas=await fetchCollection('geographyLGAs');
+    const matched=lgas.filter(x=>String(x.stateCode??'').trim()===stateId)
+      .sort((a,b)=>recordName(a).localeCompare(recordName(b)));
+    fill($('geoAgentLga'),matched,matched.length?'Select existing LGA':'No LGAs found for this State',recordName);
+    $('geoAgentLga').disabled=!matched.length;
+  }catch(err){fill($('geoAgentLga'),[],'Could not load LGAs');notice('geoAgentNotice','Unable to load LGAs: '+(err.message||err),'error');}
+});
+$('geoAgentForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const admin=auth.currentUser;
+  if(!admin){notice('geoAgentNotice','Please sign in again.','error');return;}
+  const stateId=$('geoAgentState').value,lgaId=$('geoAgentLga').value;
+  if(!stateId||!lgaId){notice('geoAgentNotice','Select an existing State and Local Government Area.','error');return;}
+  const btn=$('geoAgentCreateBtn');btn.disabled=true;btn.textContent='Creating account…';
+  let created=null;
+  try{
+    const [stateSnap,lgaSnap]=await Promise.all([
+      getDoc(doc(db,'geographyStates',stateId)),getDoc(doc(db,'geographyLGAs',lgaId))
+    ]);
+    if(!stateSnap.exists()||!lgaSnap.exists())throw new Error('The selected State or LGA no longer exists. Reload the dropdowns.');
+    const stateData=stateSnap.data(),lgaData=lgaSnap.data();
+    if(String(lgaData.stateCode??'')!==stateId)throw new Error('The selected LGA does not belong to the selected State.');
+    if(!secondaryApp){secondaryApp=initializeApp(firebaseConfig,'THE_EYES_GEO_AGENT_CREATION');secondaryAuth=getAuth(secondaryApp);}
+    const email=$('geoAgentEmail').value.trim().toLowerCase();
+    const credential=await createUserWithEmailAndPassword(secondaryAuth,email,$('geoAgentPassword').value);
+    created=credential.user;
+    const stateName=recordName({...stateData,id:stateId}),lgaName=recordName({...lgaData,id:lgaId});
+    const status=$('geoAgentStatus').value;
+    const profile={
+      uid:created.uid,fullName:$('geoAgentName').value.trim(),username:$('geoAgentUsername').value.trim(),
+      email,phone:$('geoAgentPhone').value.trim()||null,
+      role:'agent',agentRole:'geographical_registration_agent',agentRoleLabel:'Geographical Registration Agent',
+      geography:{stateCode:stateId,state:stateName,lgaCode:lgaId,lga:lgaName},
+      assignedScope:{scopeLevel:'lga',stateCode:stateId,lgaCode:lgaId},
+      active:status==='active',status,profileIcon:'placeholder',
+      createdBy:admin.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    };
+    const batch=writeBatch(db);
+    batch.set(doc(db,'users',created.uid),profile);
+    batch.set(doc(db,'electionAgents',created.uid),profile);
+    await batch.commit();
+    notice('geoAgentNotice',`Geographical Registration Agent created successfully.\\nName: ${profile.fullName}\\nState: ${stateName}\\nLGA: ${lgaName}\\nEmail: ${email}\\nUID: ${created.uid}\\n\\nGive the agent the sign-in page geographical-registration-agent.html and temporary password securely.`,'success');
+    $('geoAgentForm').reset();fill($('geoAgentLga'),[],'Select State first');$('geoAgentLga').disabled=true;
+    await loadGeoAgentAssignments();await renderGeoAgents();
+  }catch(err){
+    let msg=err.message||'Could not create geographical agent.';
+    if(created)msg+='\\nThe Firebase Auth account was created, but its Firestore profile could not be saved. Check Firestore Rules before retrying.';
+    notice('geoAgentNotice',msg,'error');console.error(err);
+  }finally{btn.disabled=false;btn.textContent='Create Geography Agent';}
+});
+async function renderGeoAgents(){
+  const host=$('geoAgentTable');if(!host)return;
+  try{
+    const snap=await getDocs(collection(db,'electionAgents'));
+    const rows=snap.docs.map(d=>({id:d.id,...d.data()}))
+      .filter(a=>a.agentRole==='geographical_registration_agent');
+    host.innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>State</th><th>Local Government</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.email||'')}</div></td><td>${esc(a.geography?.state||'—')}</td><td>${esc(a.geography?.lga||'—')}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No geographical agents registered yet.</div>';
+  }catch(err){host.innerHTML='<div class="empty">Could not load geographical agents. Check Firestore read rules.</div>';console.warn(err);}
+}
+
 </script>
 </body></html>

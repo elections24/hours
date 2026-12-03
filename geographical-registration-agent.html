@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b5138">
+<title>THE EYES | Geographical Registration</title>
+<style>
+
+:root{--green:#0b5138;--green2:#126747;--gold:#d6a32d;--ink:#18372a;--muted:#6b8175;--bg:#f2f6f3;--line:#dce8df;--white:#fff;--red:#b42318;--shadow:0 12px 35px #1233220d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}.app{min-height:100vh}.topbar{height:auto;min-height:82px;background:var(--green);color:white;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:12px 22px;gap:12px}.topbar>.mobile-menu{justify-self:start}.topbar>.brand{justify-self:center;text-align:center;white-space:nowrap}.topbar>.top-right{justify-self:end}.brand{font-weight:900;letter-spacing:2px;font-size:20px}.brand small{display:block;font-size:10px;letter-spacing:1px;font-weight:500;opacity:.8}.top-right{display:flex;align-items:center;justify-content:flex-end;gap:12px;font-size:12px}.top-right button{background:#ffffff18;color:white;border:1px solid #ffffff40;border-radius:9px;padding:9px 13px}.layout{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:calc(100vh - 70px)}aside{background:#fff;border-right:1px solid var(--line);padding:18px 12px}.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:#8aa092;font-weight:bold;padding:12px}.navbtn{width:100%;text-align:left;border:0;background:transparent;padding:12px 14px;border-radius:10px;color:#385648;font-weight:600;margin:2px 0}.navbtn:hover,.navbtn.active{background:#eaf4ee;color:var(--green)}main{padding:25px;min-width:0}.pagehead{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;flex-wrap:wrap;margin-bottom:22px}.pagehead h1{margin:0;font-size:27px}.sub{color:var(--muted);margin:6px 0 0;font-size:13px}.pill{display:inline-block;border-radius:30px;background:#e9f4ed;color:var(--green);font-size:11px;font-weight:bold;padding:5px 9px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}.stat,.panel{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.stat{padding:17px}.stat .label{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:27px;margin-top:5px;color:var(--green)}.panel{padding:20px;margin-bottom:18px}.panel h2{margin:0 0 5px;font-size:17px}.panel .desc{font-size:12px;color:var(--muted);margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{min-width:0}.field.full{grid-column:1/-1}label{display:block;font-size:12px;font-weight:bold;margin:0 0 6px;color:#385648}input,select,textarea{width:100%;border:1px solid #d5e2d9;border-radius:9px;background:white;padding:11px 12px;color:var(--ink);outline:none}input:focus,select:focus,textarea:focus{border-color:#4d9672;box-shadow:0 0 0 3px #0b513812}input[readonly]{background:#f4f7f5}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.btn{border:0;border-radius:9px;padding:11px 15px;font-weight:bold}.primary{background:var(--green);color:white}.secondary{background:#edf4ef;color:var(--green);border:1px solid var(--line)}.danger{background:#fff0ef;color:var(--red);border:1px solid #f5d1cd}.notice{display:none;padding:12px;border-radius:9px;margin-top:13px;font-size:12px;white-space:pre-wrap}.notice.show{display:block}.notice.error{background:#fff0ef;color:#a12820}.notice.success{background:#eaf6ee;color:#17633e}.notice.info{background:#eef5fb;color:#23547b}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:680px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #e6eee8;font-size:12px;vertical-align:top}th{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:#718679;background:#f8faf8}.status{font-size:11px;border-radius:20px;padding:4px 8px;background:#edf4ef;color:#226344}.status.disabled{background:#fff0ef;color:#a12820}.rowactions{display:flex;gap:6px;flex-wrap:wrap}.smallbtn{font-size:11px;padding:6px 9px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--green)}.smallbtn.red{color:var(--red)}.helper{font-size:11px;color:var(--muted);margin-top:5px}.sectionstep{border-left:3px solid var(--gold);padding-left:12px;margin:18px 0 12px;font-weight:bold}.inline{display:flex;gap:8px;align-items:center}.inline>*{flex:1}.checkboxrow{display:flex;gap:8px;align-items:flex-start;font-size:12px;margin-top:13px}.checkboxrow input{width:auto;margin-top:3px}.geo-notice{border:1px dashed #c6d9cc;border-radius:10px;background:#f8fbf9;padding:13px;color:#526b5b;font-size:12px}.empty{text-align:center;color:var(--muted);padding:25px}.login-card{max-width:440px;margin:8vh auto;background:white;padding:28px;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.login-card h1{margin:7px 0}.footer{text-align:center;color:#8aa092;font-size:11px;padding:18px}.mobile-menu{display:none}
+@media(max-width:950px){.cards{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:190px minmax(0,1fr)}main{padding:17px}}
+@media(max-width:650px){.layout{display:block}aside{display:none;border-bottom:1px solid var(--line)}aside.open{display:block}.mobile-menu{display:inline-block;background:#ffffff20;color:white;border:1px solid #ffffff50;border-radius:8px;padding:8px 11px}.topbar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:12px 10px;gap:5px}.topbar>.brand{font-size:17px;letter-spacing:1.3px}.topbar>.brand small{font-size:8px;letter-spacing:.25px}.top-right button{padding:8px 9px;white-space:nowrap}main{padding:13px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.cards{gap:8px}.stat{padding:12px}.stat strong{font-size:23px}.pagehead h1{font-size:23px}}
+
+.profile-icon{width:48px;height:48px;border-radius:50%;background:#eaf4ee;color:var(--green);display:grid;place-items:center;font-size:24px;border:1px solid var(--line)}
+.scope-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.scope-item{background:#f8fbf9;border:1px solid var(--line);border-radius:10px;padding:12px}
+.scope-item small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;font-weight:bold;letter-spacing:.6px}
+.scope-item strong{display:block;margin-top:4px}
+@media(max-width:650px){.scope-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<section id="loginView" class="login-card">
+ <div class="brand" style="color:var(--green)">◉ THE EYES <small style="color:var(--muted)">Election Monitoring &amp; Reporting System</small></div>
+ <span class="pill">Geographical Registration Agent</span><h1>Agent Sign In</h1>
+ <p class="sub">Sign in with the account assigned to you by the Super Admin.</p>
+ <form id="loginForm">
+  <div class="field" style="margin-top:18px"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="username" required></div>
+  <div class="field" style="margin-top:12px"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+  <button class="btn primary" style="width:100%;margin-top:18px" id="loginBtn">Sign in</button>
+ </form>
+ <div id="loginNotice" class="notice"></div>
+</section>
+<div id="appView" class="app hidden">
+ <header class="topbar">
+  <button class="mobile-menu" id="mobileMenu">☰ Menu</button>
+  <div class="brand">◉ THE EYES <small>Geographical Registration</small></div>
+  <div class="top-right"><button id="logoutBtn">Sign out</button></div>
+ </header>
+ <div class="layout">
+  <aside id="sidebar">
+   <div class="nav-label">Geographical Registration</div>
+   <button class="navbtn active" data-page="home">⌂ My Assignment</button>
+   <button class="navbtn" data-page="wards">＋ Register Wards</button>
+   <button class="navbtn" data-page="polling">＋ Register Polling Units</button>
+   <button class="navbtn" data-page="records">▤ My Records</button>
+  </aside>
+  <main>
+   <section class="page" id="homePage">
+    <div class="pagehead">
+     <div><h1>Geographical Registration</h1><p class="sub">Create and maintain geographical records within your assigned Local Government Area.</p></div>
+     <div class="profile-icon" aria-label="Placeholder profile icon">♙</div>
+    </div>
+    <div class="panel">
+     <h2>My Assigned Location</h2><p class="desc">Your assignment is fixed by the Super Admin.</p>
+     <div class="scope-grid">
+      <div class="scope-item"><small>State</small><strong id="assignedState">Loading…</strong></div>
+      <div class="scope-item"><small>Local Government Area</small><strong id="assignedLga">Loading…</strong></div>
+     </div>
+    </div>
+    <div class="panel">
+     <h2>Registration Activities</h2><p class="desc">Follow the geographical hierarchy: create Wards first, then add Polling Units under each Ward.</p>
+     <div class="actions">
+      <button class="btn primary" data-goto="wards">Register Wards</button>
+      <button class="btn secondary" data-goto="polling">Register Polling Units</button>
+      <button class="btn secondary" data-goto="records">View My Records</button>
+     </div>
+    </div>
+   </section>
+   <section class="page hidden" id="wardsPage">
+    <div class="pagehead"><div><h1>Register Wards</h1><p class="sub">Add wards to your assigned Local Government Area.</p></div><span class="pill">Assigned LGA only</span></div>
+    <form id="wardForm" class="panel">
+     <h2>New Wards</h2><p class="desc">Enter one ward name per line. Existing wards with the same name in this LGA will be skipped.</p>
+     <div class="scope-grid">
+      <div class="scope-item"><small>State</small><strong id="wardStateLabel">—</strong></div>
+      <div class="scope-item"><small>Local Government</small><strong id="wardLgaLabel">—</strong></div>
+     </div>
+     <div class="field" style="margin-top:15px"><label for="wardNames">Ward names *</label><textarea id="wardNames" rows="7" placeholder="Enter one ward name per line" required></textarea></div>
+     <div class="actions"><button class="btn primary" id="saveWardsBtn" type="submit">Create Wards</button><button class="btn secondary" type="reset">Clear</button></div>
+     <div id="wardNotice" class="notice"></div>
+    </form>
+   </section>
+   <section class="page hidden" id="pollingPage">
+    <div class="pagehead"><div><h1>Register Polling Units</h1><p class="sub">Add polling units under a ward belonging to your assigned LGA.</p></div><span class="pill">Assigned LGA only</span></div>
+    <form id="puForm" class="panel">
+     <div class="grid">
+      <div class="field"><label>State</label><input id="puStateLabel" readonly></div>
+      <div class="field"><label>Local Government Area</label><input id="puLgaLabel" readonly></div>
+      <div class="field full"><label for="puWardSelect">Select Ward *</label><select id="puWardSelect" required><option value="">Loading Wards…</option></select></div>
+     </div>
+     <div class="field" style="margin-top:15px"><label for="puNames">Polling Unit names *</label><textarea id="puNames" rows="7" placeholder="Enter one polling unit name per line" required></textarea><div class="helper">Only the selected Ward inside your assigned LGA is available.</div></div>
+     <div class="actions"><button class="btn primary" id="savePuBtn" type="submit">Create Polling Units</button><button class="btn secondary" type="reset">Clear</button></div>
+     <div id="puNotice" class="notice"></div>
+    </form>
+   </section>
+   <section class="page hidden" id="recordsPage">
+    <div class="pagehead"><div><h1>My Geographical Records</h1><p class="sub">Records created under your assigned Local Government Area.</p></div><button class="btn secondary" id="refreshRecords">Refresh</button></div>
+    <div class="panel"><h2>Wards</h2><div id="wardsTable" class="tablewrap"><div class="empty">Loading…</div></div></div>
+    <div class="panel"><h2>Polling Units</h2><div id="pusTable" class="tablewrap"><div class="empty">Loading…</div></div></div>
+   </section>
+   <div class="footer">THE EYES · Geographical Registration Agent</div>
+  </main>
+ </div>
+</div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,doc,getDoc,collection,getDocs,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let profile=null,assignment=null,wardsCache=[];
+function notice(id,msg,type='info'){const el=$(id);el.textContent=msg;el.className='notice show '+type;}
+function fill(el,items,placeholder){el.innerHTML='';const first=document.createElement('option');first.value='';first.textContent=placeholder;el.append(first);items.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;o.dataset.name=x.name;el.append(o);});}
+function nameOf(d){const x=d.data();return String(x.name??x.wardName??x.pollingUnitName??d.id);}
+function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(page+'Page').classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('sidebar').classList.remove('open');if(page==='polling')loadWards();if(page==='records')loadRecords();}
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));
+$('mobileMenu').onclick=()=>$('sidebar').classList.toggle('open');
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim().toLowerCase(),$('loginPassword').value);}catch(err){notice('loginNotice',err.message||'Sign-in failed.','error');}finally{$('loginBtn').disabled=false;}});
+$('logoutBtn').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{
+ if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return;}
+ try{
+  const [u,a]=await Promise.all([getDoc(doc(db,'users',user.uid)),getDoc(doc(db,'electionAgents',user.uid))]);
+  const up=u.exists()?u.data():{},ap=a.exists()?a.data():{};
+  if(up.role!=='agent'||up.agentRole!=='geographical_registration_agent'||ap.agentRole!=='geographical_registration_agent'||up.active===false||ap.active===false||up.status==='disabled'||ap.status==='disabled')throw new Error('This account is not an active Geographical Registration Agent.');
+  profile=up;assignment=ap.assignedScope||up.assignedScope||{};
+  if(!assignment.stateCode||!assignment.lgaCode)throw new Error('Your account has no valid State/LGA assignment. Contact the Super Admin.');
+  const [ss,ls]=await Promise.all([getDoc(doc(db,'geographyStates',assignment.stateCode)),getDoc(doc(db,'geographyLGAs',assignment.lgaCode))]);
+  if(!ss.exists()||!ls.exists()||String(ls.data().stateCode??'')!==String(assignment.stateCode))throw new Error('Your assigned State/LGA relationship is invalid. Contact the Super Admin.');
+  assignment.stateName=String(ss.data().name??ss.data().stateName??assignment.state??assignment.stateCode);
+  assignment.lgaName=String(ls.data().name??ls.data().lgaName??assignment.lga??assignment.lgaCode);
+  $('assignedState').textContent=assignment.stateName;$('assignedLga').textContent=assignment.lgaName;
+  $('wardStateLabel').textContent=assignment.stateName;$('wardLgaLabel').textContent=assignment.lgaName;
+  $('puStateLabel').value=assignment.stateName;$('puLgaLabel').value=assignment.lgaName;
+  $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');showPage('home');
+ }catch(err){await signOut(auth);notice('loginNotice',err.message||'Could not verify this agent account.','error');}
+});
+function serialCode(records){const used=new Set(records.map(r=>String(r.code??'').trim()).filter(c=>/^\d{3,}$/.test(c)));let n=1;while(used.has(String(n).padStart(3,'0')))n++;return String(n).padStart(3,'0');}
+function makeDocId(level,parentId,code){const key=String(parentId||'ROOT').split('/').join('_').split('.').join('_').split('#').join('_').split('$').join('_').split('[').join('_').split(']').join('_');return level+'_'+key+'_'+code;}
+function cleanNames(value){return [...new Set(String(value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];}
+async function createRecords({collectionName,level,parentId,parentField,extraFields,names,noticeId,buttonId}){
+ const btn=$(buttonId),old=btn.textContent;btn.disabled=true;btn.textContent='Saving…';
+ try{
+  const snap=await getDocs(collection(db,collectionName));
+  const all=snap.docs.map(d=>({id:d.id,...d.data()}));
+  const scoped=all.filter(r=>String(r[parentField]??'')===String(parentId));
+  let created=0,skipped=0,failed=0,errors=[];
+  for(const name of names){
+   if(all.some(r=>String(r.name??r.wardName??r.pollingUnitName??'').trim().toLowerCase()===name.toLowerCase()&&String(r[parentField]??'')===String(parentId))){skipped++;continue;}
+   const code=serialCode(scoped),id=makeDocId(level,parentId,code);
+   const data={code,name,createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),level:level==='WARD'?'ward':'polling_unit',...extraFields,[parentField]:parentId};
+   try{await setDoc(doc(db,collectionName,id),data);const row={id,...data};all.push(row);scoped.push(row);created++;}catch(err){failed++;errors.push(name+': '+(err.message||err));}
+  }
+  notice(noticeId,`Finished. Created: ${created} · Skipped duplicates: ${skipped} · Failed: ${failed}`+(errors.length?'\\n'+errors.slice(0,5).join('\\n'):''),failed?'error':'success');
+  return created;
+ }catch(err){notice(noticeId,'Could not save records: '+(err.message||err),'error');return 0;}
+ finally{btn.disabled=false;btn.textContent=old;}
+}
+$('wardForm').addEventListener('submit',async e=>{
+ e.preventDefault();const names=cleanNames($('wardNames').value);if(!names.length){notice('wardNotice','Enter at least one ward name.','error');return;}
+ // Re-read the assigned LGA and verify its parent State before writing.
+ try{const l=await getDoc(doc(db,'geographyLGAs',assignment.lgaCode));if(!l.exists()||String(l.data().stateCode??'')!==String(assignment.stateCode))throw new Error('Assigned LGA validation failed.');}
+ catch(err){notice('wardNotice',err.message,'error');return;}
+ const count=await createRecords({collectionName:'geographyWards',level:'WARD',parentId:assignment.lgaCode,parentField:'lgaCode',names,noticeId:'wardNotice',buttonId:'saveWardsBtn',extraFields:{stateCode:assignment.stateCode,stateName:assignment.stateName,lgaCode:assignment.lgaCode,lgaName:assignment.lgaName}});
+ if(count){$('wardNames').value='';await loadWards();}
+});
+async function loadWards(){
+ try{const snap=await getDocs(collection(db,'geographyWards'));wardsCache=snap.docs.filter(d=>String(d.data().lgaCode??'')===String(assignment.lgaCode)).map(d=>({id:d.id,name:nameOf(d),...d.data()})).sort((a,b)=>a.name.localeCompare(b.name));fill($('puWardSelect'),wardsCache,'Select Ward');}
+ catch(err){fill($('puWardSelect'),[],'Could not load Wards');notice('puNotice','Unable to load Wards: '+err.message,'error');}
+}
+$('puForm').addEventListener('submit',async e=>{
+ e.preventDefault();const wardId=$('puWardSelect').value,names=cleanNames($('puNames').value);if(!wardId||!names.length){notice('puNotice','Select a Ward and enter at least one polling-unit name.','error');return;}
+ try{const [l,w]=await Promise.all([getDoc(doc(db,'geographyLGAs',assignment.lgaCode)),getDoc(doc(db,'geographyWards',wardId))]);if(!l.exists()||String(l.data().stateCode??'')!==String(assignment.stateCode))throw new Error('Assigned LGA validation failed.');if(!w.exists()||String(w.data().lgaCode??'')!==String(assignment.lgaCode))throw new Error('Selected Ward does not belong to your assigned LGA.');}
+ catch(err){notice('puNotice',err.message,'error');return;}
+ const wardName=$('puWardSelect').selectedOptions[0]?.dataset.name||'';
+ const count=await createRecords({collectionName:'geographyPollingUnits',level:'PU',parentId:wardId,parentField:'wardCode',names,noticeId:'puNotice',buttonId:'savePuBtn',extraFields:{stateCode:assignment.stateCode,stateName:assignment.stateName,lgaCode:assignment.lgaCode,lgaName:assignment.lgaName,wardCode:wardId,wardName}});
+ if(count){$('puNames').value='';await loadRecords();}
+});
+async function loadRecords(){
+ try{
+  const [ws,ps]=await Promise.all([getDocs(collection(db,'geographyWards')),getDocs(collection(db,'geographyPollingUnits'))]);
+  const wards=ws.docs.filter(d=>String(d.data().lgaCode??'')===String(assignment.lgaCode));
+  const wardIds=new Set(wards.map(d=>d.id));
+  const pus=ps.docs.filter(d=>wardIds.has(String(d.data().wardCode??'')));
+  $('wardsTable').innerHTML=wards.length?`<table><thead><tr><th>Ward</th><th>Code</th></tr></thead><tbody>${wards.map(d=>`<tr><td>${esc(nameOf(d))}</td><td>${esc(d.data().code||d.id)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No wards registered under your assignment yet.</div>';
+  $('pusTable').innerHTML=pus.length?`<table><thead><tr><th>Polling Unit</th><th>Ward</th><th>Code</th></tr></thead><tbody>${pus.map(d=>`<tr><td>${esc(nameOf(d))}</td><td>${esc(d.data().wardName||'—')}</td><td>${esc(d.data().code||d.id)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No polling units registered under your assignment yet.</div>';
+ }catch(err){$('wardsTable').innerHTML=$('pusTable').innerHTML='<div class="empty">Could not load records. '+esc(err.message)+'</div>';}
+}
+$('refreshRecords').onclick=()=>loadRecords();
+$('wardForm').addEventListener('reset',()=>setTimeout(()=>{$('wardNotice').className='notice';$('wardNotice').textContent='';},0));
+$('puForm').addEventListener('reset',()=>setTimeout(()=>{$('puNotice').className='notice';$('puNotice').textContent='';loadWards();},0));
+</script>
+</body></html>
