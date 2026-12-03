@@ -775,9 +775,11 @@ function contactSlot(ward, uid, submitted) {
 const requestContacts = new WeakMap();
 function attachRequestContact(slot, row) {
   const uid = validSender(row);
-  if (uid && uid === row.agentUid && sameArea(row) && row.wardCode === slot.dataset.areaWard &&
-      typeof row.phoneVerifiedAt?.toMillis === 'function' && requestDialNumber(row.senderPhone)) {
-    requestContacts.set(slot, {uid, wardCode:row.wardCode, fullName:row.agentName, phone:row.senderPhone});
+  if (!uid || uid !== row.agentUid || !sameArea(row) || row.wardCode !== slot.dataset.areaWard) return;
+  const callback = requestDialNumber(row.callbackPhone);
+  const phone = callback || (typeof row.phoneVerifiedAt?.toMillis === 'function' && row.senderPhone);
+  if (requestDialNumber(phone)) {
+    requestContacts.set(slot, {uid, wardCode:row.wardCode, fullName:row.agentName, phone, isCallback:Boolean(callback)});
   }
 }
 function contactCard(contact) {
@@ -787,7 +789,7 @@ function contactCard(contact) {
   const number = requestDialNumber(contact.phone);
   if (number) {
     const link = wardDialLink(name.textContent,number);
-    link.lastChild.textContent = contact.phone.trim();
+    link.lastChild.textContent = contact.isCallback ? 'Call ' + number : contact.phone.trim();
     box.append(link);
   } else box.append(document.createTextNode('No usable registered number.'));
   return box;

@@ -244,8 +244,9 @@
 .backup-recipient {display:grid;gap:3px;margin-bottom:24px;padding:12px 16px;border-left:3px solid #08734f;background:#edf6f1;border-radius:0 10px 10px 0;}
 .backup-recipient small,.backup-hint {color:#52695e;}
 .backup-compose label {display:block;font-weight:700;margin:0 0 9px;}
-.backup-compose textarea {box-sizing:border-box;width:100%;min-height:155px;resize:vertical;padding:14px;border:1px solid #aabfb2;border-radius:10px;color:#193c2c;font:inherit;font-size:16px;line-height:1.55;}
-.backup-compose textarea:focus-visible {outline:2px solid #08734f;outline-offset:2px;}
+.backup-compose textarea,.backup-compose input[type="tel"] {box-sizing:border-box;width:100%;min-height:155px;resize:vertical;padding:14px;border:1px solid #aabfb2;border-radius:10px;color:#193c2c;font:inherit;font-size:16px;line-height:1.55;}
+.backup-compose input[type="tel"] {min-height:44px;resize:none;margin-bottom:20px;}
+.backup-compose :is(textarea,input):focus-visible {outline:2px solid #08734f;outline-offset:2px;}
 .backup-hint {display:flex;justify-content:space-between;gap:12px;margin:6px 0 20px;}
 #backupLength {white-space:nowrap;font-variant-numeric:tabular-nums;}
 #backupFeedback {overflow-wrap:anywhere;margin:12px 0 0;}
@@ -302,6 +303,8 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
       placeholder="Describe the situation, where you need support and what would help."></textarea>
     <div class="backup-hint"><small id="backupHelp">Include the location so the agent knows where to respond.</small>
       <small id="backupLength">0 / 2,000</small></div>
+    <label for="backupPhone">Phone number for this request</label>
+    <input id="backupPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="64" required placeholder="Enter your callback number">
     <button class="btn" id="sendWardBackup" type="submit">Submit request</button>
     <p id="backupFeedback" role="status" aria-live="polite"></p>
   </form>
@@ -1923,6 +1926,7 @@ for (const form of document.querySelectorAll('.ward-evidence-form:not(#wardEc8bF
 $('puDashboardFilter')?.addEventListener('change',renderEc8aComparison);
 // Keep the text and receipt ID together when the agent needs to retry a send.
 const backupText = $('backupMessage');
+const backupPhone = $('backupPhone');
 const backupSend = $('sendWardBackup');
 let backupDraftKey = '', backupDraft = {}, backupBusy = false;
 function storeBackupDraft() {
@@ -1936,18 +1940,29 @@ function openWardBackup() {
     backupDraftKey = key;
     try { backupDraft = JSON.parse(sessionStorage.getItem(key)) || {}; } catch { backupDraft = {}; }
     backupText.value = backupDraft.text || '';
+    backupPhone.value = backupDraft.phone ?? profile.phone ?? '';
     $('backupFeedback').textContent = '';
   }
   $('backupLength').textContent = backupText.value.length + ' / 2,000';
   $('backupRecipient').textContent = (assignment.lga || scope.lgaCode) + ' · Local Government Collation Agent';
 }
-backupText.addEventListener('input', () => {
+function editBackupRequest() {
+  backupPhone.setCustomValidity('');
   backupText.setCustomValidity('');
-  backupDraft = {text:backupText.value};
+  backupDraft = {text:backupText.value, phone:backupPhone.value};
   storeBackupDraft();
   $('backupFeedback').textContent = '';
   $('backupLength').textContent = backupText.value.length + ' / 2,000';
-});
+}
+backupText.addEventListener('input',editBackupRequest);
+backupPhone.addEventListener('input',editBackupRequest);
+function requestCallbackPhone(value) {
+  if (typeof value !== 'string' || value.length > 64 || !/^[+]?[0-9 ().-]+$/.test(value.trim())) return '';
+  let digits = value.trim().replace(/[ ().-]/g,'').replace(/^00/,'+');
+  if (/^0[0-9]{10}$/.test(digits)) digits = '+234' + digits.slice(1);
+  if (/^234[0-9]{10}$/.test(digits)) digits = '+' + digits;
+  return /^\+[1-9][0-9]{6,14}$/.test(digits) ? digits : '';
+}
 function wardCallbackNumber(value) {
   if (typeof value !== 'string' || value.length > 64 ||
       !/^ *\+?[ ()\-\.]*[0-9](?:[ ()\-\.]*[0-9]){6,14}[ ()\-\.]*$/.test(value)) return '';
@@ -1965,7 +1980,7 @@ async function restoreOwnBackupPhones(scope) {
     for (const snap of history.docs) {
       if (auth.currentUser?.uid !== uid) return;
       const saved = snap.data();
-      if (saved.agentUid === uid && (saved.senderPhone !== senderPhone || !saved.phoneVerifiedAt?.toMillis)) {
+      if (!saved.callbackPhone && saved.agentUid === uid && (saved.senderPhone !== senderPhone || !saved.phoneVerifiedAt?.toMillis)) {
         await updateDoc(snap.ref,{senderPhone,phoneVerifiedAt:serverTimestamp()});
       }
     }
@@ -1982,6 +1997,12 @@ $('wardBackupForm').addEventListener('submit', async event => {
     backupText.reportValidity();
     return;
   }
+  const callbackPhone = requestCallbackPhone(backupPhone.value);
+  if (!callbackPhone) {
+    backupPhone.setCustomValidity('Enter an 11-digit Nigerian number or an international number starting with +.');
+    backupPhone.reportValidity();
+    return;
+  }
   const feedback = $('backupFeedback');
   let timer;
   try {
@@ -1991,20 +2012,14 @@ $('wardBackupForm').addEventListener('submit', async event => {
       throw Error('Please reopen Backup Request with your complete ward assignment.');
     }
     backupBusy = true;
-    backupText.readOnly = backupSend.disabled = true;
-    if (!backupDraft.id || backupDraft.text !== backupText.value) {
-      backupDraft = {id:doc(collection(db,'wardBackupRequests')).id, text:backupText.value};
+    backupText.readOnly = backupPhone.readOnly = backupSend.disabled = true;
+    if (!backupDraft.id || backupDraft.text !== backupText.value || backupDraft.phone !== backupPhone.value) {
+      backupDraft = {id:doc(collection(db,'wardBackupRequests')).id, text:backupText.value, phone:backupPhone.value};
       storeBackupDraft();
     }
     const ref=doc(db,'wardBackupRequests',backupDraft.id);
-    feedback.textContent = 'Checking your registered phone number…';
-    const registration = await getDocFromServer(doc(db,'users',scope.agentUid));
-    const senderPhone = registration.data()?.phone;
-    if (!wardCallbackNumber(senderPhone)) {
-      throw Error('Ask your administrator to correct the phone number on your registration, then retry.');
-    }
     if (auth.currentUser?.uid !== scope.agentUid) throw Error('Your signed-in account changed.');
-    const record = {...scope, senderPhone, phoneVerifiedAt:serverTimestamp(), wardName:assignment.ward || scope.wardCode,
+    const record = {...scope, callbackPhone, wardName:assignment.ward || scope.wardCode,
       agentName:first(profile.fullName,agent.fullName,user.displayName,'Ward agent'),
       message,createdAt:serverTimestamp()};
     feedback.textContent = 'Sending your request…';
@@ -2014,7 +2029,7 @@ $('wardBackupForm').addEventListener('submit', async event => {
       if (error.code !== 'permission-denied') throw error;
       let existing;
       try { existing = (await getDocFromServer(ref)).data(); } catch { throw error; }
-      if (!existing || existing.message !== message ||
+      if (!existing || existing.message !== message || existing.callbackPhone !== callbackPhone ||
           !Object.entries(scope).every(([key,value]) => existing[key] === value)) throw error;
     }
     backupDraft = {};
@@ -2027,7 +2042,7 @@ $('wardBackupForm').addEventListener('submit', async event => {
   } finally {
     clearTimeout(timer);
     backupBusy = false;
-    backupText.readOnly = backupSend.disabled = false;
+    backupText.readOnly = backupPhone.readOnly = backupSend.disabled = false;
   }
 });
 

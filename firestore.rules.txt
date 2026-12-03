@@ -1300,8 +1300,11 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'agentUid', 'stateCode', 'lgaCode', 'wardCode',
           'electionType', 'candidateId', 'wardName',
-          'agentName', 'message', 'createdAt', 'senderPhone', 'phoneVerifiedAt'
+          'agentName', 'message', 'createdAt', 'senderPhone', 'phoneVerifiedAt', 'callbackPhone'
         ])
+        && (!('callbackPhone' in request.resource.data)
+          || (request.resource.data.callbackPhone is string
+            && request.resource.data.callbackPhone.matches('[+][1-9][0-9]{6,14}')))
         && (!('senderPhone' in request.resource.data) || registeredPhone(request.resource.data))
         && (!('phoneVerifiedAt' in request.resource.data)
           || ('senderPhone' in request.resource.data && request.resource.data.phoneVerifiedAt == request.time))
