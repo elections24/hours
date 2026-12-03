@@ -737,27 +737,67 @@ function updateBackupControls() {
   backupText.readOnly = locked;
   sendBackupBtn.textContent = current?.busy ? 'Sending…' : 'Send to State Collation Agent';
 }
-function wardCallbackNumber(value) {
-  if (typeof value !== 'string' || value.length > 64 ||
-      !/^ *\+?[ ()\-\.]*[0-9](?:[ ()\-\.]*[0-9]){6,14}[ ()\-\.]*$/.test(value)) return '';
-  const compact = value.replace(/[ ()\-\.]/g, '');
-  return /^0[789][01]\d{8}$/.test(compact) ? '+234' + compact.slice(1) : compact;
+async function loadRegisteredPhone(requestId) {
+  const {getFunctions, httpsCallable} = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js");
+  const lookup = httpsCallable(getFunctions(app, 'us-central1'), 'wardRegistrationCallback');
+  return (await lookup({requestId})).data;
 }
-function wardCallControl(row) {
-  const number = wardCallbackNumber(row.senderPhone);
-  if (!number) {
-    const status = document.createElement('small');
-    status.textContent = 'Registered number pending · reopen the sender’s ward dashboard or run the admin phone repair.';
-    return status;
+function createWardCalls(isCurrent) {
+  const pending = new Map();
+  const targets = new WeakMap();
+  const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        observer.unobserve(entry.target);
+        targets.get(entry.target)?.();
+      }
+    }
+  }, {rootMargin:'150px'}) : null;
+  function control(row) {
+    const box = document.createElement('div');
+    const hint = document.createElement('small');
+    hint.textContent = 'Looking up registered number…';
+    box.append(hint);
+    async function lookup() {
+      if (!isCurrent()) return;
+      hint.textContent = 'Looking up registered number…';
+      box.replaceChildren(hint);
+      box.setAttribute('aria-busy','true');
+      if (!pending.has(row.id)) pending.set(row.id,loadRegisteredPhone(row.id));
+      try {
+        const result = await pending.get(row.id);
+        if (!isCurrent() || !box.isConnected) return;
+        if (result.status === 'ready' && /^[+]?[1-9][0-9]{6,14}$/.test(result.phone)) {
+          const call = document.createElement('a');
+          call.className = 'ward-call';
+          call.href = 'tel:' + result.phone;
+          call.setAttribute('aria-label','Call ' + (row.agentName || 'ward agent') + ' at ' + result.phone);
+          call.title = result.phone;
+          call.append($('wardCallIcon').content.cloneNode(true), document.createTextNode('Call sender'));
+          box.replaceChildren(call);
+        } else {
+          const messages = {phone_missing:'No usable phone number on this registration.',
+            registration_missing:'Sender registration could not be found.',
+            sender_unverified:'The sender could not be matched to this ward request.'};
+          hint.textContent = messages[result.status] || 'Unable to verify the registered number.';
+        }
+      } catch (error) {
+        if (!isCurrent() || !box.isConnected) return;
+        pending.delete(row.id);
+        hint.textContent = error.code === 'functions/permission-denied' ? 'Your assignment does not allow this lookup.' :
+          error.code === 'functions/unauthenticated' ? 'Sign in again to look up this sender.' :
+          'Phone lookup could not connect.';
+        const retry = document.createElement('button');
+        retry.type = 'button'; retry.className = 'ward-call'; retry.textContent = 'Retry lookup';
+        retry.addEventListener('click',lookup,{once:true});
+        box.append(retry);
+      } finally { box.removeAttribute('aria-busy'); }
+    }
+    if (observer) { targets.set(box,lookup); observer.observe(box); }
+    else queueMicrotask(lookup);
+    return box;
   }
-  const call = document.createElement('a');
-  call.className = 'ward-call';
-  call.href = 'tel:' + number;
-  const label = 'Call ' + (row.agentName || 'ward agent') + ' at ' + number;
-  call.setAttribute('aria-label', label);
-  call.title = label;
-  call.append($('wardCallIcon').content.cloneNode(true), document.createTextNode('Call sender'));
-  return call;
+  return {control, reset:()=>observer?.disconnect()};
 }
 function closeBackupList() {
   backupGeneration++;
@@ -865,9 +905,11 @@ wardInboxButton.addEventListener('click', () => {
   wardInboxButton.setAttribute('aria-expanded','true');
   wardInboxLabel.textContent = 'Hide Ward Backup Requests';
   backupStatus.textContent = 'Loading ward requests…';
+  const calls = createWardCalls(isCurrent);
   const constraints = Object.entries(backupScope).map(([field,value]) => where(field,'==',value));
-  stopBackupList = onSnapshot(query(collection(db,'wardBackupRequests'),...constraints), snapshot => {
+  const stopRequests = onSnapshot(query(collection(db,'wardBackupRequests'),...constraints), snapshot => {
     if (!isCurrent()) return;
+    calls.reset();
     const rows = snapshot.docs.map(doc => ({...doc.data(),id:doc.id}))
       .sort((a,b) => dateMs(b.createdAt)-dateMs(a.createdAt) || b.id.localeCompare(a.id));
     backupItems.replaceChildren();
@@ -880,7 +922,7 @@ wardInboxButton.addEventListener('click', () => {
       sender.textContent = [row.agentName,fmt(row.createdAt)].filter(Boolean).join(' · ');
       const message = document.createElement('p');
       message.textContent = row.message;
-      item.append(title,sender,message,wardCallControl(row));
+      item.append(title,sender,message,calls.control(row));
       backupItems.append(item);
     }
   },error => {
@@ -890,6 +932,7 @@ wardInboxButton.addEventListener('click', () => {
       ? 'Your account could not read ward requests. Ask your administrator to check access, then reopen the list.'
       : 'Unable to load ward requests. Check your connection, then reopen the list.';
   });
+  stopBackupList = () => { stopRequests(); calls.reset(); };
 });
 
 // LGA uploads are independent of ward evidence and final LGA collation records.
