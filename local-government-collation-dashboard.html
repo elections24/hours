@@ -311,7 +311,7 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,doc,getDoc,setDoc,getDocFromServer,collection,query,where,onSnapshot,serverTimestamp,getDocs,getDocsFromServer,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,getDoc,setDoc,getDocFromServer,collection,query,where,onSnapshot,serverTimestamp,getDocs,getDocsFromServer} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
 const $=id=>document.getElementById(id);
@@ -907,6 +907,20 @@ backupText.addEventListener('input', () => {
   $('backupSendStatus').textContent = '';
   updateBackupControls();
 });
+function backupDeliveryMessage(error) {
+  const code = String(error?.code || '').replace(/^firestore\//,'');
+  switch (code) {
+    case 'permission-denied': return 'Sending was denied. Ask the administrator to check the published LGA backup rules and your assignment.';
+    case 'unauthenticated': return 'Your sign-in has expired. Sign in again to retry.';
+    case 'resource-exhausted': return 'The service limit was reached. Keep this request and retry when service is available.';
+    case 'invalid-argument': return 'The request or assignment contains an invalid value. Ask the administrator to check your assignment codes.';
+    case 'unavailable':
+    case 'deadline-exceeded': return 'The inbox could not confirm this request. Retry the same message and phone number when connected.';
+    case 'receipt-conflict': return 'A different request already uses this receipt. Review the message and tap Send again.';
+    default: return 'The inbox could not confirm delivery. Retry the same request. If it continues, tell your administrator the error code: ' +
+      (/^[a-z][a-z0-9-]{0,60}$/i.test(code) ? code : (error instanceof TypeError ? 'browser-error' : 'unexpected-error')) + '.';
+  }
+}
 $('sendStateBackup').addEventListener('submit', async event => {
   event.preventDefault();
   const current = outgoingBackup;
@@ -921,29 +935,51 @@ $('sendStateBackup').addEventListener('submit', async event => {
   current.busy = true;
   $('backupSendStatus').textContent = '';
   updateBackupControls();
+  const status = $('backupSendStatus');
+  const stillCurrent = () => outgoingBackup === current && auth.currentUser?.uid === current.uid;
+  const slow = setTimeout(() => {
+    if (stillCurrent()) status.textContent = 'Waiting for the state inbox to confirm. Keep this page open.';
+  }, 10000);
+  status.textContent = 'Sending to the state inbox…';
   try {
-    const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([message,callbackPhone])));
-    const signature = Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,'0')).join('');
-    if (!current.attempt) {
+    const payload = JSON.stringify([message, callbackPhone]);
+    // Keep older saved retry keys valid. A restricted browser can still send without Web Crypto.
+    let signature = null;
+    if (globalThis.crypto?.subtle && typeof TextEncoder === 'function') {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
+      signature = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+    }
+    if (!stillCurrent()) return;
+    if (!current.attempt && signature) {
       try { current.attempt = JSON.parse(sessionStorage.getItem(current.key)); } catch {}
     }
-    if (current.attempt?.signature !== signature || !/^[A-Za-z0-9]{20}$/.test(current.attempt?.nonce || '')) {
-      current.attempt = {signature,nonce:doc(current.inbox).id};
-      try { sessionStorage.setItem(current.key,JSON.stringify(current.attempt)); } catch {}
+    const sameAttempt = current.attempt && (signature ? current.attempt.signature === signature : current.attempt.payload === payload);
+    if (!sameAttempt || !/^[A-Za-z0-9]{20}$/.test(current.attempt.nonce)) {
+      const nonce = doc(current.inbox).id;
+      current.attempt = signature ? {signature, nonce} : {payload, nonce};
+      if (signature) {
+        try { sessionStorage.setItem(current.key,JSON.stringify(current.attempt)); } catch {}
+      }
     }
     const ref = doc(current.inbox, [current.uid,current.lgaCode,current.attempt.nonce].join('~'));
-    await runTransaction(db, async transaction => {
-      if (auth.currentUser?.uid !== current.uid) throw Error('Account changed');
-      const previous = await transaction.get(ref);
-      if (previous.exists()) {
-        const saved = previous.data();
-        if (saved.agentUid === current.uid && saved.lgaCode === current.lgaCode && saved.message === message && saved.callbackPhone === callbackPhone) return;
-        throw Error('Receipt mismatch');
+    const record = {agentUid:current.uid, lgaCode:current.lgaCode, message, callbackPhone};
+    try {
+      await setDoc(ref, {...record, createdAt:serverTimestamp()});
+    } catch (writeError) {
+      if (!stillCurrent()) return;
+      const code = String(writeError.code || '').replace(/^firestore\//,'');
+      if (!['permission-denied','already-exists','unavailable','deadline-exceeded','aborted','unknown'].includes(code)) throw writeError;
+      let snapshot;
+      try { snapshot = await getDocFromServer(ref); } catch { throw writeError; }
+      if (!stillCurrent()) return;
+      if (!snapshot.exists() || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) throw writeError;
+      const saved = snapshot.data();
+      if (!Object.entries(record).every(([key,value]) => saved[key] === value)) {
+        current.attempt = null;
+        try { sessionStorage.removeItem(current.key); } catch {}
+        throw Object.assign(new Error('Receipt conflict'), {code:'receipt-conflict'});
       }
-      transaction.set(ref, {
-        agentUid: current.uid, lgaCode: current.lgaCode, message, callbackPhone, createdAt: serverTimestamp()
-      });
-    });
+    }
     if (outgoingBackup === current && auth.currentUser?.uid === current.uid) {
       current.attempt = null;
       try { sessionStorage.removeItem(current.key); } catch {}
@@ -952,11 +988,10 @@ $('sendStateBackup').addEventListener('submit', async event => {
     }
   } catch (error) {
     if (outgoingBackup === current) {
-      $('backupSendStatus').textContent = error.code === 'permission-denied'
-        ? 'Your account could not send this request. Ask your administrator to check access, then retry.'
-        : 'Delivery could not be confirmed. Check your connection and retry.';
+      status.textContent = backupDeliveryMessage(error);
     }
   } finally {
+    clearTimeout(slow);
     if (outgoingBackup === current) {
       current.busy = false;
       updateBackupControls();
