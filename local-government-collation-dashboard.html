@@ -811,7 +811,7 @@ async function paintContact(slot) {
   if (!slot.hasAttribute('data-contact-sender')) {
     const rows = [...directory.values()].filter(c => sameArea(c) && c.wardCode === ward);
     if (rows.length) slot.replaceChildren(...rows.map(contactCard));
-    else slot.textContent = directoryState === 'ready' ? '' :
+    else slot.textContent = directoryState === 'ready' ? 'No registered ward agent contact listed.' :
       directoryState === 'loading' ? 'Looking up registered agent…' : 'Ward contact directory unavailable.';
     return;
   }
