@@ -246,12 +246,25 @@ const evidenceTiles = {
   violence:[['ec40g','View Form EC40G'],['eform','View E-Form'],['duplicate','View Duplicate Copy'],['video','View Video']],
   expose:[['original','View Original Copy'],['altered','View Altered/Fake Copy']]
 };
+const electionSummaryColumns = [
+  ['registered','Total registered voters'],
+  ['accredited','Total accredited voters'],
+  ['cast','Total votes cast'],
+  ['valid','Total valid votes'],
+  ['rejected','Total rejected votes']
+];
 function partyFigures(entries) {
   const figures = {};
   if (!Array.isArray(entries) || !entries.length) return figures;
+  const numeric = value => (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0)
+    || (typeof value === 'string' && /^\d+$/.test(value.trim()));
   for (const party of partyColumns) {
     const values = entries.map(entry => entry?.[party]);
-    if (values.every(v => Number.isSafeInteger(v) && v >= 0)) figures[party] = values.reduce((a,b) => a+b,0);
+    if (values.every(numeric)) figures[party] = values.reduce((sum,value) => sum + Number(value),0);
+  }
+  for (const [key] of electionSummaryColumns) {
+    const values = entries.map(entry => entry?.[key]);
+    if (values.every(numeric)) figures[key] = values.reduce((sum,value) => sum + Number(value),0);
   }
   return figures;
 }
@@ -280,16 +293,16 @@ function renderLgas() {
     const state = ec8c?'EC8C received':ready?'Awaiting EC8C':'EC8C unconfirmed';
     const identity = '<button class="lga-identity" data-code="'+id+'" data-category="all" aria-label="'+esc(name+' · View all submissions')+'">'+esc(name)+'</button><span class="lga-row-code">'+esc(code)+'</span>';
     const status = '<button type="button" class="lga-collation-status '+(ec8c?'received':'pending')+'" data-code="'+id+'" data-category="successful" data-start="eform" '+(ec8c?'':'disabled')+'>'+state+'</button>';
-    rows.push('<tr><td>'+identity+'<div class="lga-status-buttons">'+buttons+'</div>'+status+'</td>'+partyColumns.map(p=>'<td>'+ (figures[p]?.toLocaleString()??'—')+'</td>').join('')+'</tr>');
+    rows.push('<tr><td>'+identity+'<div class="lga-status-buttons">'+buttons+'</div>'+status+'</td>'+partyColumns.map(p=>'<td>'+ (figures[p]?.toLocaleString()??'—')+'</td>').join('')+electionSummaryColumns.map(([key])=>'<td>'+(figures[key]?.toLocaleString()??'—')+'</td>').join('')+'</tr>');
   }
   $('feedNotice').textContent = ['lgas','collations','evidence'].map(feedMessage).filter(Boolean).join(' ');
   $('lgaCount').textContent = feedStatus.lgas==='ready'?'Showing '+rows.length+' of '+data.lgas.length+' LGAs'+(ready?' · '+received+' of '+data.lgas.length+' LGAs have an EC8C E-Form':''):'';
-  $('lgaTable').innerHTML = rows.length?'<div class="ec8a-compare-scroll" tabindex="0" aria-label="EC8C party results by LGA"><table class="lga-party-table"><thead><tr><th scope="col">LOCAL GOVERNMENT</th>'+partyColumns.map(p=>'<th scope="col">'+p+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody><tfoot><tr><td>Reported EC8C totals</td>'+partyColumns.map(p=>'<td>'+(totalsByParty[p]?.toLocaleString()??'—')+'</td>').join('')+'</tr></tfoot></table></div>':feedStatus.lgas==='ready'?'<p>No LGAs match this view.</p>':'';
+  $('lgaTable').innerHTML = rows.length?'<div class="ec8a-compare-scroll" tabindex="0" aria-label="EC8C party and election totals by LGA"><table class="lga-party-table"><thead><tr><th scope="col">LOCAL GOVERNMENT</th>'+partyColumns.map(p=>'<th scope="col">'+p+'</th>').join('')+electionSummaryColumns.map(([,label])=>'<th scope="col">'+label+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody><tfoot><tr><td>Reported EC8C totals</td>'+partyColumns.map(p=>'<td>'+(totalsByParty[p]?.toLocaleString()??'—')+'</td>').join('')+electionSummaryColumns.map(([key])=>'<td>'+(totalsByParty[key]?.toLocaleString()??'—')+'</td>').join('')+'</tr></tfoot></table></div>':feedStatus.lgas==='ready'?'<p>No LGAs match this view.</p>':'';
 }
 function evidenceBody(record) {
   const labels = {ec8c:'Form EC8C',ec40g:'Form EC40G',duplicate:'Duplicate copy',original:'Original copy',altered:'Altered/fake copy',video:'Video'};
   const title = record.action === 'eform' ? (record.category === 'successful'?'EC8C':'EC40G')+' E-form' : labels[record.action] || 'Evidence';
-  let body = '<summary>'+esc(title)+' · '+esc(fmt(record.createdAt))+'</summary><p>Firestore reference<br><strong>'+esc(record.id)+'</strong></p>';
+  let body = '<summary>'+esc(title)+' · '+esc(fmt(record.createdAt))+'</summary>';
   if (record.form) {
     const {formDate,reference,officer,remarks,entries} = record.form;
     body += [['Form date',formDate],['Form reference',reference],['Collation officer',officer],['Remarks',remarks]].filter(pair => pair[1]).map(([label,value])=>'<p>'+label+'<br><strong>'+esc(value)+'</strong></p>').join('');
@@ -379,7 +392,7 @@ function lgaName(r){return first(r.name,r.lgaName,r.localGovernment,r.label,r.ti
 function renderOverview(){const rows=eligibleLgaCollations(),t=totals(),received=rows.length;$('statLgas').textContent=data.lgas.length;$('statReceived').textContent=received;$('statPending').textContent=Math.max(0,data.lgas.length-received);$('statVotes').textContent=t.valid.toLocaleString();$('progressSummary').textContent=`${received} of ${data.lgas.length} registered LGAs have submitted a matching collation for ${assignment.electionName}.`;const body=data.lgas.slice().sort((a,b)=>lgaName(a).localeCompare(lgaName(b),undefined,{numeric:true})).map(l=>{const code=String(first(l.lgaCode,l.code,l.id,'')),r=rows.find(x=>locationKey(x.lgaCode)===l.id);return `<tr><td><strong>${esc(lgaName(l))}</strong></td><td>${esc(code)}</td><td>${r?'<span class="tag">Received</span>':'<span class="tag warn">'+(feedStatus.collations==='ready'?'Awaiting':'Unconfirmed')+'</span>'}</td><td>${r?Number(r.lgaTotals?.validVotes||0).toLocaleString():'—'}</td><td>${r?esc(fmt(r.createdAt)):'—'}</td></tr>`}).join('');$('progressTable').innerHTML=body?`<table><thead><tr><th>Local Government</th><th>LGA code</th><th>Submission</th><th>Valid votes</th><th>Submitted</th></tr></thead><tbody>${body}</tbody></table>`:'<div class="empty">No registered LGAs found for this State. Check geographyLGAs and the assigned state code.</div>'}
 function renderTotals(){const rows=eligibleLgaCollations().sort((a,b)=>String(a.lga||a.lgaName||'').localeCompare(String(b.lga||b.lgaName||''),undefined,{numeric:true})),t=totals();$('totalValid').textContent=t.valid.toLocaleString();$('totalRejected').textContent=t.rejected.toLocaleString();$('totalIncluded').textContent=t.lgas;$('totalSources').textContent=t.wards;$('validVotes').value=t.valid;$('rejectedVotes').value=t.rejected;$('sourceCountText').textContent=`${rows.length} latest LGA collation record(s) will be referenced, representing ${t.wards} ward collation record(s).`;$('totalsTable').innerHTML=rows.length?`<table><thead><tr><th>Local Government</th><th>Valid votes</th><th>Rejected ballots</th><th>Wards included</th><th>Collation date</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(first(r.lga,r.lgaName,r.lgaCode,'—'))}</td><td>${Number(r.lgaTotals?.validVotes||0).toLocaleString()}</td><td>${Number(r.lgaTotals?.rejectedBallots||0).toLocaleString()}</td><td>${Number(r.sourceCounts?.wards||r.sourceWardCollationIds?.length||0)}</td><td>${esc(fmt(r.collationDate||r.createdAt))}</td></tr>`).join('')}</tbody><tfoot><tr><th>STATE TOTAL</th><th>${t.valid.toLocaleString()}</th><th>${t.rejected.toLocaleString()}</th><th>${t.wards}</th><th></th></tr></tfoot></table>`:'<div class="empty">No eligible LGA collation records are available yet.</div>'}
 function renderHistory(){if(feedMessage('stateHistory')){ $('historyTable').textContent=feedMessage('stateHistory');return;}const rows=data.stateHistory.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt));$('historyTable').innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Review status</th><th>LGAs included</th><th>Valid votes</th><th>Rejected ballots</th><th>Created by</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmt(r.collationDate||r.createdAt))}</td><td>${esc(r.reviewStatus||r.status||'—')}</td><td>${Number(r.sourceCounts?.lgas||r.sourceLgaCollationIds?.length||0)}</td><td>${Number(r.stateTotals?.validVotes||0).toLocaleString()}</td><td>${Number(r.stateTotals?.rejectedBallots||0).toLocaleString()}</td><td>${esc(r.createdByName||'—')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No State collation history yet.</div>'}
-function collationBody(r) {const fields=[['Firestore reference',r.id],['Local Government',first(r.lga,r.lgaName,'—')],['LGA code',r.lgaCode],['State',r.state],['Election',r.electionName||r.electionType],['Candidate',r.candidateName],['Valid votes',r.lgaTotals?.validVotes],['Rejected ballots',r.lgaTotals?.rejectedBallots],['Wards included',r.sourceCounts?.wards],['Review status',r.reviewStatus||r.status],['Submitted by',r.createdByName||r.createdBy],['Submitted at',fmt(r.createdAt)],['Summary',r.summary],['Discrepancies',r.discrepancies]];return `<div class="detailgrid">${fields.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div><p class="muted">Read-only copy of the Local Government Agent's submitted collation. The original LGA and ward records are not changed here.</p>`;}
+function collationBody(r) {const fields=[['Local Government',first(r.lga,r.lgaName,'—')],['LGA code',r.lgaCode],['State',r.state],['Election',r.electionName||r.electionType],['Candidate',r.candidateName],['Valid votes',r.lgaTotals?.validVotes],['Rejected ballots',r.lgaTotals?.rejectedBallots],['Wards included',r.sourceCounts?.wards],['Review status',r.reviewStatus||r.status],['Submitted by',r.createdByName||r.createdBy],['Submitted at',fmt(r.createdAt)],['Summary',r.summary],['Discrepancies',r.discrepancies]];return `<div class="detailgrid">${fields.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div><p class="muted">Read-only copy of the Local Government Agent's submitted collation. The original LGA and ward records are not changed here.</p>`;}
 function openLga(id) {
   const r = data.collations.find(row => row.id === id && scopeMatches(row));
   if (!r) return;
