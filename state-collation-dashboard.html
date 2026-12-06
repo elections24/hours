@@ -53,6 +53,16 @@
 .evidence-item{border:1px solid #dbe5df;border-radius:12px;background:#f8faf9;padding:12px;margin-top:10px}.evidence-item p{font-size:13px}.evidence-item a{color:#075c42;font-weight:700}
 .upload-preview{display:block;max-width:100%;max-height:55vh;object-fit:contain;margin:12px auto}.lga-party-table td:not(:first-child){font-variant-numeric:tabular-nums}
 #stateUploadButton{margin-top:16px;min-height:44px}
+.state-backup-actions{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+.state-backup-actions .btn{width:100%;min-height:48px}
+.state-backup-panel{margin-top:12px}
+.state-backup-panel textarea{width:100%;min-height:130px;resize:vertical;padding:13px;border:1px solid #b5c7bc;border-radius:10px;font:inherit;font-size:16px;line-height:1.5;background:#fbfcfb;color:inherit}
+.state-backup-panel label{display:block;font-weight:700;margin:12px 0 8px}
+.state-request-list{list-style:none;padding:0;margin:12px 0 0}
+.state-request-list li{padding:14px 0;border-top:1px solid #dce6e0;overflow-wrap:anywhere}
+.state-request-list li strong{display:block;color:#164b39}
+.state-request-list li small{display:block;color:#64756c;margin:5px 0}
+.state-request-list li p{white-space:pre-wrap;margin:8px 0 0}
 #uploadBack{min-height:44px}
 #uploadScope{margin:16px 0 4px}
 #uploadHeading{margin:0 0 16px;overflow-wrap:break-word}
@@ -92,6 +102,26 @@
 <section class="view" id="view-overview"><div class="eyebrow">Assigned collation area</div><h1 id="welcomeTitle">State Dashboard</h1><p class="sub">Review submitted Local Government collations and prepare the State collation record.</p><div class="assigned"><h2 id="stateTitle">Loading assigned State…</h2><p>State-level election collation</p><div class="geo"><div><small>Election</small><b id="electionTitle">—</b></div><div><small>Candidate</small><b id="candidateTitle">—</b></div><div><small>Assigned State code</small><b id="stateCodeTitle">—</b></div></div></div><div class="stats"><div class="stat"><small>Registered LGAs</small><strong id="statLgas">—</strong></div><div class="stat"><small>LGA collations received</small><strong id="statReceived">—</strong></div><div class="stat"><small>LGAs awaiting collation</small><strong id="statPending">—</strong></div><div class="stat"><small>Reported valid votes</small><strong id="statVotes">—</strong></div></div><div class="panel"><div class="panelhead"><h2>Local Government collation progress</h2><span class="tag">Live</span></div><div id="progressSummary" class="muted">Loading progress…</div><div id="progressTable" class="tablewrap" style="margin-top:12px"></div></div></section>
 <section class="view active" id="view-lgas"><div class="panel"><div class="panelhead"><h2>State Collation Dashboard</h2><div class="filters"><input id="lgaSearch" placeholder="Search Local Government…"><select id="lgaStatus"><option value="">All LGAs</option><option value="expose">Expose</option><option value="violence">Violence</option><option value="successful">Successful</option><option value="ec8c">EC8C received</option><option value="collation">Completed collation</option></select></div></div><div id="lgaCount" class="muted" style="margin:0 0 12px">Loading assigned LGAs…</div><p class="feed-notice" id="feedNotice" role="status"></p><div id="lgaTable" class="tablewrap"><div class="empty">Loading Local Government collation records…</div></div>
 <button type="button" class="btn" id="stateUploadButton" aria-controls="view-uploads" disabled><span>Upload</span><span aria-hidden="true">→</span></button>
+<div class="state-backup-actions">
+  <button type="button" class="btn secondary" id="stateBackupToggle" aria-expanded="false" aria-controls="stateBackupPanel" disabled>Backup Request</button>
+  <button type="button" class="btn secondary" id="lgaRequestToggle" aria-expanded="false" aria-controls="lgaRequestPanel" disabled>View Request Forms from L.G.A.</button>
+</div>
+<section class="panel state-backup-panel" id="stateBackupPanel" hidden>
+  <h2>Backup Request</h2>
+  <p class="muted">Send a support request to the national collation administration team.</p>
+  <form id="stateBackupForm">
+    <label for="stateBackupMessage">Describe the backup or support required *</label>
+    <textarea id="stateBackupMessage" rows="5" maxlength="5000" required placeholder="Describe the support needed and include the affected Local Government or location."></textarea>
+    <p id="stateBackupFeedback" class="notice" role="status" aria-live="polite"></p>
+    <button type="submit" class="btn" id="stateBackupSend">Send Backup Request</button>
+  </form>
+</section>
+<section class="panel state-backup-panel" id="lgaRequestPanel" hidden>
+  <h2>Request Forms from Local Governments</h2>
+  <p class="muted">Backup requests submitted by Local Government Collation Agents assigned to your State.</p>
+  <p id="lgaRequestStatus" class="muted" role="status" aria-live="polite">Open this section to load requests.</p>
+  <ul id="lgaRequestItems" class="state-request-list"></ul>
+</section>
 </div></section>
 <section class="view" id="view-uploads">
      <button id="uploadBack" type="button" class="btn secondary">Back</button>
@@ -425,6 +455,108 @@ function openStateUploads(){
   showUploadMenu();
 }
 $('stateUploadButton').addEventListener('click',openStateUploads);
+
+// State Agent backup requests and incoming Local Government requests.
+let lgaRequestUnsub = null;
+let lgaRequestGeneration = 0;
+function closeLgaRequestFeed(){
+  lgaRequestGeneration++;
+  if(lgaRequestUnsub){lgaRequestUnsub();lgaRequestUnsub=null;}
+  $('lgaRequestPanel').hidden = true;
+  $('lgaRequestToggle').setAttribute('aria-expanded','false');
+  $('lgaRequestItems').replaceChildren();
+  $('lgaRequestStatus').textContent = 'Open this section to load requests.';
+}
+$('stateBackupToggle').addEventListener('click',()=>{
+  const panel=$('stateBackupPanel');
+  panel.hidden=!panel.hidden;
+  $('stateBackupToggle').setAttribute('aria-expanded',String(!panel.hidden));
+  if(!panel.hidden)$('stateBackupMessage').focus();
+});
+$('lgaRequestToggle').addEventListener('click',()=>{
+  const panel=$('lgaRequestPanel');
+  if(!panel.hidden){closeLgaRequestFeed();return;}
+  if(!user?.uid || !assignment.stateCode){$('lgaRequestStatus').textContent='Your State Agent assignment is not ready.';return;}
+  panel.hidden=false;
+  $('lgaRequestToggle').setAttribute('aria-expanded','true');
+  $('lgaRequestStatus').textContent='Loading Local Government requests…';
+  const generationNow=++lgaRequestGeneration;
+  const uid=user.uid;
+  const constraints=[
+    where('stateCode','==',assignment.stateCode),
+    where('electionType','==',assignment.electionType),
+    where('candidateId','==',assignment.candidateId)
+  ];
+  lgaRequestUnsub=onSnapshot(query(collection(db,'wardBackupRequests'),...constraints),{includeMetadataChanges:true},snapshot=>{
+    if(generationNow!==lgaRequestGeneration || uid!==auth.currentUser?.uid)return;
+    if(snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites)return;
+    const rows=snapshot.docs.map(d=>({...d.data(),id:d.id}))
+      .filter(r=>r.agentRole==='local_government_collation_agent')
+      .sort((a,b)=>{
+        const ms=x=>x?.toDate?x.toDate().getTime():0;
+        return ms(b.createdAt)-ms(a.createdAt);
+      });
+    const list=$('lgaRequestItems');
+    list.replaceChildren();
+    $('lgaRequestStatus').textContent=rows.length
+      ? rows.length+(rows.length===1?' request received.':' requests received.')+' Newest first.'
+      :'No Local Government backup requests received yet.';
+    for(const row of rows){
+      const li=document.createElement('li');
+      const title=document.createElement('strong');
+      title.textContent=row.lga||row.lgaName||row.lgaCode||'Local Government request';
+      const meta=document.createElement('small');
+      const when=row.createdAt?.toDate?row.createdAt.toDate().toLocaleString(): 'Date unavailable';
+      meta.textContent=[row.agentName||'L.G.A. Agent',when,row.status||'submitted'].join(' · ');
+      const message=document.createElement('p');
+      message.textContent=row.message||'No request details supplied.';
+      li.append(title,meta,message);
+      list.append(li);
+    }
+  },error=>{
+    if(generationNow!==lgaRequestGeneration)return;
+    $('lgaRequestItems').replaceChildren();
+    $('lgaRequestStatus').textContent='Could not load Local Government requests: '+(error.code||error.message);
+  });
+});
+$('stateBackupForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,button=$('stateBackupSend'),feedback=$('stateBackupFeedback');
+  const message=$('stateBackupMessage').value.trim();
+  if(!form.reportValidity() || !message)return;
+  if(!user?.uid || !assignment.stateCode){feedback.textContent='Your State Agent session or assignment is not ready.';feedback.className='notice show error';return;}
+  button.disabled=true;button.textContent='Sending…';
+  feedback.textContent='';feedback.className='notice';
+  const uid=user.uid;
+  try{
+    const payload={
+      stateCode:assignment.stateCode,
+      state:assignment.state,
+      electionType:assignment.electionType,
+      electionName:assignment.electionName,
+      candidateId:assignment.candidateId,
+      candidateName:assignment.candidateName,
+      createdBy:uid,
+      agentName:first(profile.fullName,user.displayName,user.email,'State Collation Agent'),
+      agentRole:'state_collation_agent',
+      message,
+      status:'submitted',
+      createdAt:serverTimestamp()
+    };
+    const saved=await addDoc(collection(db,'stateBackupRequests'),payload);
+    if(uid!==auth.currentUser?.uid)return;
+    $('stateBackupMessage').value='';
+    feedback.textContent='Backup request sent successfully.';
+    feedback.className='notice show';
+  }catch(error){
+    feedback.textContent=error?.code==='permission-denied'
+      ?'Firebase denied this request. Check the stateBackupRequests Firestore create rule for State Collation Agents.'
+      :'The backup request could not be sent. '+(error.message||'Check your connection and try again.');
+    feedback.className='notice show error';
+  }finally{
+    button.disabled=false;button.textContent='Send Backup Request';
+  }
+});
 $('stateUploadMenu').addEventListener('click',openStateUploads);
 $('uploadBack').addEventListener('click',()=>{
   if(uploadBusy)return;
@@ -565,12 +697,12 @@ function renderAll(){
   }
 }
 async function loadProfile(u,session){const userSnap=await getDoc(doc(db,'users',u.uid)),userData=userSnap.exists()?userSnap.data():{};let agentData={};try{const agentSnap=await getDoc(doc(db,'electionAgents',u.uid));if(agentSnap.exists())agentData=agentSnap.data()}catch(err){console.warn('Could not read electionAgents; falling back to users profile.',err)}if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;user=u;const a=Object.keys(agentData).length?agentData:userData;const role=roleName(a)||roleName(userData);if(!['state_collation_agent','state_collation'].includes(role))throw new Error('This signed-in account is not assigned to the State Collation Agent role. Ask the Super Admin to check agentRole in electionAgents/{uid} or users/{uid}.');if(a.active===false||a.status==='disabled'||userData.active===false||userData.status==='disabled')throw new Error('Your account is disabled. Contact the Super Admin.');profile={...userData,...a};loadAssignment(a);$('sideName').textContent=first(profile.fullName,u.displayName,u.email,'State Agent');$('sideScope').textContent=assignment.state;$('topName').textContent=first(profile.fullName,u.email,'');$('welcomeTitle').textContent=`${assignment.state} State Collation Dashboard`;$('stateTitle').textContent=assignment.state;$('stateCodeTitle').textContent=assignment.stateCode;$('electionTitle').textContent=assignment.electionName;$('candidateTitle').textContent=assignment.candidateName||'Not specified';$('collationDate').value=new Date().toISOString().slice(0,10);renderProfile();await loadData()}
-$('previousPageButton').addEventListener('click',()=>{if(window.history.length>1){window.history.back()}});
+$('previousPageButton').addEventListener('click',()=>{if(window.history.length>1){window.history.back()}else{window.location.replace('index.html')}});
 $('loginForm').addEventListener('submit',e=>e.preventDefault());$('logoutBtn').addEventListener('click',async()=>{unsubs.forEach(f=>f());await signOut(auth);window.location.replace('index.html')});let stateSession=0;
 onAuthStateChanged(auth,async u=>{
   const session=++stateSession;
   uploadGroup=''; uploadAction=''; uploadBusy=false; pendingMedia=null;
-  uploadPanel.replaceChildren(); $('uploadBack').disabled=false; $('stateUploadButton').disabled=true;
+  uploadPanel.replaceChildren(); $('uploadBack').disabled=false; $('stateUploadButton').disabled=true; $('stateBackupToggle').disabled=true; $('lgaRequestToggle').disabled=true; $('stateBackupPanel').hidden=true; $('stateBackupToggle').setAttribute('aria-expanded','false'); closeLgaRequestFeed();
   if($('view-uploads').classList.contains('active'))switchView('lgas');
   unsubs.forEach(stop=>stop());
   unsubs=[];
@@ -589,7 +721,7 @@ onAuthStateChanged(auth,async u=>{
     if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;
     renderAll();
     $('loginView').classList.add('hidden');
-    $('appView').classList.remove('hidden'); $('stateUploadButton').disabled=false;
+    $('appView').classList.remove('hidden'); $('stateUploadButton').disabled=false; $('stateBackupToggle').disabled=false; $('lgaRequestToggle').disabled=false;
   }catch(err){
     if(session!==stateSession)return;
     console.error(err);
