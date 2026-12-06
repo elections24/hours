@@ -294,6 +294,9 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
   <button class="home-card" type="button" data-go="backup-request">
     <span class="home-icon">⚑</span><span class="home-copy"><strong>Backup Request</strong><small>Request support from your local government collation agent</small></span><span class="home-arrow">›</span>
   </button>
+  <button class="home-card backup-inbox-card" type="button" data-go="submissions" data-filter="backup">
+    <span class="home-icon" aria-hidden="true">☰</span><span class="home-copy"><strong>View Polling-Unit Backup Requests</strong><small>Review backup requests submitted by polling-unit agents</small></span><span class="home-arrow" aria-hidden="true">›</span>
+  </button>
   <button class="home-card logout-card" type="button" id="homeLogoutBtn">
     <span class="home-icon">↗</span><span class="home-copy"><strong>Log Out</strong><small>End your secure session</small></span><span class="home-arrow">›</span>
   </button>
@@ -314,7 +317,6 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
     <button class="btn" id="sendWardBackup" type="submit">Submit request</button>
     <p id="backupFeedback" role="status" aria-live="polite"></p>
   </form>
-  <button class="btn backup-requests-button" type="button" data-go="submissions" data-filter="backup">View polling-unit backup requests</button>
 </section>
 <section class="view" id="view-upload-menu">
   <h1>Upload</h1>
