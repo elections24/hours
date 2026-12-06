@@ -53,6 +53,7 @@ function evidenceBody(record) {
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
 const areas = 'Abia|Adamawa|Akwa Ibom|Anambra|Bauchi|Bayelsa|Benue|Borno|Cross River|Delta|Ebonyi|Edo|Ekiti|Enugu|FCT|Gombe|Imo|Jigawa|Kaduna|Kano|Katsina|Kebbi|Kogi|Kwara|Lagos|Nasarawa|Niger|Ogun|Ondo|Osun|Oyo|Plateau|Rivers|Sokoto|Taraba|Yobe|Zamfara'.split('|');
 const parties='ADC APC A AA AAC ADP APGA APM APP BP LP NNPP NRM PDP PRP SDP YPP ZLP'.split(' ');
+const summaryColumns=[['registered','Registered voters'],['accredited','Accredited voters'],['cast','Total votes cast'],['valid','Total valid votes'],['rejected','Rejected votes']];
 const labels={successful:'Successful',violence:'Violence',expose:'Expose',all:'All submissions'};
 const tiles={successful:{ec8d:'View Form EC8D',eform:'View E-Form',duplicate:'View Duplicate Copy',video:'View Video'},violence:{ec40g:'View Form EC40G',eform:'View E-Form',duplicate:'View Duplicate Copy',video:'View Video'},expose:{original:'View Original Copy',altered:'View Fake/Altered Copy'}};
 const roles=['presidential_national_collation_agent','national_collation_agent','national_presidential_collation_agent'];
@@ -91,9 +92,15 @@ function indexRecords(){
 function figures(entries){
   const values={};
   if(!Array.isArray(entries)||!entries.length)return values;
+  for(const [key] of summaryColumns){
+    const numbers=entries.map(row=>row?.[key]);
+    if(numbers.every(n=>(typeof n==='number'&&Number.isSafeInteger(n)&&n>=0)||(typeof n==='string'&&/^\\d+$/.test(n.trim())))){
+      values[key]=numbers.reduce((sum,n)=>sum+Number(n),0);
+    }
+  }
   for(const p of parties){
     const numbers=entries.map(row=>row?.[p]);
-    if(numbers.every(n=>Number.isSafeInteger(n)&&n>=0))values[p]=numbers.reduce((a,b)=>a+b,0);
+    if(numbers.every(n=>(typeof n==='number'&&Number.isSafeInteger(n)&&n>=0)||(typeof n==='string'&&/^\\d+$/.test(n.trim()))))values[p]=numbers.reduce((a,b)=>a+Number(b),0);
   }
   return values;
 }
@@ -113,21 +120,21 @@ function render(){
     const form=evidence.find(r=>r.category==='successful'&&r.action==='eform'&&r.form);
     const values=figures(form?.form.entries);
     if(form)received++;
-    for(const [p,n] of Object.entries(values))totals[p]=(totals[p]??0)+n;
+    for(const [key,n] of Object.entries(values))totals[key]=(totals[key]??0)+n;
     const cats=new Set(evidence.map(r=>r.category));
     if(!normalize(name==='FCT'?'FCT Abuja Federal Capital Territory':name).includes(search))continue;
     if(ready&&((filter==='received'&&!form)||(filter==='awaiting'&&form)||(filter in tiles&&!cats.has(filter))))continue;
     if(filter==='final'&&health.finals==='ready'&&!items.some(i=>i.source==='finals'))continue;
     shown++;
     const buttons=Object.keys(tiles).map(k=>'<button data-group="'+k+'" '+(cats.has(k)?'':'disabled')+'>'+labels[k]+'</button>').join('');
-    rows.push('<tr data-area="'+name+'"><td><button class="stateName" data-group="all" aria-label="'+name+' · All submissions">'+name+'</button><div class="chips">'+buttons+'</div><span class="stateStatus '+(form?'received':'')+'">'+(form?'EC8D received':ready?'Awaiting EC8D':'EC8D unconfirmed')+'</span></td>'+parties.map(p=>'<td>'+(values[p]?.toLocaleString()??'—')+'</td>').join('')+'</tr>');
+    rows.push('<tr data-area="'+name+'"><td><button class="stateName" data-group="all" aria-label="'+name+' · All submissions">'+name+'</button><div class="chips">'+buttons+'</div><span class="stateStatus '+(form?'received':'')+'">'+(form?'EC8D received':ready?'Awaiting EC8D':'EC8D unconfirmed')+'</span></td>'+summaryColumns.map(([key])=>'<td>'+(values[key]?.toLocaleString()??'—')+'</td>').join('')+parties.map(p=>'<td>'+(values[p]?.toLocaleString()??'—')+'</td>').join('')+'</tr>');
   }
   $('received').textContent=ready?received:'—';
   $('uploadCount').textContent=ready?records.uploads.length:'—';
   $('status').textContent=Object.keys(feedNames).map(note).filter(Boolean).join(' ');
   $('count').textContent='Showing '+shown+' of 37 reporting areas';
-  $('results').tBodies[0].innerHTML=rows.join('')||'<tr><td colspan="19">No reporting areas match this view.</td></tr>';
-  $('results').tFoot.innerHTML='<tr><th>Reported national totals</th>'+parties.map(p=>'<td>'+(totals[p]?.toLocaleString()??'—')+'</td>').join('')+'</tr>';
+  $('results').tBodies[0].innerHTML=rows.join('')||'<tr><td colspan="'+(1+summaryColumns.length+parties.length)+'">No reporting areas match this view.</td></tr>';
+  $('results').tFoot.innerHTML='<tr><th>Reported national totals</th>'+summaryColumns.map(([key])=>'<td>'+(totals[key]?.toLocaleString()??'—')+'</td>').join('')+parties.map(p=>'<td>'+(totals[p]?.toLocaleString()??'—')+'</td>').join('')+'</tr>';
   $('unmatched').innerHTML=groups.has('Unmatched state code')?'<button class="quiet" data-area="Unmatched state code" data-group="all">Review submissions with an unmatched state code ('+groups.get('Unmatched state code').length+')</button>':'';
 }
 function finalBody(r){
@@ -172,7 +179,7 @@ function start(){
   const scoped=name=>query(collection(db,name),where('electionType','==','presidential'),where('candidateId','==',assignment.candidateId));
   listen('uploads',scoped('stateEvidenceUploads'));listen('finals',scoped('stateCollations'));
 }
-$('results').tHead.innerHTML='<tr><th scope="col">State / FCT</th>'+parties.map(p=>'<th scope="col">'+p+'</th>').join('')+'</tr>';
+$('results').tHead.innerHTML='<tr><th scope="col">State / FCT</th>'+summaryColumns.map(([,label])=>'<th scope="col">'+label+'</th>').join('')+parties.map(p=>'<th scope="col">'+p+'</th>').join('')+'</tr>';
 $('workspace').addEventListener('click',e=>{
   const b=e.target.closest('button[data-group]');
   if(!b||b.disabled)return;
