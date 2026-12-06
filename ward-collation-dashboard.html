@@ -154,7 +154,13 @@
 
 .over-resolution-card{margin:16px 0 4px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow)}.over-resolution-card h3{font-size:16px;margin:0 0 9px}.over-resolution-card>p{margin:0 0 12px}.resolution-confirm{display:flex;align-items:flex-start;gap:10px;padding:13px;background:#f5f8f6;border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.5;margin:12px 0}.resolution-confirm input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--g);margin-top:1px}.resolution-party-list{margin:12px 0}.resolution-party-list>strong{display:block;font-size:13px;margin-bottom:8px}.resolution-party-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.resolution-party-row input{width:110px;max-width:42%;padding:9px;border:1px solid var(--line);border-radius:8px;text-align:right}.resolution-submit{width:100%;padding:14px;margin-top:10px;font-size:14px}.resolution-done{padding:13px;background:#edf7f1;border:1px solid #cfe8d9;border-radius:10px}.resolution-done>strong{color:var(--g)}.resolution-done p{font-size:12px;line-height:1.5;color:var(--muted)}.resolution-done small{display:block;margin-top:10px;color:var(--muted)}.resolution-done .tablewrap{margin-top:10px}
 #ec8bReceiptLink[hidden]{display:none}.ward-evidence-form .btn{margin-top:16px}.ward-evidence-form [role="status"]:empty{display:none}
-.completion:not(:empty),.pu-contact a,.row-source{display:block;font-size:.85rem}.ward-tile:disabled,.home-card:disabled{opacity:.64;cursor:default}.pu-contact{margin:.35em 0}</style>
+.completion:not(:empty),.pu-contact a,.row-source{display:block;font-size:.85rem}.ward-tile:disabled,.home-card:disabled{opacity:.64;cursor:default}.pu-contact{margin:.35em 0}
+.pu-contact-agent{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.pu-phone-link{display:inline-flex;align-items:center;gap:6px;color:var(--g);font-size:.85rem;font-weight:750;text-decoration:underline;min-height:28px}
+.pu-call-icon{width:16px;height:16px;fill:currentColor;flex:0 0 auto}
+.backup-requests-button{display:inline-flex;align-items:center;justify-content:center;background:var(--g);color:#fff;border:1px solid var(--g);padding:12px 16px;border-radius:10px;font-weight:800}
+.backup-requests-button:hover{background:var(--gd);color:#fff}
+</style>
 <style>
 .ec-paper,#manualWardForms,#manualWardForms details{min-width:0;max-width:100%}
 .ec-paper fieldset{border:0;padding:0;margin:0;min-inline-size:0}
@@ -308,7 +314,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
     <button class="btn" id="sendWardBackup" type="submit">Submit request</button>
     <p id="backupFeedback" role="status" aria-live="polite"></p>
   </form>
-  <button class="btn secondary" type="button" data-go="submissions" data-filter="backup">View polling-unit backup requests</button>
+  <button class="btn backup-requests-button" type="button" data-go="submissions" data-filter="backup">View polling-unit backup requests</button>
 </section>
 <section class="view" id="view-upload-menu">
   <h1>Upload</h1>
@@ -537,18 +543,15 @@ const extraData={contacts:[],incidentArchive:[]};
 let directoryState='loading';
 const contactsFor=code=>extraData.contacts.filter(c=>puCodesMatch(c.pollingUnitCode,code));
 function contactLinks(code, contacts=contactsFor(code)){
-  if (!contacts.length) {
-    const message = directoryState === 'loading' ? 'Looking up the registered agent…' :
-      directoryState === 'denied' ? 'Your account could not read the ward contact directory.' :
-      directoryState === 'error' ? 'The ward contact directory could not be loaded.' :
-      'No registered contact is listed for this polling unit.';
-    return '<small>' + message + '</small>';
-  }
+  // Keep the polling-unit row clean when no registered contact is available.
+  if (!contacts.length) return '';
   return contacts.map(contact => {
     const phone = String(contact.phone || '').trim();
     const dial = phone.replace(/[^+0-9]/g, '');
-    return '<div><strong>' + esc(contact.fullName || 'Name not recorded') + '</strong><br>' +
-      (dial ? '<a href="tel:' + esc(dial) + '">' + esc(phone) + '</a>' : '<small>Phone number not recorded</small>') + '</div>';
+    const callIcon = '<svg class="pu-call-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.36 2.28.55 3.5.55a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.1 21 3 13.9 3 5a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.22.19 2.4.55 3.5a1 1 0 0 1-.25 1z"/></svg>';
+    return '<div class="pu-contact-agent"><strong>' + esc(contact.fullName || 'Name not recorded') + '</strong>' +
+      (dial ? '<a class="pu-phone-link" href="tel:' + esc(dial) + '" aria-label="Call ' + esc(contact.fullName || 'polling-unit agent') + ' at ' + esc(phone) + '">' + callIcon + '<span>' + esc(phone) + '</span></a>' : '') +
+      '</div>';
   }).join('');
 }
 function contactCard(code) {
