@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08734f"><title>THE EYES | State Collation Dashboard</title><style>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08734f"><title>BOTAS PHOTO | State Collation Dashboard</title><style>
 :root{--g:#08734f;--gd:#07543b;--mint:#eaf5ef;--bg:#f3f7f5;--ink:#20372d;--muted:#74847b;--line:#e1eae5;--white:#fff;--gold:#dcae43;--red:#b42318;--shadow:0 4px 18px #163b2910}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
 .login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#eef6f1,#f7faf8)}.login{width:min(430px,100%);background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 15px 45px #123b2414}.brand{font-weight:900;color:var(--g);letter-spacing:2px;font-size:20px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.7px;font-weight:500;margin-top:4px}.login h1{font-size:25px;margin:22px 0 6px}.sub{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 18px}
 .field{margin:13px 0}.field label{display:block;font-size:11px;font-weight:750;margin-bottom:6px}.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;background:#fbfcfb;color:var(--ink)}.field textarea{min-height:95px;resize:vertical}
 .btn{border:0;border-radius:9px;background:var(--g);color:#fff;padding:11px 15px;font-size:12px;font-weight:750}.btn:hover{background:var(--gd)}.btn.secondary{background:#edf5f0;color:var(--g)}.btn:disabled{opacity:.55;cursor:not-allowed}
@@ -79,52 +79,20 @@
 .upload-grid button[data-group=violence]{border-top-color:#aa392d}
 .upload-grid button[data-group=expose]{border-top-color:#966822}
 .upload-tile:active{background:#eaf4ee}.upload-entry .upload-feedback:empty{display:none}
-.session-loading{min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:.75rem;color:#245345}
-.session-loading p{margin:0}
-.hidden{display:none!important}
-.lga-callback{display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;min-height:44px;margin-top:8px;padding:8px 14px;color:#08573f;background:#edf6f1;border:1px solid #a7c5b9;border-radius:10px;font-weight:650;text-decoration:none}.lga-callback:focus-visible{outline:2px solid #087252;outline-offset:2px}
-#stateBackupItems{margin:0;padding:0;list-style:none}#stateBackupItems li{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}#stateBackupItems small{display:block;margin-top:4px}#stateBackupItems p{white-space:pre-wrap;line-height:1.5;margin:.5rem 0 0}#retryBackupInbox[hidden]{display:none}
-.state-support-toggle{display:block;width:100%;min-height:48px;text-align:left;margin:8px 0;color:#095d45;border:1px solid #a9c6b9;background:#f6faf8}
-#stateSupportForm{padding:16px 0}
-#stateSupportForm[hidden]{display:none}
-#stateSupportForm .field{margin:12px 0}
-#stateSupportForm input,#stateSupportForm textarea{box-sizing:border-box;width:100%;font-size:16px}
-#stateSupportForm button{min-height:44px}
-#stateSupportStatus:empty{display:none}
+
+/* Floating return button positioned at the lower-right corner */
+#previousPageButton{position:fixed;right:22px;bottom:calc(28px + env(safe-area-inset-bottom));z-index:70;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:13px 19px;background:#08734f;color:#fff;font-size:14px;font-weight:800;box-shadow:0 6px 20px rgba(8,55,38,.24)}
+#previousPageButton:active{transform:translateY(1px)}
+#previousPageButton:focus-visible{outline:3px solid #8ac9ad;outline-offset:3px}
+@media(max-width:650px){#previousPageButton{right:18px;bottom:calc(78px + env(safe-area-inset-bottom));padding:12px 17px;font-size:13px}}
 </style></head><body>
-<div id="sessionLoading" class="session-loading">
-  <p role="status">Opening your State Collation dashboard…</p>
-  <button id="retryLoading" class="btn hidden" type="button" onclick="location.reload()">Retry loading</button>
-  <noscript>Enable JavaScript to open the dashboard.</noscript>
-</div>
-<script>
-  setTimeout(() => document.getElementById('retryLoading').classList.remove('hidden'), 12000);
-</script>
-<section id="loginView" class="login-wrap hidden"><form id="loginForm" class="login"><div class="brand">◉ THE EYES <small>Election Monitoring &amp; Reporting System</small></div><h1>State Collation</h1><p class="sub">This dashboard uses the account already signed in through the main THE EYES index page.</p><div id="loginNotice" class="notice"></div><button class="btn" type="button" onclick="location.replace('index.html')" style="width:100%;margin-top:12px">Return to main sign-in</button></form></section>
-<div id="appView" class="app hidden"><aside class="sidebar" id="sidebar"><div class="brand">◉ THE EYES <small>Election Monitoring System</small></div><div class="rolebox"><small>Signed in as</small><strong id="sideName">Loading…</strong><p id="sideScope">Loading assigned State…</p></div><nav class="nav"><button data-view="overview">▦ Overview</button><button class="active" data-view="lgas">▤ LGA Collations</button><button type="button" id="stateUploadMenu" aria-controls="view-uploads">↑ Upload</button><button data-view="backup">LGA Backup Requests</button><button data-view="results">▥ Consolidated Results</button><button data-view="submit">＋ Submit State Collation</button><button data-view="history">◷ Collation History</button><button data-view="profile">♙ My Profile</button></nav><div class="sidefoot">THE EYES · Restricted State access<br>Data is limited to your assigned State and election.</div></aside>
+<section id="loginView" class="login-wrap"><form id="loginForm" class="login"><div class="brand">◉ BOTAS PHOTO <small>Election Monitoring &amp; Reporting System</small></div><h1>State Collation</h1><p class="sub">This dashboard uses the account already signed in through the main BOTAS PHOTO index page.</p><div id="loginNotice" class="notice"></div><button class="btn" type="button" onclick="location.replace('index.html')" style="width:100%;margin-top:12px">Return to main sign-in</button></form></section>
+<div id="appView" class="app hidden"><aside class="sidebar" id="sidebar"><div class="brand">◉ BOTAS PHOTO <small>Election Monitoring System</small></div><div class="rolebox"><small>Signed in as</small><strong id="sideName">Loading…</strong><p id="sideScope">Loading assigned State…</p></div><nav class="nav"><button data-view="overview">▦ Overview</button><button class="active" data-view="lgas">▤ LGA Collations</button><button type="button" id="stateUploadMenu" aria-controls="view-uploads">↑ Upload</button><button data-view="results">▥ Consolidated Results</button><button data-view="submit">＋ Submit State Collation</button><button data-view="history">◷ Collation History</button><button data-view="profile">♙ My Profile</button></nav><div class="sidefoot">BOTAS PHOTO · Restricted State access<br>Data is limited to your assigned State and election.</div></aside>
 <main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="menu" id="menuBtn">☰</button><strong id="topTitle">State overview</strong></div><div class="topright"><span class="pill">State Collation Agent Portal</span><span id="topName" class="muted"></span><button class="btn secondary" id="logoutBtn">Log out</button></div></header><div class="content">
 <section class="view" id="view-overview"><div class="eyebrow">Assigned collation area</div><h1 id="welcomeTitle">State Dashboard</h1><p class="sub">Review submitted Local Government collations and prepare the State collation record.</p><div class="assigned"><h2 id="stateTitle">Loading assigned State…</h2><p>State-level election collation</p><div class="geo"><div><small>Election</small><b id="electionTitle">—</b></div><div><small>Candidate</small><b id="candidateTitle">—</b></div><div><small>Assigned State code</small><b id="stateCodeTitle">—</b></div></div></div><div class="stats"><div class="stat"><small>Registered LGAs</small><strong id="statLgas">—</strong></div><div class="stat"><small>LGA collations received</small><strong id="statReceived">—</strong></div><div class="stat"><small>LGAs awaiting collation</small><strong id="statPending">—</strong></div><div class="stat"><small>Reported valid votes</small><strong id="statVotes">—</strong></div></div><div class="panel"><div class="panelhead"><h2>Local Government collation progress</h2><span class="tag">Live</span></div><div id="progressSummary" class="muted">Loading progress…</div><div id="progressTable" class="tablewrap" style="margin-top:12px"></div></div></section>
 <section class="view active" id="view-lgas"><div class="panel"><div class="panelhead"><h2>State Collation Dashboard</h2><div class="filters"><input id="lgaSearch" placeholder="Search Local Government…"><select id="lgaStatus"><option value="">All LGAs</option><option value="expose">Expose</option><option value="violence">Violence</option><option value="successful">Successful</option><option value="ec8c">EC8C received</option><option value="collation">Completed collation</option></select></div></div><div id="lgaCount" class="muted" style="margin:0 0 12px">Loading assigned LGAs…</div><p class="feed-notice" id="feedNotice" role="status"></p><div id="lgaTable" class="tablewrap"><div class="empty">Loading Local Government collation records…</div></div>
 <button type="button" class="btn" id="stateUploadButton" aria-controls="view-uploads" disabled><span>Upload</span><span aria-hidden="true">→</span></button>
-<button type="button" class="btn secondary state-support-toggle" id="stateSupportToggle" aria-expanded="false" aria-controls="stateSupportForm" disabled>Backup Request</button>
-<form id="stateSupportForm" hidden>
-  <h2>Send a backup request</h2>
-  <p class="muted">Send to <strong>State Situation Room, National Collation Agent and National Situation Room</strong></p>
-  <div class="field"><label for="stateSupportMessage">What support does your state need?</label>
-    <textarea id="stateSupportMessage" required rows="5" maxlength="2000" placeholder="Describe the situation and where support is needed."></textarea></div>
-  <div class="field"><label for="stateSupportPhone">Phone number for this request</label>
-    <input id="stateSupportPhone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="64" placeholder="Enter your callback number"></div>
-  <button class="btn" type="submit" id="stateSupportSend">Send request</button>
-  <p class="muted" aria-live="polite" role="status" id="stateSupportStatus"></p>
-</form>
-<button type="button" class="btn secondary" data-goto="backup">LGA Backup Requests<span id="backupCount"></span></button>
 </div></section>
-<section class="view" id="view-backup">
-  <div class="panel"><div class="panelhead"><h2>LGA Backup Requests</h2><button type="button" class="btn secondary" id="retryBackupInbox" hidden>Retry</button></div>
-  <p class="muted" id="stateBackupStatus" role="status"></p>
-  <template id="lgaCallIcon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.4 4.2c.4-.7 1.1-1.1 2-1.1h2.3l2.1 5.1-2 1.7a15.3 15.3 0 0 0 6.4 6.4l1.7-2 5.1 2.1v2.3c0 1.1-.7 2-1.8 2.2C12.4 22.3 1.3 11.1 3.4 4.2Z"/></svg></template>
-  <ul id="stateBackupItems"></ul></div>
-</section>
 <section class="view" id="view-uploads">
      <button id="uploadBack" type="button" class="btn secondary">Back</button>
      <p id="uploadScope" class="muted"></p>
@@ -135,7 +103,8 @@
 <section class="view" id="view-results"><div class="eyebrow">Election aggregation</div><h1>Consolidated Results</h1><p class="sub">Totals calculated from the latest submitted LGA collation for each Local Government. Original LGA and ward records remain unchanged.</p><div class="stats"><div class="stat"><small>Total valid votes</small><strong id="totalValid">0</strong></div><div class="stat"><small>Total rejected ballots</small><strong id="totalRejected">0</strong></div><div class="stat"><small>LGA records included</small><strong id="totalIncluded">0</strong></div><div class="stat"><small>Ward records represented</small><strong id="totalSources">0</strong></div></div><div class="panel"><div class="panelhead"><h2>LGA-by-LGA totals</h2><button class="btn secondary" id="refreshBtn">Refresh data</button></div><div id="totalsTable" class="tablewrap"></div></div></section>
 <section class="view" id="view-submit"><div class="eyebrow">Final State collation</div><h1>Submit State Collation</h1><p class="sub">Create a separate State record referencing the latest LGA collations for this election. Original Local Government and ward records remain unchanged.</p><form id="stateForm" class="panel"><div class="grid2"><div class="field"><label for="collationDate">Collation date *</label><input id="collationDate" type="date" required></div><div class="field"><label for="reviewStatus">Review status *</label><select id="reviewStatus" required><option value="reviewed">Reviewed</option><option value="provisional">Provisional</option><option value="final">Final</option></select></div><div class="field"><label for="validVotes">Total valid votes (from LGA collations)</label><input id="validVotes" type="number" min="0" step="1" readonly></div><div class="field"><label for="rejectedVotes">Total rejected ballots (from LGA collations)</label><input id="rejectedVotes" type="number" min="0" step="1" readonly></div><div class="field full"><label for="stateSummary">State collation summary *</label><textarea id="stateSummary" required placeholder="Enter the State collation summary…"></textarea></div><div class="field full"><label for="stateDiscrepancies">Discrepancies / remarks</label><textarea id="stateDiscrepancies" placeholder="Record discrepancies, missing LGA returns, or remarks…"></textarea></div></div><label class="checkrow"><input id="confirmLgaReview" type="checkbox" required> I confirm that I have reviewed the Local Government collation records selected for this State.</label><div class="muted" id="sourceCountText">Loading eligible LGA collation sources…</div><div class="notice" id="stateNotice"></div><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px"><button class="btn" id="saveStateBtn" type="submit">Save State Collation</button><button class="btn secondary" type="button" data-goto="results">Back to results</button></div></form></section>
 <section class="view" id="view-history"><div class="eyebrow">Saved State records</div><h1>Collation History</h1><p class="sub">Previously submitted State collation records.</p><div class="panel"><div id="historyTable" class="tablewrap"><div class="empty">Loading history…</div></div></div></section>
-<section class="view" id="view-profile"><div class="eyebrow">Account information</div><h1>My Profile</h1><div class="panel"><div class="detailgrid" id="profileGrid"></div></div></section><div class="footer">THE EYES · Election Monitoring &amp; Reporting System</div></div></main></div>
+<section class="view" id="view-profile"><div class="eyebrow">Account information</div><h1>My Profile</h1><div class="panel"><div class="detailgrid" id="profileGrid"></div></div></section><div class="footer">BOTAS PHOTO · Election Monitoring &amp; Reporting System</div></div></main></div>
+<button type="button" id="previousPageButton" aria-label="Open the previous page"><span aria-hidden="true">←</span> Back</button>
 <div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modalbox"><div class="modalhead"><span class="category-badge" id="detailCategory">Collation</span><button class="xbtn" id="closeDetail">Close</button></div><h2 id="detailTitle">LGA collation details</h2><p class="detail-scope" id="detailScope"></p><div id="detailContent"></div></div></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -289,7 +258,7 @@ function renderLgas() {
 function evidenceBody(record) {
   const labels = {ec8c:'Form EC8C',ec40g:'Form EC40G',duplicate:'Duplicate copy',original:'Original copy',altered:'Altered/fake copy',video:'Video'};
   const title = record.action === 'eform' ? (record.category === 'successful'?'EC8C':'EC40G')+' E-form' : labels[record.action] || 'Evidence';
-  let body = '<summary>'+esc(title)+' · '+esc(fmt(record.createdAt))+'</summary><p>Firestore reference<br><strong>'+esc(record.id)+'</strong></p>';
+  let body = '<summary>'+esc(title)+' · '+esc(fmt(record.createdAt))+'</summary>';
   if (record.form) {
     const {formDate,reference,officer,remarks,entries} = record.form;
     body += [['Form date',formDate],['Form reference',reference],['Collation officer',officer],['Remarks',remarks]].filter(pair => pair[1]).map(([label,value])=>'<p>'+label+'<br><strong>'+esc(value)+'</strong></p>').join('');
@@ -390,7 +359,7 @@ function openLga(id) {
   $('detailModal').classList.add('show');
   $('closeDetail').focus();
 }
-function switchView(v){$('stateUploadMenu').classList.toggle('active',v==='uploads');document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('.nav [data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('topTitle').textContent=({overview:'State overview',uploads:'State uploads',backup:'LGA Backup Requests',lgas:'State Collation Dashboard',results:'Consolidated results',submit:'Submit State collation',history:'Collation history',profile:'My profile'})[v]||'State operations';$('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'})}
+function switchView(v){$('stateUploadMenu').classList.toggle('active',v==='uploads');document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('.nav [data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('topTitle').textContent=({overview:'State overview',uploads:'State uploads',lgas:'State Collation Dashboard',results:'Consolidated results',submit:'Submit State collation',history:'Collation history',profile:'My profile'})[v]||'State operations';$('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'})}
 function renderProfile(){const rows=[['Full name',profile.fullName],['Username',profile.username],['Email',profile.email||user.email],['Phone',profile.phone],['Role',profile.agentRoleLabel||profile.agentRole||profile.role],['Election',assignment.electionName],['Candidate',assignment.candidateName],['State',assignment.state],['State code',assignment.stateCode],['Account status',profile.status]];$('profileGrid').innerHTML=rows.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}
 const uploadGroups = {
   successful:{label:'SUCCESSFUL STATE COLLATION',actions:{ec8d:'UPLOAD FORM EC8D',duplicate:'UPLOAD DUPLICATE COPY',eform:'FILL E FORM',video:'UPLOAD VIDEO'}},
@@ -399,39 +368,6 @@ const uploadGroups = {
 };
 const uploadPanel=$('stateUploadView');
 let uploadGroup='', uploadAction='', uploadBusy=false, pendingMedia=null;
-// Confirm saved items for the current agent and assignment, including older uploads.
-let verifiedUploads=null, verifiedFinal=null, uploadCheckFailed=false, stopSavedItems=()=>{};
-function regionalState(key){
-  if(key==='final')return verifiedFinal===null?'Checking submissions…':verifiedFinal?'Submitted':'';
-  return uploadCheckFailed?'Unable to verify submission':verifiedUploads===null?'Checking submissions…':verifiedUploads.has(key)?'Submitted':'';
-}
-function paintRegional(){
-  const update=(button,label)=>{
-    if(!button)return;
-    const target=button.querySelector('span') || button;
-    target.dataset.actionLabel ||= target.textContent;
-    target.textContent=label?target.dataset.actionLabel+' · '+label:target.dataset.actionLabel;
-    if(label){button.dataset.savedItem='1';button.disabled=true;}
-    else if(button.dataset.savedItem){delete button.dataset.savedItem;button.disabled=false;}
-  };
-  for(const tile of uploadPanel.querySelectorAll('[data-action]'))update(tile,regionalState(uploadGroup+'/'+tile.dataset.action));
-  if(uploadAction)update(uploadPanel.querySelector('[type=submit]'),regionalState(uploadGroup+'/'+uploadAction));
-  update($('saveStateBtn'),regionalState('final'));
-}
-function watchRegional(){
-  stopSavedItems();verifiedUploads=null;verifiedFinal=null;uploadCheckFailed=false;
-  const uid=user.uid,scope={stateCode:assignment.stateCode,electionType:assignment.electionType,candidateId:assignment.candidateId,createdBy:uid};
-  const current=()=>uid===auth.currentUser?.uid && Object.entries(scope).every(([k,v])=>k==='createdBy'||assignment[k]===v);
-  const filters=Object.entries(scope).map(([k,v])=>where(k,'==',v));
-  const listen=(name,success,failure)=>onSnapshot(query(collection(db,name),...filters),{includeMetadataChanges:true},snap=>{
-    if(!current() || snap.metadata.fromCache || snap.metadata.hasPendingWrites)return;
-    success(snap.docs.map(d=>d.data()));paintRegional();
-  },()=>{if(current()){failure();paintRegional();}});
-  const uploads=listen('stateEvidenceUploads',rows=>{uploadCheckFailed=false;verifiedUploads=new Set(rows.map(r=>r.category+'/'+r.action));},()=>{uploadCheckFailed=true;});
-  const final=listen('stateCollations',rows=>{verifiedFinal=rows.some(r=>r.status==='submitted');},()=>{verifiedFinal=null;});
-  stopSavedItems=()=>{uploads();final();};paintRegional();
-}
-
 function uploadTile(key,label,group=false){
   return '<button type="button" class="upload-tile" data-'+(group?'group':'action')+'="'+key+'"><span>'+label+'</span><span aria-hidden="true">›</span></button>';
 }
@@ -443,7 +379,7 @@ function showUploadMenu(group=''){
   uploadPanel.innerHTML='<div class="upload-grid">'+(group
     ?Object.entries(uploadGroups[group].actions).map(([k,v])=>uploadTile(k,v)).join('')
     :Object.entries(uploadGroups).map(([k,v])=>uploadTile(k,v.label,true)).join(''))+'</div>';
-  paintRegional();$('uploadHeading').focus();
+  $('uploadHeading').focus();
 }
 function lineInputs(success){
   const txt=(key,label)=>'<label>'+label+'<input data-cell="'+key+'" maxlength="160"></label>';
@@ -481,7 +417,7 @@ function showUploadAction(action){
     updateLines();
     if (!data.lgas.length) uploadPanel.querySelector('[role=status]').textContent='Waiting for the assigned LGA list. If it stays empty, return to the results table and refresh.';
   }
-  paintRegional();$('uploadHeading').focus();
+  $('uploadHeading').focus();
 }
 function openStateUploads(){
   if($('stateUploadButton').disabled)return;
@@ -525,109 +461,6 @@ function stateEntryData(form){
   if(uploadGroup==='successful' && new Set(entries.map(entry=>entry.lgaCode)).size!==entries.length)throw Error('Use one EC8D results row per LGA.');
   return {formDate:form.elements.date.value,reference:form.elements.serial.value.trim(),officer:form.elements.officer.value.trim(),remarks:form.elements.remarks.value.trim(),entries};
 }
-// All media is prepared locally. The original file on the phone is untouched.
-const VIDEO_LIMIT = 50_000_000;
-async function prepareAgentVideo(file, progress, isCurrent = () => true) {
-  if (!file?.size) throw Error('Choose a non-empty video.');
-  if (file.size <= VIDEO_LIMIT) return file;
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  const canvas = document.createElement('canvas');
-  if (!window.MediaRecorder || !canvas.captureStream || !Audio) {
-    throw Error('This browser cannot compress this video. Choose a video of 50 MB or less, or use a browser with video recording support.');
-  }
-  const mimeType = ['video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
-  if (!mimeType) throw Error('No compatible video encoder is available. Choose a video of 50 MB or less.');
-  for (const fraction of [0.78,0.48]) {
-    const media = document.createElement('video');
-    media.playsInline = true;
-    media.preload = 'auto';
-    const url = URL.createObjectURL(file);
-    let audio,stream,audioOutput,recorder,timer,frame,cancelMetadata;
-    try {
-      audio = new Audio();
-      const audioReady = Promise.race([audio.resume(), new Promise((_,reject)=>{
-        timer=setTimeout(()=>reject(Error('Your browser paused media processing. Tap Submit to retry.')),8000);
-      })]);
-      const source = audio.createMediaElementSource(media);
-      audioOutput = audio.createMediaStreamDestination();
-      source.connect(audioOutput);
-      // Routing only to the recorder preserves the soundtrack without playing it through the speaker.
-      await Promise.all([audioReady,new Promise((resolve,reject)=>{
-        const timeout=setTimeout(()=>reject(Error('Video preparation timed out. Try another video.')),15000);
-        cancelMetadata=()=>clearTimeout(timeout);
-        media.onloadeddata=()=>{clearTimeout(timeout);resolve();};
-        media.onerror=()=>{clearTimeout(timeout);reject(Error('This video cannot be decoded by your browser.'));};
-        media.src=url;
-      })]);
-      clearTimeout(timer);
-      if(!isCurrent() || document.hidden)throw Error('Keep this page open and try again.');
-      const duration=media.duration;
-      if (!Number.isFinite(duration) || duration<=0 || !media.videoWidth) throw Error('The video duration could not be read. Choose another video.');
-      const budget=Math.floor(VIDEO_LIMIT*8*fraction/duration);
-      const audioRate=Math.min(64000,Math.floor(budget/4));
-      if(budget-audioRate<40000)throw Error('This video is too long to compress reliably. Choose a shorter recording.');
-      const side=budget>700000?720:budget>250000?480:320;
-      const scale=Math.min(1,side/Math.max(media.videoWidth,media.videoHeight));
-      canvas.width=Math.max(2,2*Math.floor(media.videoWidth*scale/2));
-      canvas.height=Math.max(2,2*Math.floor(media.videoHeight*scale/2));
-      const ctx=canvas.getContext('2d');
-      stream=canvas.captureStream(20);
-      for(const track of audioOutput.stream.getAudioTracks())stream.addTrack(track);
-      recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:Math.min(2400000,budget-audioRate),audioBitsPerSecond:audioRate});
-      const chunks=[];
-      let bytes=0,overflow=false;
-      await new Promise((resolve,reject)=>{
-        let advanced=performance.now(),last=-1;
-        const abort=msg=>reject(Error(msg));
-        media.onerror=()=>abort('The browser could not read the entire video.');
-        recorder.onerror=()=>abort('The video encoder stopped. Please retry.');
-        recorder.ondataavailable=e=>{
-          bytes+=e.data.size;
-          if(bytes>VIDEO_LIMIT){overflow=true;if(recorder.state==='recording')recorder.stop();}
-          else if(e.data.size)chunks.push(e.data);
-        };
-        recorder.onstop=()=>overflow || media.ended ? resolve() : abort('Video processing stopped before the end. Please retry.');
-        media.onended=()=>{if(recorder.state==='recording')recorder.stop();};
-        function draw(){ctx.drawImage(media,0,0,canvas.width,canvas.height);frame=requestAnimationFrame(draw);}
-        timer=setInterval(()=>{
-          if(!isCurrent() || document.hidden){abort('Video preparation interrupted. Keep this page open and try again.');return;}
-          if(last!==media.currentTime){last=media.currentTime;advanced=performance.now();}
-          if(performance.now()-advanced>20000){abort('Video preparation stalled. Please retry.');return;}
-          progress('Compressing video · '+Math.min(99,Math.floor(100*media.currentTime/duration))+'% · keep this page open');
-        },500);
-        progress('Compressing video · keep this page open');
-        recorder.start(500);
-        draw();
-        media.play().catch(()=>abort('The browser could not play this video for compression.'));
-      });
-      if(!overflow && bytes>0 && bytes<=VIDEO_LIMIT){
-        const type=recorder.mimeType.split(';')[0];
-        return new File(chunks,file.name.replace(/\.[^.]+$/,'')+(type==='video/mp4'?'.mp4':'.webm'),{type,lastModified:file.lastModified});
-      }
-    } finally {
-      cancelMetadata?.();clearInterval(timer);cancelAnimationFrame(frame);
-      if(recorder?.state==='recording')recorder.stop();
-      media.pause();media.onloadeddata=media.onerror=media.onended=null;
-      media.removeAttribute('src');media.load();
-      stream?.getTracks().forEach(track=>track.stop());
-      audioOutput?.stream.getTracks().forEach(track=>track.stop());
-      if(audio && audio.state!=='closed')await audio.close().catch(()=>{});
-      URL.revokeObjectURL(url);
-    }
-  }
-  throw Error('The compressed video is still above 50 MB. Choose a shorter recording.');
-}
-
-async function uploadFingerprint(file) {
-  const hash=async buffer=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),b=>b.toString(16).padStart(2,'0')).join('');
-  if(file.size<=100*1024*1024)return hash(await file.arrayBuffer());
-  const parts=[];
-  for(let offset=0;offset<file.size;offset+=4*1024*1024){
-    parts.push(await hash(await file.slice(offset,offset+4*1024*1024).arrayBuffer()));
-  }
-  return 'chunks-'+await hash(new TextEncoder().encode(parts.join('')));
-}
-
 async function uploadStateFile(file,video){
   const type=video?'video':'image';
   const body=new FormData();body.append('file',file);body.append('upload_preset','Obaestate');body.append('folder','botas-photo/state-evidence');
@@ -644,7 +477,7 @@ async function entryHash(bytes){
 uploadPanel.addEventListener('submit',async event=>{
   event.preventDefault();
   const form=event.target;
-  if(uploadBusy || regionalState(uploadGroup+'/'+uploadAction) || !form.reportValidity())return;
+  if(uploadBusy || !form.reportValidity())return;
   const uid=auth.currentUser?.uid, session=stateSession, feedback=form.querySelector('[role=status]');
   const sameSession=()=>uid && uid===auth.currentUser?.uid && session===stateSession;
   const group=uploadGroup,action=uploadAction,eform=action==='eform';
@@ -655,14 +488,13 @@ uploadPanel.addEventListener('submit',async event=>{
     const {stateCode,electionType,candidateId}=assignment;
     const common={stateCode,electionType,candidateId,createdBy:uid,category:group,action};
     const file=eform?null:form.elements.file.files[0],video=action==='video';
-    if(!eform && (!file?.size || (!video && file.size>100*1024*1024)))throw Error('Choose a non-empty file up to 100 MB.');
+    if(!eform && (!file?.size || file.size>100*1024*1024))throw Error('Choose a non-empty file up to 100 MB.');
     if(file && (video?!file.type.startsWith('video/'):!(file.type.startsWith('image/') || file.type==='application/pdf' || (!file.type && /\.pdf$/i.test(file.name)))))throw Error(video?'Choose a video file.':'Choose a photo or PDF.');
     feedback.textContent=eform?'Saving E-Form…':'Preparing file…';
     const manual=eform?stateEntryData(form):null;
     const encoder=new TextEncoder();
-    const fingerprint=file?await uploadFingerprint(file):manual;
-    const id=await entryHash(encoder.encode(JSON.stringify(common)));
-    const retryKey=id+':'+(file?fingerprint:'form');
+    const fingerprint=file?await entryHash(await file.arrayBuffer()):manual;
+    const id=await entryHash(encoder.encode(JSON.stringify([common,fingerprint])));
     if(!sameSession())return;
     const ref=doc(db,'stateEvidenceUploads',id);
     let payload={form:manual};
@@ -673,17 +505,14 @@ uploadPanel.addEventListener('submit',async event=>{
       catch(error){ if(error.code!=='permission-denied') throw error; }
       if(!sameSession())return;
       if(previous && Object.entries(common).every(([key,value])=>previous[key]===value)){
-        feedback.textContent='Submitted successfully.';
+        feedback.textContent='Already saved in Firestore. Reference: '+id;
         saved=true;return;
       }
       feedback.textContent='Uploading file…';
-      if(pendingMedia?.id!==retryKey){
-        const prepared=video?await prepareAgentVideo(file,msg=>{feedback.textContent=msg;},sameSession):file;
+      if(pendingMedia?.id!==id){
+        const media=await uploadStateFile(file,video);
         if(!sameSession())return;
-        feedback.textContent='Uploading file…';
-        const media=await uploadStateFile(prepared,video);
-        if(!sameSession())return;
-        pendingMedia={id:retryKey,media};
+        pendingMedia={id,media};
       }
       payload={media:pendingMedia.media};
     }
@@ -696,14 +525,13 @@ uploadPanel.addEventListener('submit',async event=>{
       if(!prior || !Object.entries(common).every(([k,v])=>prior[k]===v))throw error;
     }
     if(!sameSession())return;
-    feedback.textContent='Submitted successfully.';
+    feedback.textContent='Saved in Firestore. Reference: '+id;
     pendingMedia=null;saved=true;
   }catch(error){
     if(sameSession())feedback.textContent=(pendingMedia?'File uploaded. Firestore registration is pending. ':'')+(error.code==='permission-denied'?'Firestore denied this submission. Check the state upload rule and account assignment.':error.message||'Submission failed. Please retry.');
   }finally{
     if(session===stateSession){
       uploadBusy=false;$('uploadBack').disabled=false;form.querySelector('fieldset').disabled=saved;
-      if(saved)verifiedUploads?.add(group+'/'+action);paintRegional();
     }
   }
 });
@@ -736,168 +564,11 @@ function renderAll(){
     $('validVotes').value = ''; $('rejectedVotes').value = '';
   }
 }
-const supportForm = $('stateSupportForm'), supportToggle = $('stateSupportToggle');
-const supportMessage = $('stateSupportMessage'), supportPhone = $('stateSupportPhone');
-let supportAttempt = null, supportBusy = false;
-function resetOutgoingSupport() {
-  supportForm.reset();
-  supportForm.hidden = true;
-  supportToggle.disabled = true;
-  supportToggle.setAttribute('aria-expanded','false');
-  supportBusy = false;
-  supportAttempt = null;
-  supportMessage.readOnly = supportPhone.readOnly = $('stateSupportSend').disabled = false;
-  supportPhone.setCustomValidity('');
-  supportMessage.setCustomValidity('');
-  $('stateSupportStatus').textContent = '';
-}
-supportToggle.addEventListener('click', () => {
-  supportForm.hidden = !supportForm.hidden;
-  supportToggle.setAttribute('aria-expanded',String(!supportForm.hidden));
-  if (!supportForm.hidden) supportMessage.focus();
-});
-function callbackNumber(value) {
-  const trimmed = value.trim();
-  if (!/^[+]?[0-9 ().-]+$/.test(trimmed)) return '';
-  let number = trimmed.replace(/[ ().-]/g,'').replace(/^00/,'+');
-  if (/^0[0-9]{10}$/.test(number)) number = '+234' + number.slice(1);
-  if (/^234[0-9]{10}$/.test(number)) number = '+' + number;
-  return /^[+][1-9][0-9]{6,14}$/.test(number) ? number : '';
-}
-supportForm.addEventListener('input', () => {
-  supportPhone.setCustomValidity('');
-  supportMessage.setCustomValidity('');
-  $('stateSupportStatus').textContent = '';
-});
-supportForm.addEventListener('submit', async event => {
-  event.preventDefault();
-  const uid = auth.currentUser?.uid, session = stateSession;
-  if (!uid || uid !== user?.uid || supportToggle.disabled || supportBusy) return;
-  const sameSession = () => session === stateSession && uid === auth.currentUser?.uid;
-  const message = supportMessage.value.trim(), callbackPhone = callbackNumber(supportPhone.value);
-  if (!message || message.length > 2000) {
-    supportMessage.setCustomValidity('Enter a request of up to 2,000 characters.');
-    supportMessage.reportValidity(); return;
-  }
-  if (!callbackPhone) {
-    supportPhone.setCustomValidity('Enter a Nigerian phone number or an international number starting with +.');
-    supportPhone.reportValidity(); return;
-  }
-  const {stateCode,electionType,candidateId} = assignment;
-  const record = {agentUid:uid,stateCode,electionType,candidateId,message,callbackPhone};
-  const key = 'eyes:state-support:' + JSON.stringify([uid,stateCode,electionType,candidateId]);
-  const status = $('stateSupportStatus');
-  supportBusy = supportMessage.readOnly = supportPhone.readOnly = $('stateSupportSend').disabled = true;
-  status.textContent = 'Sending…';
-  try {
-    const payload = JSON.stringify([message,callbackPhone]);
-    let signature;
-    if (globalThis.crypto?.subtle && typeof TextEncoder === 'function') {
-      const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
-      signature = Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
-    }
-    if (!sameSession()) return;
-    if (!supportAttempt && signature) {
-      try { supportAttempt = JSON.parse(sessionStorage.getItem(key)); } catch {}
-    }
-    if (!supportAttempt || (signature ? supportAttempt.signature !== signature : supportAttempt.payload !== payload)
-        || !/^[a-zA-Z0-9]{20}$/.test(supportAttempt.nonce)) {
-      const nonce = doc(collection(db,'stateBackupRequests')).id;
-      supportAttempt = signature ? {signature,nonce} : {payload,nonce};
-      if (signature) { try { sessionStorage.setItem(key,JSON.stringify(supportAttempt)); } catch {} }
-    }
-    const ref = doc(db,'stateBackupRequests',uid + '~' + supportAttempt.nonce);
-    try { await setDoc(ref,{...record,createdAt:serverTimestamp()}); }
-    catch (err) {
-      if (!sameSession()) return;
-      if (!['permission-denied','unavailable','deadline-exceeded','already-exists','unknown'].includes(err.code)) throw err;
-      let snapshot;
-      try { snapshot = await getDocFromServer(ref); } catch { throw err; }
-      if (!snapshot.exists() || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites ||
-          !Object.entries(record).every(([k,v])=>snapshot.data()[k]===v)) throw err;
-    }
-    if (!sameSession()) return;
-    supportAttempt = null;
-    try { sessionStorage.removeItem(key); } catch {}
-    supportMessage.value = '';
-    status.textContent = 'Submitted';
-  } catch (err) {
-    if (sameSession()) status.textContent = err.code === 'permission-denied'
-      ? 'Your account could not send this request. Ask your administrator to check your assignment and access.'
-      : err.code === 'resource-exhausted' ? 'The service limit was reached. Please retry later.'
-      : 'Delivery could not be confirmed. Retry with the same message and number.';
-  } finally {
-    if (sameSession()) supportBusy = supportMessage.readOnly = supportPhone.readOnly = $('stateSupportSend').disabled = false;
-  }
-});
-
-let stopBackupInbox, inboxGeneration = 0;
-function clearBackupInbox() {
-  inboxGeneration++;
-  stopBackupInbox?.();
-  stopBackupInbox = null;
-  $('stateBackupItems').replaceChildren();
-  $('stateBackupStatus').textContent = '';
-  $('backupCount').textContent = '';
-  $('retryBackupInbox').hidden = true;
-}
-function watchBackupInbox() {
-  clearBackupInbox();
-  if (!user || auth.currentUser?.uid !== user.uid) return;
-  const uid = user.uid, generation = inboxGeneration;
-  const isCurrent = () => generation === inboxGeneration && auth.currentUser?.uid === uid;
-  const {stateCode, electionType, candidateId} = assignment;
-  const inbox = collection(db, 'lgaBackupRequests', stateCode, 'elections', electionType,
-    'candidates', candidateId, 'requests');
-  $('stateBackupStatus').textContent = 'Loading backup requests…';
-  stopBackupInbox = onSnapshot(inbox, {includeMetadataChanges: true}, snapshot => {
-    if (!isCurrent()) return;
-    if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
-      $('stateBackupStatus').textContent = 'Waiting for a live connection…';
-      return;
-    }
-    const rows = snapshot.docs.map(d => d.data()).sort((a,b) => dateMs(b.createdAt) - dateMs(a.createdAt));
-    const items = document.createDocumentFragment();
-    for (const row of rows) {
-      const li = document.createElement('li'), heading = document.createElement('strong');
-      const area = data.lgas.find(l => [l.lgaCode,l.code,l.id].includes(row.lgaCode));
-      heading.textContent = area ? lgaName(area) : row.lgaCode;
-      const time = document.createElement('small'), message = document.createElement('p');
-      time.className = 'muted';
-      time.textContent = fmt(row.createdAt);
-      message.textContent = row.message;
-      li.append(heading,time,message);
-      if (typeof row.callbackPhone === 'string' && /^[+][1-9][0-9]{6,14}$/.test(row.callbackPhone)) {
-        const call = document.createElement('a');
-        call.className = 'lga-callback';
-        call.href = 'tel:' + row.callbackPhone;
-        call.append($('lgaCallIcon').content.cloneNode(true), 'Call ' + row.callbackPhone);
-        li.append(call);
-      }
-      items.append(li);
-    }
-    $('stateBackupItems').replaceChildren(items);
-    $('backupCount').textContent = rows.length ? ' (' + rows.length + ')' : '';
-    $('stateBackupStatus').textContent = rows.length ? rows.length + (rows.length === 1 ? ' request' : ' requests') + ' · Newest first' : 'No LGA backup requests received yet.';
-  }, () => {
-    if (!isCurrent()) return;
-    $('stateBackupItems').replaceChildren();
-    $('backupCount').textContent = '';
-    $('stateBackupStatus').textContent = 'Unable to load backup requests. Check your connection and account access.';
-    $('retryBackupInbox').hidden = false;
-  });
-}
-$('retryBackupInbox').addEventListener('click', watchBackupInbox);
-async function loadProfile(u,session){const userSnap=await getDoc(doc(db,'users',u.uid)),userData=userSnap.exists()?userSnap.data():{};let agentData={};try{const agentSnap=await getDoc(doc(db,'electionAgents',u.uid));if(agentSnap.exists())agentData=agentSnap.data()}catch(err){console.warn('Could not read electionAgents; falling back to users profile.',err)}if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;user=u;const a=Object.keys(agentData).length?agentData:userData;const role=roleName(a)||roleName(userData);if(!['state_collation_agent','state_collation'].includes(role))throw new Error('This signed-in account is not assigned to the State Collation Agent role. Ask the Super Admin to check agentRole in electionAgents/{uid} or users/{uid}.');if(a.active===false||a.status==='disabled'||userData.active===false||userData.status==='disabled')throw new Error('Your account is disabled. Contact the Super Admin.');profile={...userData,...a};loadAssignment(a);supportPhone.value=typeof userData.phone==='string'?userData.phone:'';$('sideName').textContent=first(profile.fullName,u.displayName,u.email,'State Agent');$('sideScope').textContent=assignment.state;$('topName').textContent=first(profile.fullName,u.email,'');$('welcomeTitle').textContent=`${assignment.state} State Collation Dashboard`;$('stateTitle').textContent=assignment.state;$('stateCodeTitle').textContent=assignment.stateCode;$('electionTitle').textContent=assignment.electionName;$('candidateTitle').textContent=assignment.candidateName||'Not specified';$('collationDate').value=new Date().toISOString().slice(0,10);renderProfile();await loadData()}
+async function loadProfile(u,session){const userSnap=await getDoc(doc(db,'users',u.uid)),userData=userSnap.exists()?userSnap.data():{};let agentData={};try{const agentSnap=await getDoc(doc(db,'electionAgents',u.uid));if(agentSnap.exists())agentData=agentSnap.data()}catch(err){console.warn('Could not read electionAgents; falling back to users profile.',err)}if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;user=u;const a=Object.keys(agentData).length?agentData:userData;const role=roleName(a)||roleName(userData);if(!['state_collation_agent','state_collation'].includes(role))throw new Error('This signed-in account is not assigned to the State Collation Agent role. Ask the Super Admin to check agentRole in electionAgents/{uid} or users/{uid}.');if(a.active===false||a.status==='disabled'||userData.active===false||userData.status==='disabled')throw new Error('Your account is disabled. Contact the Super Admin.');profile={...userData,...a};loadAssignment(a);$('sideName').textContent=first(profile.fullName,u.displayName,u.email,'State Agent');$('sideScope').textContent=assignment.state;$('topName').textContent=first(profile.fullName,u.email,'');$('welcomeTitle').textContent=`${assignment.state} State Collation Dashboard`;$('stateTitle').textContent=assignment.state;$('stateCodeTitle').textContent=assignment.stateCode;$('electionTitle').textContent=assignment.electionName;$('candidateTitle').textContent=assignment.candidateName||'Not specified';$('collationDate').value=new Date().toISOString().slice(0,10);renderProfile();await loadData()}
+$('previousPageButton').addEventListener('click',()=>{if(window.history.length>1){window.history.back()}else{window.location.replace('index.html')}});
 $('loginForm').addEventListener('submit',e=>e.preventDefault());$('logoutBtn').addEventListener('click',async()=>{unsubs.forEach(f=>f());await signOut(auth);window.location.replace('index.html')});let stateSession=0;
-function showSessionView(id) {
-  for (const view of ['sessionLoading', 'loginView', 'appView']) {
-    $(view).classList.toggle('hidden', view !== id);
-  }
-}
 onAuthStateChanged(auth,async u=>{
-  clearBackupInbox(); resetOutgoingSupport();
-  stopSavedItems();verifiedUploads=null;verifiedFinal=null;const session=++stateSession;
+  const session=++stateSession;
   uploadGroup=''; uploadAction=''; uploadBusy=false; pendingMedia=null;
   uploadPanel.replaceChildren(); $('uploadBack').disabled=false; $('stateUploadButton').disabled=true;
   if($('view-uploads').classList.contains('active'))switchView('lgas');
@@ -906,28 +577,25 @@ onAuthStateChanged(auth,async u=>{
   user=null; profile={}; assignment={};
   data={lgas:[],collations:[],evidence:[],stateHistory:[]};
   $('detailModal').classList.remove('show');
-  showSessionView('sessionLoading');
+  $('appView').classList.add('hidden');
+  $('loginView').classList.remove('hidden');
   if(!u){
     notice('loginNotice','Sign in on the main page to open your state dashboard.',true);
-    showSessionView('loginView');
     return;
   }
+  notice('loginNotice','Opening your State Collation dashboard…');
   try{
     await loadProfile(u,session);
     if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;
     renderAll();
-    showSessionView('appView');watchBackupInbox();watchRegional(); $('stateUploadButton').disabled=false;
-    const canSendSupport = assignment.electionType === 'presidential';
-    supportToggle.disabled = !canSendSupport;
-    supportToggle.hidden = !canSendSupport;
+    $('loginView').classList.add('hidden');
+    $('appView').classList.remove('hidden'); $('stateUploadButton').disabled=false;
   }catch(err){
     if(session!==stateSession)return;
     console.error(err);
     notice('loginNotice',err.message||'Unable to load your State Collation assignment.',true);
-    showSessionView('loginView');
   }
 });
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.goto)));$('menuBtn').addEventListener('click',()=>$('sidebar').classList.toggle('open'));$('lgaSearch').addEventListener('input',renderLgas);$('lgaStatus').addEventListener('change',renderLgas);$('refreshBtn').addEventListener('click',loadData);$('closeDetail').addEventListener('click',()=>$('detailModal').classList.remove('show'));$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('show')});$('lgaTable').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.category)openEvidence(b.dataset.code,b.dataset.category,b.dataset.start);else if(b.dataset.record)openLga(b.dataset.record)});
-$('stateForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('saveStateBtn');if(btn.disabled || regionalState('final'))return;btn.disabled=true;btn.textContent='Saving…';try{if(!user||!assignment.stateCode)throw new Error('Your assigned State is not loaded.');const rows=eligibleLgaCollations();if(!rows.length)throw new Error('No eligible LGA collation records are available. Nothing can be submitted yet.');if(!$('confirmLgaReview').checked)throw new Error('Confirm that you have reviewed the Local Government records.');const t=totals();const sourceLgaCollationIds=rows.map(r=>({id:r.id,lgaCode:r.lgaCode,lga:r.lga||r.lgaName||''}));const payload={recordType:'state_collation',createdBy:user.uid,createdByName:first(profile.fullName,user.displayName,user.email),createdAt:serverTimestamp(),collationDate:$('collationDate').value,reviewStatus:$('reviewStatus').value,status:'submitted',electionType:assignment.electionType,electionName:assignment.electionName,candidateId:assignment.candidateId,candidateName:assignment.candidateName,stateCode:assignment.stateCode,state:assignment.state,sourceCounts:{lgas:rows.length,wards:t.wards},sourceLgaCollationIds,stateTotals:{validVotes:t.valid,rejectedBallots:t.rejected},summary:$('stateSummary').value.trim(),discrepancies:$('stateDiscrepancies').value.trim()};const id=await entryHash(new TextEncoder().encode(JSON.stringify([payload.createdBy,payload.stateCode,payload.lgaCode||'',payload.electionType,payload.candidateId,'final'])));
-  await setDoc(doc(db,'stateCollations',id),payload);verifiedFinal=true;notice('stateNotice','Submitted successfully.');$('stateForm').reset();$('collationDate').value=new Date().toISOString().slice(0,10);$('validVotes').value=t.valid;$('rejectedVotes').value=t.rejected}catch(err){console.error(err);notice('stateNotice',err.code==='permission-denied'?'Firebase denied this save. Firestore Rules must permit this State Agent to create a stateCollations record for the assigned State.':`Could not save State collation: ${err.message||err}`,true)}finally{btn.disabled=Boolean(regionalState('final'));paintRegional()}});
+$('stateForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('saveStateBtn');btn.disabled=true;btn.textContent='Saving…';try{if(!user||!assignment.stateCode)throw new Error('Your assigned State is not loaded.');const rows=eligibleLgaCollations();if(!rows.length)throw new Error('No eligible LGA collation records are available. Nothing can be submitted yet.');if(!$('confirmLgaReview').checked)throw new Error('Confirm that you have reviewed the Local Government records.');const t=totals();const sourceLgaCollationIds=rows.map(r=>({id:r.id,lgaCode:r.lgaCode,lga:r.lga||r.lgaName||''}));const payload={recordType:'state_collation',createdBy:user.uid,createdByName:first(profile.fullName,user.displayName,user.email),createdAt:serverTimestamp(),collationDate:$('collationDate').value,reviewStatus:$('reviewStatus').value,status:'submitted',electionType:assignment.electionType,electionName:assignment.electionName,candidateId:assignment.candidateId,candidateName:assignment.candidateName,stateCode:assignment.stateCode,state:assignment.state,sourceCounts:{lgas:rows.length,wards:t.wards},sourceLgaCollationIds,stateTotals:{validVotes:t.valid,rejectedBallots:t.rejected},summary:$('stateSummary').value.trim(),discrepancies:$('stateDiscrepancies').value.trim()};await addDoc(collection(db,'stateCollations'),payload);notice('stateNotice','State collation saved successfully. Original LGA and ward records remain unchanged.');$('stateForm').reset();$('collationDate').value=new Date().toISOString().slice(0,10);$('validVotes').value=t.valid;$('rejectedVotes').value=t.rejected}catch(err){console.error(err);notice('stateNotice',err.code==='permission-denied'?'Firebase denied this save. Firestore Rules must permit this State Agent to create a stateCollations record for the assigned State.':`Could not save State collation: ${err.message||err}`,true)}finally{btn.disabled=false;btn.textContent='Save State Collation'}});
 </script></body></html>
