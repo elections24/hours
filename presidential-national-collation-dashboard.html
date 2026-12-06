@@ -28,7 +28,7 @@ const fmt=v=>{if(!v)return '—';const d=v?.toDate?v.toDate():(v instanceof Date
 function evidenceBody(record) {
   const labels = {ec8d:'Form EC8D',ec40g:'Form EC40G',duplicate:'Duplicate copy',original:'Original copy',altered:'Altered/fake copy',video:'Video'};
   const title = record.action === 'eform' ? (record.category === 'successful'?'EC8D':'EC40G')+' E-form' : labels[record.action] || 'Evidence';
-  let body = '<summary>'+esc(title)+' · '+esc(fmt(record.createdAt))+'</summary><p>Firestore reference<br><strong>'+esc(record.id)+'</strong></p>';
+  let body = '<summary>'+esc(title)+' · '+esc(fmt(record.createdAt))+'</summary>';
   if (record.form) {
     const {formDate,reference,officer,remarks,entries} = record.form;
     body += [['Form date',formDate],['Form reference',reference],['Collation officer',officer],['Remarks',remarks]].filter(pair => pair[1]).map(([label,value])=>'<p>'+label+'<br><strong>'+esc(value)+'</strong></p>').join('');
