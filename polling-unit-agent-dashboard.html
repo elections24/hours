@@ -26,7 +26,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}
 .nav .nav-icon{width:18px;flex:0 0 18px;text-align:center;font-size:15px}
 .sidebar-bottom{margin-top:auto;padding:14% 7% 0;color:#9aa59e;font-size:clamp(9px,.75vw,11px);line-height:1.7}
 .main{min-width:0;flex:1;display:flex;flex-direction:column}
-.topbar{width:100%;min-height:clamp(58px,6.5vw,76px);background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 2.7%;gap:2%}
+.topbar{position:sticky;top:0;z-index:60;width:100%;min-height:clamp(58px,6.5vw,76px);flex-shrink:0;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 2.7%;gap:2%}
 .topbar-left{display:flex;align-items:center;gap:14px;min-width:0}
 .menu-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;color:var(--green);border-radius:9px;padding:clamp(7px,.8vw,11px) clamp(10px,1.2vw,15px);font-weight:700;font-size:clamp(11px,1vw,14px)}
 .topbar-title{font-weight:750;font-size:clamp(12px,1.1vw,15px);white-space:nowrap}
@@ -495,6 +495,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   <div class="panel"><h2>Request response support</h2>
   <form id="backupForm"><div class="form-grid">
     <div class="field full"><label for="backupDetails">Request details</label><textarea id="backupDetails" required placeholder="Describe the issue, current situation, and support needed…"></textarea></div>
+    <div class="field full"><label for="backupPhone">Your phone number (for the Ward Collation Agent to contact you)</label><input id="backupPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="64" required placeholder="Enter your active phone number"></div>
     <div class="field full"><label for="backupOpenedAt">Time request opened</label><input id="backupOpenedAt" type="text" readonly aria-readonly="true" value="Waiting for request page to open…"></div>
   </div><div class="form-actions"><button class="btn" id="backupSendOnce" type="submit">Submit backup request</button></div><div class="notice" role="status" id="backupNotice"></div></form></div>
   <div class="form-actions page-back-action" style="justify-content:flex-end;margin-top:18px;">
@@ -742,6 +743,7 @@ function renderRoute(route) {
   if (view === "ov-ec8a-form") prepareOvEc8a();
   if (view === "violence-eform") prepareViolenceEc40g();
   renderView(view);
+  syncTopNavigationAction();
   $("sidebar").classList.toggle("open", Boolean(route.menu));
   $("overlay").classList.toggle("show", Boolean(route.menu));
 }
@@ -764,10 +766,29 @@ window.addEventListener("popstate", event => {
   if (!navigationUid || route?.puAgent !== navigationUid) return;
   if (route.homeBoundary) {
     renderView("dashboard");
+    syncTopNavigationAction();
     closeMenu();
     history.forward();
   } else if (route.path?.length) renderRoute(route);
 });
+
+function syncTopNavigationAction(){
+  const button=$("topLogoutBtn");
+  if(!button)return;
+  const route=history.state;
+  const atHome=route?.puAgent===navigationUid && (route.homeBoundary===true || route.path?.length<=1);
+  button.textContent=atHome?"Log out ↗":"Back";
+  button.setAttribute("aria-label",atHome?"Log out":"Go back to previous page");
+  button.dataset.action=atHome?"logout":"back";
+}
+function handleTopNavigationAction(){
+  const route=history.state;
+  if(route?.puAgent===navigationUid && (route.menu || route.path?.length>1)){
+    history.back();
+    return;
+  }
+  logout();
+}
 
 function renderView(view){
   document.querySelectorAll(".view-section").forEach(section=>section.classList.toggle("active",section.id===`view-${view}`));
@@ -775,10 +796,13 @@ function renderView(view){
     backupRequestOpenedAt=new Date();
     const openedField=$("backupOpenedAt");
     if(openedField)openedField.value=backupRequestOpenedAt.toLocaleString(undefined,{year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    const phoneField=$("backupPhone");
+    if(phoneField && !phoneField.value) phoneField.value=first(currentAgent?.phone,currentAgent?.phoneNumber,currentAgent?.mobile,currentAgent?.contactPhone,currentProfile?.phone,currentProfile?.phoneNumber,currentProfile?.mobile,"");
   }
   document.querySelectorAll(".nav button[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
   const titles={dashboard:"Polling Unit Agent",upload:"Upload","upload-report":"Election Status","evidence-upload":"Upload evidence",successful:"Successful Election","ec8a-form":"Digital EC8A","ov-ec8a-form":"Over Voting E-Form","over-voting":"Over Voting",violence:"Violence","violence-eform":"Violence E-Form",backup:"Backup request","vote-alert":"Vote buying alert",profile:"User profile"};
   text("topTitle",titles[view]||"Operations overview");
+  syncTopNavigationAction();
   const timeInput = view === "upload-report" ? $("reportTime") : view === "vote-alert" ? $("alertTime") : null;
   if (timeInput && !timeInput.value) {
     const now = new Date();
@@ -789,7 +813,7 @@ function renderView(view){
 function closeMenu(){$("sidebar").classList.remove("open");$("overlay").classList.remove("show")}
 document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
 document.querySelectorAll("[data-open]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.open)));
-$("topLogoutBtn").addEventListener("click",logout);
+$("topLogoutBtn").addEventListener("click",handleTopNavigationAction);
 $("menuBtn").addEventListener("click",()=>{
   if(window.matchMedia("(max-width:650px)").matches){
     const current = history.state;
@@ -1476,6 +1500,23 @@ function attachIncident(formId,noticeId,collectionName,kind,extra){
     }
   });
 }
+async function syncWardPollingContact(phone){
+  const cleanPhone=String(phone||"").trim();
+  if(!currentUser?.uid || !cleanPhone || !assignment.pollingUnitCode)return;
+  const contact={
+    agentUid:currentUser.uid,userId:currentUser.uid,
+    fullName:first(currentProfile?.fullName,currentProfile?.name,currentAgent?.fullName,currentUser.displayName,"Polling Unit Agent"),
+    phone:cleanPhone,
+    role:"polling_unit_agent",agentRole:"polling_unit_agent",
+    electionType:first(currentAgent?.electionType,""),candidateId:agentCandidateId(),
+    stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,
+    pollingUnitCode:assignment.pollingUnitCode,state:assignment.state,lga:assignment.lga,
+    ward:assignment.ward,pollingUnit:assignment.pollingUnit,updatedAt:serverTimestamp()
+  };
+  // The Ward Collation Dashboard reads this scoped contact directory to render a tap-to-call link.
+  await setDoc(doc(db,"wardPollingContacts",currentUser.uid),stripUndefined(contact),{merge:true});
+}
+
 function buildSubmissionPayload(extra){
   const base={
     agentUid:currentUser.uid,userId:currentUser.uid,
@@ -1543,9 +1584,16 @@ function attachSubmission(formId, noticeId, collectionName, photoId, folder, get
       if (auth.currentUser?.uid !== payload.agentUid) throw new Error("Your sign-in changed. Please reopen the dashboard.");
       await saveItem(state,key,collectionName,payload);
       if(state!==uploadState)return;
+      let contactSyncOk=true;
+      if (collectionName === "backupRequests" && fields.phone) {
+        try { await syncWardPollingContact(fields.phone); }
+        catch(contactError) { contactSyncOk=false; console.warn("Backup request saved, but Ward contact directory sync was not permitted:",contactError); }
+      }
       if (collectionName === "pollingUnitReports") savedStage = fields.category;
+      const retainedPhone=formId==="backupForm"?$("backupPhone")?.value:"";
       form.reset();
-      notice(noticeId,'Submitted successfully.');
+      if(formId==="backupForm" && $("backupPhone"))$("backupPhone").value=retainedPhone||first(currentAgent?.phone,currentAgent?.phoneNumber,currentAgent?.mobile,currentProfile?.phone,currentProfile?.phoneNumber,"");
+      notice(noticeId,contactSyncOk?'Submitted successfully.': 'Backup request submitted, but the phone contact could not be synced to the Ward dashboard. Ask the Super Admin to allow this agent to update their own wardPollingContacts record.',!contactSyncOk);
     } catch(error) {
       notice(noticeId,error.code==="permission-denied" ? "Your account does not have permission to submit this record." :
         error.message || "Could not save. Please try again.",true);
@@ -1560,6 +1608,10 @@ attachSubmission("reportForm","reportNotice","pollingUnitReports",null,null,()=>
 }));
 attachSubmission("backupForm","backupNotice","backupRequests",null,null,()=>({
   incidentType:"Backup request",details:$("backupDetails").value.trim(),
+  phone:$("backupPhone").value.trim(),
+  phoneNumber:$("backupPhone").value.trim(),
+  agentPhone:$("backupPhone").value.trim(),
+  callbackPhone:$("backupPhone").value.trim(),
   requestOpenedAt:backupRequestOpenedAt ? backupRequestOpenedAt.toISOString() : new Date().toISOString()
 }));
 attachSubmission("alertForm","alertNotice","voteBuyingAlerts","alertPhoto","polling-unit-alerts",()=>({
