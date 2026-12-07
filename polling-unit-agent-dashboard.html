@@ -549,7 +549,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,collection,addDoc,serverTimestamp,onSnapshot,where,query} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,updateDoc,collection,addDoc,serverTimestamp,onSnapshot,where,query} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
@@ -1501,20 +1501,19 @@ function attachIncident(formId,noticeId,collectionName,kind,extra){
   });
 }
 async function syncWardPollingContact(phone){
-  const cleanPhone=String(phone||"").trim();
-  if(!currentUser?.uid || !cleanPhone || !assignment.pollingUnitCode)return;
-  const contact={
-    agentUid:currentUser.uid,userId:currentUser.uid,
-    fullName:first(currentProfile?.fullName,currentProfile?.name,currentAgent?.fullName,currentUser.displayName,"Polling Unit Agent"),
-    phone:cleanPhone,
-    role:"polling_unit_agent",agentRole:"polling_unit_agent",
-    electionType:first(currentAgent?.electionType,""),candidateId:agentCandidateId(),
-    stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,
-    pollingUnitCode:assignment.pollingUnitCode,state:assignment.state,lga:assignment.lga,
-    ward:assignment.ward,pollingUnit:assignment.pollingUnit,updatedAt:serverTimestamp()
-  };
-  // The Ward Collation Dashboard reads this scoped contact directory to render a tap-to-call link.
-  await setDoc(doc(db,"wardPollingContacts",currentUser.uid),stripUndefined(contact),{merge:true});
+  const cleanPhone = String(phone || "").trim();
+
+  if (!currentUser?.uid || !cleanPhone) {
+    throw new Error("Missing agent UID or phone number.");
+  }
+
+  const contactRef = doc(db, "wardPollingContacts", currentUser.uid);
+
+  // Polling Unit Agents may submit only their phone number.
+  // The Super Admin must create the contact record and its assignment fields first.
+  await updateDoc(contactRef, {
+    phone: cleanPhone
+  });
 }
 
 function buildSubmissionPayload(extra){
