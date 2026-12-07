@@ -1,0 +1,2075 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================
+    // 1. GENERAL AUTHENTICATION AND USER HELPERS
+    // ==========================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function agentPath(uid) {
+      return /databases/$(database)/documents/electionAgents/$(uid);
+    }
+
+    function hasUserDoc(uid) {
+      return exists(userPath(uid));
+    }
+
+    function userData(uid) {
+      return get(userPath(uid)).data;
+    }
+
+    function hasAgentDoc(uid) {
+      return exists(agentPath(uid));
+    }
+
+    function agentData(uid) {
+      return get(agentPath(uid)).data;
+    }
+
+    function isSuperAdmin() {
+      return signedIn()
+        && hasUserDoc(request.auth.uid)
+        && userData(request.auth.uid).role == 'super_admin';
+    }
+
+    // ==========================================
+    // 2. POLLING UNIT AGENT VALIDATION
+    // ==========================================
+
+    function isEligiblePollingUnitAgent() {
+      return signedIn()
+        && hasAgentDoc(request.auth.uid)
+        && agentData(request.auth.uid).uid == request.auth.uid
+        && agentData(request.auth.uid).agentRole == 'polling_unit_agent'
+        && agentData(request.auth.uid).active == true
+        && agentData(request.auth.uid).status == 'active'
+        && agentData(request.auth.uid).candidateId is string
+        && agentData(request.auth.uid).electionType is string
+        && agentData(request.auth.uid).geography.stateCode is string
+        && agentData(request.auth.uid).geography.lgaCode is string
+        && agentData(request.auth.uid).geography.wardCode is string
+        && agentData(request.auth.uid).geography.pollingUnitCode is string;
+    }
+
+    function hasRegisteredDevice() {
+      return signedIn()
+        && exists(
+          /databases/$(database)/documents/agentDeviceBindings/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/agentDeviceBindings/$(request.auth.uid)
+        ).data.uid == request.auth.uid
+        && get(
+          /databases/$(database)/documents/agentDeviceBindings/$(request.auth.uid)
+        ).data.status == 'active'
+        && get(
+          /databases/$(database)/documents/agentDeviceBindings/$(request.auth.uid)
+        ).data.deviceId is string
+        && get(
+          /databases/$(database)/documents/agentDeviceBindings/$(request.auth.uid)
+        ).data.deviceId.matches('^[A-Fa-f0-9-]{32,36}$');
+    }
+
+    function isActivePollingUnitAgent() {
+      return isEligiblePollingUnitAgent()
+        && hasRegisteredDevice();
+    }
+
+    function assignmentMatches(data) {
+      return isActivePollingUnitAgent()
+        && data.agentUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.role == 'polling_unit_agent'
+        && data.agentRole == 'polling_unit_agent'
+        && data.candidateId == agentData(request.auth.uid).candidateId
+        && data.electionType == agentData(request.auth.uid).electionType
+        && data.stateCode == agentData(request.auth.uid).geography.stateCode
+        && data.lgaCode == agentData(request.auth.uid).geography.lgaCode
+        && data.wardCode == agentData(request.auth.uid).geography.wardCode
+        && data.pollingUnitCode == agentData(request.auth.uid).geography.pollingUnitCode
+        && data.geography.stateCode == agentData(request.auth.uid).geography.stateCode
+        && data.geography.lgaCode == agentData(request.auth.uid).geography.lgaCode
+        && data.geography.wardCode == agentData(request.auth.uid).geography.wardCode
+        && data.geography.pollingUnitCode == agentData(request.auth.uid).geography.pollingUnitCode;
+    }
+
+    function canReadOwnSubmission(data) {
+      return signedIn()
+        && data.agentUid == request.auth.uid;
+    }
+
+    // ==========================================
+    // 3. WARD COLLATION AGENT PROFILE
+    // ==========================================
+
+    function wardProfileExists(uid) {
+      return hasAgentDoc(uid) || hasUserDoc(uid);
+    }
+
+    function wardProfile(uid) {
+      return hasAgentDoc(uid) ? agentData(uid) : userData(uid);
+    }
+
+
+    function wardAgentRole(uid) {
+      let profile = hasAgentDoc(uid) ? agentData(uid) : {};
+      let account = hasUserDoc(uid) ? userData(uid) : {};
+      return profile.get('agentRole', account.get('agentRole', ''));
+    }
+
+    function wardAgentCode(uid) {
+      let profile = hasAgentDoc(uid) ? agentData(uid) : {};
+      let account = hasUserDoc(uid) ? userData(uid) : {};
+      return profile.get('geography', {}).get('wardCode',
+        profile.get('assignedScope', {}).get('wardCode',
+          profile.get('wardCode',
+            account.get('geography', {}).get('wardCode',
+              account.get('assignedScope', {}).get('wardCode',
+                account.get('wardCode', ''))))));
+    }
+
+    function wardStateCode(uid) {
+      let profile = hasAgentDoc(uid) ? agentData(uid) : {};
+      let account = hasUserDoc(uid) ? userData(uid) : {};
+      return profile.get('geography', {}).get('stateCode',
+        profile.get('assignedScope', {}).get('stateCode',
+          profile.get('stateCode',
+            account.get('geography', {}).get('stateCode',
+              account.get('assignedScope', {}).get('stateCode',
+                account.get('stateCode', ''))))));
+    }
+
+    function wardLgaCode(uid) {
+      let profile = hasAgentDoc(uid) ? agentData(uid) : {};
+      let account = hasUserDoc(uid) ? userData(uid) : {};
+      return profile.get('geography', {}).get('lgaCode',
+        profile.get('assignedScope', {}).get('lgaCode',
+          profile.get('lgaCode',
+            account.get('geography', {}).get('lgaCode',
+              account.get('assignedScope', {}).get('lgaCode',
+                account.get('lgaCode', ''))))));
+    }
+
+    function wardCandidateId(uid) {
+      let profile = hasAgentDoc(uid) ? agentData(uid) : {};
+      let account = hasUserDoc(uid) ? userData(uid) : {};
+      return profile.get('candidateId', account.get('candidateId', ''));
+    }
+
+    function wardElectionType() {
+      let profile = hasAgentDoc(request.auth.uid)
+        ? agentData(request.auth.uid) : {};
+      let account = hasUserDoc(request.auth.uid)
+        ? userData(request.auth.uid) : {};
+      return profile.get('electionType', account.get('electionType', ''));
+    }
+
+    function isActiveWardCollationAgent() {
+      return signedIn()
+        && wardProfileExists(request.auth.uid)
+        && wardAgentRole(request.auth.uid)
+          in ['ward_collation_agent', 'ward_collation']
+        && wardProfile(request.auth.uid).active == true
+        && wardProfile(request.auth.uid).status == 'active'
+        && wardAgentCode(request.auth.uid) is string
+        && wardAgentCode(request.auth.uid) != '';
+    }
+
+    function canWardAgentReadSubmission(data) {
+      return isActiveWardCollationAgent()
+        && data.wardCode == wardAgentCode(request.auth.uid)
+        && (
+          wardElectionType() == ''
+          || data.electionType == wardElectionType()
+        );
+    }
+
+    function canWardAgentReadWardRecord(data) {
+      return isActiveWardCollationAgent()
+        && data.wardCode == wardAgentCode(request.auth.uid);
+    }
+
+    function canWardAgentCreateCollation(data) {
+      return isActiveWardCollationAgent()
+        && data.recordType == 'ward_collation'
+        && data.createdBy == request.auth.uid
+        && data.wardCode == wardAgentCode(request.auth.uid)
+        && data.status == 'submitted'
+        && (
+          wardElectionType() == ''
+          || data.electionType == wardElectionType()
+        );
+    }
+
+    function canWardAgentUploadEvidence(data) {
+      return isActiveWardCollationAgent()
+        && data.agentUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.createdBy == request.auth.uid
+        && data.role == 'ward_collation_agent'
+        && data.agentRole == 'ward_collation_agent'
+        && data.wardCode == wardAgentCode(request.auth.uid)
+        && data.stateCode == wardStateCode(request.auth.uid)
+        && data.lgaCode == wardLgaCode(request.auth.uid)
+        && data.candidateId == wardCandidateId(request.auth.uid)
+        && data.electionType == wardElectionType()
+        && data.cloudinaryUrl is string
+        && data.cloudinaryUrl.size() > 0;
+    }
+
+    function canWardAgentCreateEc8b(data) {
+      return isActiveWardCollationAgent()
+        && data.formType == 'EC8B'
+        && data.agentUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.createdBy == request.auth.uid
+        && data.role == 'ward_collation_agent'
+        && data.agentRole == 'ward_collation_agent'
+        && data.stateCode == wardStateCode(request.auth.uid)
+        && data.lgaCode == wardLgaCode(request.auth.uid)
+        && data.wardCode == wardAgentCode(request.auth.uid)
+        && data.candidateId == wardCandidateId(request.auth.uid)
+        && data.electionType == wardElectionType()
+        && data.status == 'uploaded'
+        && data.outcome == 'successful'
+        && data.reportType == 'successful_ward_collation'
+        && data.evidenceType == 'successful_ec8b_photo'
+        && data.cloudinaryUrl is string
+        && data.cloudinaryUrl.size() > 0;
+    }
+
+    // ==========================================
+    // 3A. WARD EVIDENCE OF LOSS
+    // ==========================================
+
+    function validWardEvidenceCloudinary(data) {
+      return data.cloudinaryUrl is string
+        && data.cloudinaryPublicId is string
+        && data.cloudinaryResourceType in ['', 'image', 'video']
+        && (
+          data.cloudinaryUrl == ''
+          || (
+            data.cloudinaryUrl.matches(
+              'https://res[.]cloudinary[.]com/hjdnytcb/.*'
+            )
+            && data.cloudinaryResourceType in ['image', 'video']
+            && data.cloudinaryPublicId.size() > 0
+          )
+        );
+    }
+
+    function wardEvidenceCode(profile, field, fallback) {
+      return profile.get('geography', {}).get(field,
+        profile.get('assignedScope', {}).get(field,
+          profile.get(field, fallback)));
+    }
+
+    function wardEvidenceHasText(value) {
+      return value is string
+        && !value.matches('[\\s\\p{Z}\\x0B\\x{FEFF}]*');
+    }
+
+    function wardEvidenceFieldMatches(value, assigned) {
+      return wardEvidenceHasText(assigned)
+        && value == assigned;
+    }
+
+    function matchesWardEvidenceAssignment(data, uid) {
+      let hasAgent = hasAgentDoc(uid);
+      let user = hasUserDoc(uid) ? userData(uid) : {};
+      let profile = hasAgent ? agentData(uid) : user;
+      let fallback = hasAgent ? user : {};
+      let ward = wardEvidenceCode(profile, 'wardCode',
+        wardEvidenceCode(fallback, 'wardCode', ''));
+
+      return user.get('active', true) != false
+        && user.get('status', '') != 'disabled'
+        && profile.get('active', false) == true
+        && profile.get('status', '') == 'active'
+        && profile.get('agentRole',
+          fallback.get('agentRole', ''))
+          in ['ward_collation_agent', 'ward_collation']
+        && wardEvidenceFieldMatches(data.wardCode, ward)
+        && wardEvidenceFieldMatches(data.stateCode,
+          wardEvidenceCode(profile, 'stateCode',
+            wardEvidenceCode(fallback, 'stateCode', '')))
+        && wardEvidenceFieldMatches(data.lgaCode,
+          wardEvidenceCode(profile, 'lgaCode',
+            wardEvidenceCode(fallback, 'lgaCode', '')))
+        && wardEvidenceFieldMatches(data.candidateId,
+          profile.get('candidateId', fallback.get('candidateId', '')))
+        && wardEvidenceFieldMatches(data.electionType,
+          profile.get('electionType', fallback.get('electionType', '')));
+    }
+
+    function canCreateWardEvidenceOfLoss(data) {
+      return signedIn()
+        && data.recordType == 'ward_evidence_of_loss'
+        && data.agentUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.createdBy == request.auth.uid
+        && data.role == 'ward_collation_agent'
+        && data.agentRole == 'ward_collation_agent'
+        && hasUserDoc(request.auth.uid)
+        && matchesWardEvidenceAssignment(data, request.auth.uid)
+        && data.documentType in [
+          'WARD_EC8B',
+          'WARD_EC8B_EFORM',
+          'WARD_EC8B_DUPLICATE'
+        ]
+        && data.status == 'submitted'
+        && data.documentName is string
+        && data.evidenceCategory in [
+          'ec8b_evidence_of_loss',
+          'ec8b_eform_evidence',
+          'ec8b_duplicate_evidence'
+        ]
+        && data.description is string
+        && validWardEvidenceCloudinary(data)
+        && (
+          (
+            data.documentType == 'WARD_EC8B'
+            && data.evidenceCategory == 'ec8b_evidence_of_loss'
+            && data.cloudinaryUrl.size() > 0
+            && data.cloudinaryResourceType in ['image', 'video']
+          )
+          ||
+          (
+            data.documentType == 'WARD_EC8B_DUPLICATE'
+            && data.evidenceCategory == 'ec8b_duplicate_evidence'
+            && data.cloudinaryUrl.size() > 0
+            && data.cloudinaryResourceType in ['image', 'video']
+          )
+          ||
+          (
+            data.documentType == 'WARD_EC8B_EFORM'
+            && data.evidenceCategory == 'ec8b_eform_evidence'
+            && wardEvidenceHasText(data.description)
+          )
+        );
+    }
+
+    function canWardAgentReadWardEvidenceOfLoss(data) {
+      return isActiveWardCollationAgent()
+        && data.agentUid == request.auth.uid
+        && data.stateCode == wardStateCode(request.auth.uid)
+        && data.lgaCode == wardLgaCode(request.auth.uid)
+        && data.wardCode == wardAgentCode(request.auth.uid)
+        && data.candidateId == wardCandidateId(request.auth.uid)
+        && data.electionType == wardElectionType();
+    }
+
+    // ==========================================
+    // 4. OVER-VOTING RESOLUTION
+    // ==========================================
+
+    function overVotingSourceExists(data) {
+      return exists(
+        /databases/$(database)/documents/ec8aResults/$(data.sourceEc8aId)
+      );
+    }
+
+    function overVotingSource(data) {
+      return get(
+        /databases/$(database)/documents/ec8aResults/$(data.sourceEc8aId)
+      ).data;
+    }
+
+    function canWardAgentCreateOverVotingResolution(data) {
+      return isActiveWardCollationAgent()
+        && data.recordType == 'over_voting_resolution'
+        && data.status == 'resolved'
+        && data.resolutionType == 'ward_consensus'
+        && data.sourceCollection == 'ec8aResults'
+        && data.sourceEc8aId is string
+        && data.sourceEc8aId.size() > 0
+        && data.sourceReportType == 'over_voting'
+        && overVotingSourceExists(data)
+        && overVotingSource(data).formType == 'EC8A-Polling-Unit'
+        && overVotingSource(data).reportType == 'over_voting'
+        && data.wardCode == wardAgentCode(request.auth.uid)
+        && data.wardCode == overVotingSource(data).wardCode
+        && data.pollingUnitCode is string
+        && data.pollingUnitCode == overVotingSource(data).pollingUnitCode
+        && (
+          wardElectionType() == ''
+          || data.electionType == wardElectionType()
+        )
+        && data.electionType == overVotingSource(data).electionType
+        && data.confirmedOriginatingEvidence == true
+        && data.confirmationText ==
+          'I confirm this Ward declaration after reviewing the originating evidence.'
+        && data.resolvedBy == request.auth.uid
+        && data.resolvedByName is string
+        && data.originalPartyResults is list
+        && data.finalPartyResults is list
+        && data.originalPartyResults.size() > 0
+        && data.finalPartyResults.size() ==
+          data.originalPartyResults.size();
+    }
+
+    function canWardAgentReadOverVotingResolution(data) {
+      return isActiveWardCollationAgent()
+        && data.wardCode == wardAgentCode(request.auth.uid)
+        && (
+          wardElectionType() == ''
+          || data.electionType == wardElectionType()
+        );
+    }
+
+    // ==========================================
+    // 5. LOCAL GOVERNMENT COLLATION AGENT
+    // ==========================================
+
+    function isActiveLgaCollationAgent() {
+      return signedIn()
+        && hasAgentDoc(request.auth.uid)
+        && agentData(request.auth.uid).agentRole ==
+          'local_government_collation_agent'
+        && agentData(request.auth.uid).active == true
+        && agentData(request.auth.uid).status == 'active'
+        && agentData(request.auth.uid).electionType is string
+        && agentData(request.auth.uid).candidateId is string
+        && (
+          agentData(request.auth.uid).geography.stateCode is string
+          || agentData(request.auth.uid).assignedScope.stateCode is string
+          || agentData(request.auth.uid).stateCode is string
+        )
+        && (
+          agentData(request.auth.uid).geography.lgaCode is string
+          || agentData(request.auth.uid).assignedScope.lgaCode is string
+          || agentData(request.auth.uid).lgaCode is string
+        );
+    }
+
+    function lgaAgentStateCode() {
+      return agentData(request.auth.uid).geography.stateCode is string
+        ? agentData(request.auth.uid).geography.stateCode
+        : (
+          agentData(request.auth.uid).assignedScope.stateCode is string
+          ? agentData(request.auth.uid).assignedScope.stateCode
+          : agentData(request.auth.uid).stateCode
+        );
+    }
+
+    function lgaAgentLgaCode() {
+      return agentData(request.auth.uid).geography.lgaCode is string
+        ? agentData(request.auth.uid).geography.lgaCode
+        : (
+          agentData(request.auth.uid).assignedScope.lgaCode is string
+          ? agentData(request.auth.uid).assignedScope.lgaCode
+          : agentData(request.auth.uid).lgaCode
+        );
+    }
+
+    function canLgaAgentReadWardCollation(data) {
+      return isActiveLgaCollationAgent()
+        && data.recordType == 'ward_collation'
+        && data.lgaCode == lgaAgentLgaCode()
+        && data.stateCode == lgaAgentStateCode()
+        && data.electionType == agentData(request.auth.uid).electionType;
+    }
+
+    function canLgaAgentReadPollingUnitSubmission(data) {
+      return isActiveLgaCollationAgent()
+        && data.stateCode == lgaAgentStateCode()
+        && data.lgaCode == lgaAgentLgaCode()
+        && data.electionType == agentData(request.auth.uid).electionType
+        && data.candidateId == agentData(request.auth.uid).candidateId;
+    }
+
+    function canLgaAgentReadLgaHistory(data) {
+      return isActiveLgaCollationAgent()
+        && data.lgaCode == lgaAgentLgaCode();
+    }
+
+    function canLgaAgentCreateCollation(data) {
+      return isActiveLgaCollationAgent()
+        && data.recordType == 'lga_collation'
+        && data.createdBy == request.auth.uid
+        && data.electionType == agentData(request.auth.uid).electionType
+        && data.candidateId == agentData(request.auth.uid).candidateId
+        && data.stateCode == lgaAgentStateCode()
+        && data.lgaCode == lgaAgentLgaCode()
+        && data.status == 'submitted'
+        && data.sourceCounts is map
+        && data.sourceWardCollationIds is list
+        && data.lgaTotals is map
+        && data.summary is string;
+    }
+
+    function canLgaAgentReadOverVotingResolution(data) {
+      return isActiveLgaCollationAgent()
+        && data.lgaCode == lgaAgentLgaCode()
+        && data.stateCode == lgaAgentStateCode()
+        && data.electionType == agentData(request.auth.uid).electionType;
+    }
+
+    function canLgaAgentUploadEvidence(data) {
+      return isActiveLgaCollationAgent()
+        && data.agentUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.createdBy == request.auth.uid
+        && data.agentRole == 'local_government_collation_agent'
+        && data.stateCode == lgaAgentStateCode()
+        && data.lgaCode == lgaAgentLgaCode()
+        && data.candidateId == agentData(request.auth.uid).candidateId
+        && data.electionType == agentData(request.auth.uid).electionType
+        && data.cloudinaryUrl is string
+        && data.cloudinaryUrl.size() > 0;
+    }
+
+    // ==========================================
+    // 5A. FEDERAL CONSTITUENCY AGENT
+    // ==========================================
+
+    function federalAgentProfile() {
+      return hasAgentDoc(request.auth.uid)
+        ? agentData(request.auth.uid)
+        : (hasUserDoc(request.auth.uid) ? userData(request.auth.uid) : {});
+    }
+
+    function federalAgentRole() {
+      let p = federalAgentProfile();
+      let role = p.get(
+        'agentRole',
+        p.get('dashboardRole', p.get('role', ''))
+      );
+
+      return role is string
+        ? role.lower().replace('[ -]+', '_')
+        : '';
+    }
+
+    function federalAgentStateCode() {
+      return wardEvidenceCode(
+        federalAgentProfile(),
+        'stateCode',
+        ''
+      );
+    }
+
+    function federalAgentConstituencyCode() {
+      let p = federalAgentProfile();
+
+      return p.get('geography', {}).get(
+        'federalConstituencyCode',
+        p.get('geography', {}).get(
+          'constituencyCode',
+          p.get('assignedScope', {}).get(
+            'federalConstituencyCode',
+            p.get('assignedScope', {}).get(
+              'constituencyCode',
+              p.get(
+                'federalConstituencyCode',
+                p.get('constituencyCode', '')
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // Federal Constituency Agents receive an explicit list of assigned LGA
+    // codes on their electionAgents/{uid} profile. The list is variable-length:
+    // it may contain 1, 2, 3, 4, or more LGAs. No geography-to-constituency
+    // relationship is assumed in the master geography collections.
+    function federalAgentLgaCodes() {
+      let p = federalAgentProfile();
+      let geography = p.get('geography', {});
+      let assigned = p.get('assignedScope', {});
+      let rootCodes = p.get('lgaCodes', null);
+      let geographyCodes = geography.get('lgaCodes', null);
+      let assignedCodes = assigned.get('lgaCodes', null);
+
+      return rootCodes is list
+        ? rootCodes
+        : (geographyCodes is list
+          ? geographyCodes
+          : (assignedCodes is list ? assignedCodes : []));
+    }
+
+    function federalAgentHasAssignedLgas() {
+      return federalAgentLgaCodes() is list
+        && federalAgentLgaCodes().size() > 0;
+    }
+
+    function federalAgentCandidateId() {
+      return federalAgentProfile().get('candidateId', '');
+    }
+
+    function federalAgentElectionType() {
+      return federalAgentProfile().get('electionType', '');
+    }
+
+    function isActiveFederalConstituencyAgent() {
+      return signedIn()
+        && (hasAgentDoc(request.auth.uid) || hasUserDoc(request.auth.uid))
+        && federalAgentRole() in [
+          'federal_constituency_agent',
+          'federal_constituency_collation_agent',
+          'federal_constituency_collation'
+        ]
+        && federalAgentProfile().get('active', false) == true
+        && federalAgentProfile().get('status', '') == 'active'
+        && federalAgentStateCode() is string
+        && federalAgentStateCode() != ''
+        && federalAgentConstituencyCode() is string
+        && federalAgentConstituencyCode() != ''
+        && federalAgentCandidateId() is string
+        && federalAgentCandidateId() != ''
+        && federalAgentElectionType() is string
+        && federalAgentElectionType() != '';
+    }
+
+    function federalAgentCanAccessLga(data) {
+      return isActiveFederalConstituencyAgent()
+        && federalAgentHasAssignedLgas()
+        && data.stateCode == federalAgentStateCode()
+        && data.lgaCode is string
+        && data.lgaCode.size() > 0
+        && data.lgaCode in federalAgentLgaCodes()
+        && data.candidateId == federalAgentCandidateId()
+        && data.electionType == federalAgentElectionType();
+    }
+
+    function canFederalAgentReadLgaCollation(data) {
+      return federalAgentCanAccessLga(data)
+        && data.recordType == 'lga_collation';
+    }
+
+    function canFederalAgentReadLgaEvidence(data) {
+      return federalAgentCanAccessLga(data);
+    }
+
+    function canFederalAgentCreateCollation(data) {
+      return isActiveFederalConstituencyAgent()
+        && data.recordType == 'federal_constituency_collation'
+        && data.createdBy == request.auth.uid
+        && data.stateCode == federalAgentStateCode()
+        && data.federalConstituencyCode
+          == federalAgentConstituencyCode()
+        && data.candidateId == federalAgentCandidateId()
+        && data.electionType == federalAgentElectionType()
+        && data.status == 'submitted'
+        && data.sourceCounts is map
+        && data.sourceLgaCollationIds is list
+        && data.constituencyTotals is map
+        && data.summary is string;
+    }
+
+    function canFederalAgentReadOwnCollation(data) {
+      return isActiveFederalConstituencyAgent()
+        && data.stateCode == federalAgentStateCode()
+        && data.federalConstituencyCode
+          == federalAgentConstituencyCode()
+        && data.candidateId == federalAgentCandidateId()
+        && data.electionType == federalAgentElectionType();
+    }
+
+    // ==========================================
+    // 5B. GEOGRAPHICAL REGISTRATION AGENT
+    // ==========================================
+
+    function isActiveGeographyRegistrationAgent() {
+      return signedIn()
+        && hasAgentDoc(request.auth.uid)
+        && agentData(request.auth.uid).get('uid', '') == request.auth.uid
+        && agentData(request.auth.uid).get('agentRole', '')
+          == 'geographical_registration_agent'
+        && agentData(request.auth.uid).get('active', false) == true
+        && agentData(request.auth.uid).get('status', '') == 'active'
+        && agentData(request.auth.uid).get('assignedScope', {})
+          .get('scopeLevel', '') == 'lga'
+        && agentData(request.auth.uid).get('assignedScope', {})
+          .get('stateCode', '') is string
+        && agentData(request.auth.uid).get('assignedScope', {})
+          .get('lgaCode', '') is string
+        && agentData(request.auth.uid).get('assignedScope', {})
+          .get('stateCode', '') != ''
+        && agentData(request.auth.uid).get('assignedScope', {})
+          .get('lgaCode', '') != '';
+    }
+
+    function geoAgentStateCode() {
+      return agentData(request.auth.uid)
+        .get('assignedScope', {}).get('stateCode', '');
+    }
+
+    function geoAgentLgaCode() {
+      return agentData(request.auth.uid)
+        .get('assignedScope', {}).get('lgaCode', '');
+    }
+
+    function geoAgentAssignedLgaIsValid() {
+      return isActiveGeographyRegistrationAgent()
+        && exists(
+          /databases/$(database)/documents/geographyLGAs/$(geoAgentLgaCode())
+        )
+        && get(
+          /databases/$(database)/documents/geographyLGAs/$(geoAgentLgaCode())
+        ).data.stateCode == geoAgentStateCode()
+        && exists(
+          /databases/$(database)/documents/geographyStates/$(geoAgentStateCode())
+        );
+    }
+
+    function canGeographyAgentCreateWard(data) {
+      return isActiveGeographyRegistrationAgent()
+        && geoAgentAssignedLgaIsValid()
+        && data.level == 'ward'
+        && data.createdBy == request.auth.uid
+        && data.stateCode == geoAgentStateCode()
+        && data.lgaCode == geoAgentLgaCode()
+        && data.code is string
+        && data.code.size() > 0
+        && data.name is string
+        && data.name.size() > 0
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function canGeographyAgentCreatePollingUnit(data) {
+      return isActiveGeographyRegistrationAgent()
+        && geoAgentAssignedLgaIsValid()
+        && data.level == 'polling_unit'
+        && data.createdBy == request.auth.uid
+        && data.stateCode == geoAgentStateCode()
+        && data.lgaCode == geoAgentLgaCode()
+        && data.wardCode is string
+        && data.wardCode != ''
+        && exists(
+          /databases/$(database)/documents/geographyWards/$(data.wardCode)
+        )
+        && get(
+          /databases/$(database)/documents/geographyWards/$(data.wardCode)
+        ).data.lgaCode == geoAgentLgaCode()
+        && get(
+          /databases/$(database)/documents/geographyWards/$(data.wardCode)
+        ).data.stateCode == geoAgentStateCode()
+        && data.code is string
+        && data.code.size() > 0
+        && data.name is string
+        && data.name.size() > 0
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    // ==========================================
+    // 6. USER AND AGENT ACCOUNTS
+    // ==========================================
+
+    match /users/{uid} {
+      allow read: if isSuperAdmin()
+        || (signedIn() && request.auth.uid == uid);
+
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    match /electionAgents/{uid} {
+      allow read: if isSuperAdmin()
+        || (signedIn() && request.auth.uid == uid);
+
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    // ONE POLLING UNIT AGENT PER REGISTERED INSTALLATION
+
+    match /agentDeviceBindings/{uid} {
+
+      allow get: if isSuperAdmin()
+        || (signedIn() && request.auth.uid == uid);
+
+      allow list: if isSuperAdmin();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && isEligiblePollingUnitAgent()
+        && !exists(
+          /databases/$(database)/documents/agentDeviceBindings/$(uid)
+        )
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'deviceId',
+          'status',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid',
+          'deviceId',
+          'status',
+          'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.deviceId is string
+        && request.resource.data.deviceId.matches(
+          '^[A-Fa-f0-9-]{32,36}$'
+        )
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 7. ELECTION AND GEOGRAPHICAL REFERENCE DATA
+    // ==========================================
+
+    function stateRoomProfile() {
+      let uid = request.auth.uid;
+      return hasAgentDoc(uid)
+        ? agentData(uid)
+        : (hasUserDoc(uid) ? userData(uid) : {});
+    }
+
+    function regionalRoomRole() {
+      let p = stateRoomProfile();
+      let role = p.get('agentRole', '') == ''
+        ? p.get('role', '')
+        : p.agentRole;
+      return role is string
+        ? role.lower().replace('[ -]+', '_')
+        : '';
+    }
+
+    function isRegionalRoomOfficer() {
+      return regionalRoomRole() in [
+        'state_situation_room_officer',
+        'lga_situation_room_officer'
+      ];
+    }
+
+    function roomLgaMatches(code) {
+      let p = stateRoomProfile();
+      let assigned = wardEvidenceCode(p, 'lgaCode', '');
+      let geo = p.get('geography', {}).get('lgaCode', '');
+      let scope = p.get('assignedScope', {}).get('lgaCode', '');
+
+      return regionalRoomRole() != 'lga_situation_room_officer'
+        || (
+          (geo == '' || scope == '' || geo == scope)
+          && wardEvidenceFieldMatches(code, assigned)
+        );
+    }
+
+    function activeStateRoom(p) {
+      let account = hasUserDoc(request.auth.uid)
+        ? userData(request.auth.uid)
+        : {};
+      let geo = p.get('geography', {}).get('stateCode', '');
+      let scope = p.get('assignedScope', {}).get('stateCode', '');
+
+      return (geo == '' || scope == '' || geo == scope)
+        && (p.get('active', false) == true
+          || p.get('status', '') == 'active')
+        && p.get('active', true) == true
+        && p.get('status', 'active') == 'active'
+        && account.get('active', true) == true
+        && account.get('status', 'active') == 'active'
+        && wardEvidenceHasText(p.get('candidateId', ''));
+    }
+
+    function roomGeographyMatches(code) {
+      let p = stateRoomProfile();
+      return activeStateRoom(p)
+        && wardEvidenceFieldMatches(
+          code,
+          wardEvidenceCode(p, 'stateCode', '')
+        );
+    }
+
+    function regionalRoomRead(d) {
+      let p = stateRoomProfile();
+
+      return isRegionalRoomOfficer()
+        && activeStateRoom(p)
+        && p.get('electionType', '') == 'presidential'
+        && d.electionType == 'presidential'
+        && roomLgaMatches(d.get('lgaCode', ''))
+        && d.candidateId == p.candidateId
+        && wardEvidenceFieldMatches(
+          d.stateCode,
+          wardEvidenceCode(p, 'stateCode', '')
+        );
+    }
+
+    match /candidates/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    match /geographyStates/{id} {
+      allow read: if signedIn()
+        && (!isRegionalRoomOfficer() || roomGeographyMatches(id));
+      allow write: if isSuperAdmin();
+    }
+
+    match /geographyLGAs/{id} {
+      allow read: if signedIn()
+        && (
+          !isRegionalRoomOfficer()
+          || (
+            roomGeographyMatches(resource.data.stateCode)
+            && roomLgaMatches(id)
+          )
+        );
+      allow write: if isSuperAdmin();
+    }
+
+    match /geographyWards/{id} {
+      allow read: if signedIn()
+        && (
+          !isRegionalRoomOfficer()
+          || (
+            roomGeographyMatches(resource.data.stateCode)
+            && roomLgaMatches(resource.data.lgaCode)
+          )
+        );
+      allow create: if isSuperAdmin()
+        || canGeographyAgentCreateWard(request.resource.data);
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /geographyPollingUnits/{id} {
+      allow read: if signedIn()
+        && (
+          !isRegionalRoomOfficer()
+          || (
+            roomGeographyMatches(resource.data.stateCode)
+            && roomLgaMatches(resource.data.lgaCode)
+          )
+        );
+      allow create: if isSuperAdmin()
+        || canGeographyAgentCreatePollingUnit(request.resource.data);
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /geographySenatorialZones/{id} {
+      allow read: if signedIn()
+        && (
+          !isRegionalRoomOfficer()
+          || (
+            roomGeographyMatches(resource.data.stateCode)
+            && regionalRoomRole() != 'lga_situation_room_officer'
+          )
+        );
+      allow write: if isSuperAdmin();
+    }
+
+    // FEDERAL CONSTITUENCY GEOGRAPHICAL DATA
+
+    match /geographyFederalConstituencies/{id} {
+      allow read: if signedIn()
+        && (
+          isSuperAdmin()
+          || (
+            isActiveFederalConstituencyAgent()
+            && resource.data.stateCode == federalAgentStateCode()
+          )
+          || (
+            isRegionalRoomOfficer()
+            && roomGeographyMatches(resource.data.stateCode)
+            && regionalRoomRole() != 'lga_situation_room_officer'
+          )
+          || !isRegionalRoomOfficer()
+        );
+
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 8. DIGITAL EC8A AND EC8B RESULTS
+    // ==========================================
+
+    match /ec8aResults/{id} {
+
+      allow create: if assignmentMatches(request.resource.data)
+        && request.resource.data.formType == 'EC8A-Polling-Unit'
+        && request.resource.data.reportType
+          in ['successful_election', 'over_voting']
+        && request.resource.data.status == 'submitted';
+
+      allow create: if canWardAgentCreateEc8b(
+        request.resource.data
+      );
+
+      allow read: if !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canReadOwnSubmission(resource.data)
+          || canWardAgentReadSubmission(resource.data)
+          || canLgaAgentReadPollingUnitSubmission(resource.data)
+        );
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 9. PHOTO, VIDEO AND GENERAL EVIDENCE
+    // ==========================================
+
+    match /evidenceUploads/{id} {
+
+      allow create: if (
+        assignmentMatches(request.resource.data)
+        || canWardAgentUploadEvidence(request.resource.data)
+        || canLgaAgentUploadEvidence(request.resource.data)
+      )
+      && request.resource.data.status == 'uploaded'
+      && request.resource.data.cloudinaryUrl is string
+      && request.resource.data.cloudinaryUrl.size() > 0;
+
+      allow read: if !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canReadOwnSubmission(resource.data)
+          || canWardAgentReadSubmission(resource.data)
+          || canLgaAgentReadPollingUnitSubmission(resource.data)
+        );
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 9A. INDEPENDENT WARD EVIDENCE OF LOSS
+    // ==========================================
+
+    match /wardEvidenceOfLoss/{id} {
+
+      function manualFormAssignment(data, uid, wardWriter) {
+        let account = hasUserDoc(uid) ? userData(uid) : {};
+        let profile = hasAgentDoc(uid) ? agentData(uid) : account;
+        let fallback = wardWriter ? account : {};
+        let role = profile.get(
+          'agentRole',
+          profile.get('role', fallback.get('agentRole', ''))
+        );
+
+        return account.get('active', true) != false
+          && account.get('status', 'active') == 'active'
+          && profile.get('active', false) == true
+          && profile.get('status', '') == 'active'
+          && (
+            wardWriter
+              ? role in ['ward_collation_agent', 'ward_collation']
+                && wardEvidenceFieldMatches(
+                  data.wardCode,
+                  wardEvidenceCode(
+                    profile,
+                    'wardCode',
+                    wardEvidenceCode(fallback, 'wardCode', '')
+                  )
+                )
+              : role in [
+                  'local_government_collation_agent',
+                  'lga_collation_agent',
+                  'local_government_collation'
+                ]
+          )
+          && wardEvidenceFieldMatches(
+            data.stateCode,
+            wardEvidenceCode(profile, 'stateCode',
+              wardEvidenceCode(fallback, 'stateCode', ''))
+          )
+          && wardEvidenceFieldMatches(
+            data.lgaCode,
+            wardEvidenceCode(profile, 'lgaCode',
+              wardEvidenceCode(fallback, 'lgaCode', ''))
+          )
+          && wardEvidenceFieldMatches(
+            data.electionType,
+            profile.get('electionType', fallback.get('electionType', ''))
+          )
+          && wardEvidenceFieldMatches(
+            data.candidateId,
+            profile.get('candidateId', fallback.get('candidateId', ''))
+          );
+      }
+
+      function canRegisterManualForm(data) {
+        return signedIn()
+          && data.documentType == 'WARD_EC8B_EFORM'
+          && data.schemaVersion == 2
+          && data.recordType == 'ward_evidence_of_loss'
+          && data.evidenceCategory == 'ec8b_eform_evidence'
+          && data.agentUid == request.auth.uid
+          && data.userId == request.auth.uid
+          && data.createdBy == request.auth.uid
+          && data.role == 'ward_collation_agent'
+          && data.agentRole == 'ward_collation_agent'
+          && data.status == 'submitted'
+          && data.documentName is string
+          && wardEvidenceHasText(data.description)
+          && data.pollingUnits is list
+          && data.pollingUnits.size() > 0
+          && data.wardTotals is map
+          && data.partyTotals is map
+          && data.cloudinaryUrl == ''
+          && data.cloudinaryPublicId == ''
+          && data.cloudinaryResourceType == ''
+          && manualFormAssignment(data, request.auth.uid, true);
+      }
+
+      function validWardMediaType(data) {
+        let types = {
+          'WARD_SUCCESSFUL_VIDEO': ['successful', 'video'],
+          'WARD_VIOLENCE_EC40G': ['violence', 'ec40g'],
+          'WARD_VIOLENCE_DUPLICATE': ['violence', 'duplicate'],
+          'WARD_VIOLENCE_VIDEO': ['violence', 'video'],
+          'WARD_EXPOSE_ORIGINAL': ['expose', 'original'],
+          'WARD_EXPOSE_ALTERED_COPY': ['expose', 'fake']
+        };
+
+        return types.get(data.documentType, [])
+            == [data.outcome, data.evidenceCategory]
+          && (
+            data.evidenceCategory == 'video'
+              ? data.cloudinaryResourceType == 'video'
+                && data.fileType.matches('video/.+')
+              : data.cloudinaryResourceType == 'image'
+                && (
+                  data.fileType.matches('image/.+')
+                  || data.fileType == 'application/pdf'
+                )
+          );
+      }
+
+      allow create: if signedIn()
+        && request.resource.data.recordType == 'ward_media_evidence'
+        && hasUserDoc(request.auth.uid)
+        && request.resource.data.keys().hasOnly([
+          'recordType', 'documentType', 'outcome',
+          'evidenceCategory', 'submissionId', 'status',
+          'createdAt', 'uploadProvider', 'documentName',
+          'agentUid', 'userId', 'createdBy', 'createdByName',
+          'fullName', 'role', 'agentRole', 'stateCode',
+          'lgaCode', 'wardCode', 'state', 'lga', 'ward',
+          'candidateId', 'electionType', 'electionName',
+          'fileName', 'fileType', 'fileSize',
+          'cloudinaryUrl', 'cloudinaryPublicId',
+          'cloudinaryResourceType', 'cloudinaryFormat'
+        ])
+        && id.matches('media-[0-9a-f]{64}')
+        && request.resource.data.submissionId == id
+        && request.resource.data.agentUid == request.auth.uid
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.role == 'ward_collation_agent'
+        && request.resource.data.agentRole == 'ward_collation_agent'
+        && manualFormAssignment(request.resource.data, request.auth.uid, true)
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.uploadProvider == 'cloudinary'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.fileSize is int
+        && request.resource.data.fileSize > 0
+        && request.resource.data.fileSize <= 104857600
+        && wardEvidenceHasText(request.resource.data.fileName)
+        && validWardMediaType(request.resource.data)
+        && wardEvidenceHasText(request.resource.data.cloudinaryPublicId)
+        && request.resource.data.cloudinaryUrl.matches(
+          'https://res[.]cloudinary[.]com/hjdnytcb/'
+          + request.resource.data.cloudinaryResourceType
+          + '/upload/.+'
+        );
+
+      allow create: if canRegisterManualForm(request.resource.data);
+
+      allow create: if (
+        request.resource.data.documentType != 'WARD_EC8B_EFORM'
+        || !('schemaVersion' in request.resource.data)
+      )
+      && canCreateWardEvidenceOfLoss(request.resource.data);
+
+      allow read: if !isRegionalRoomOfficer()
+        && signedIn()
+        && resource.data.documentType in [
+          'WARD_EC8B',
+          'WARD_EC8B_DUPLICATE',
+          'WARD_SUCCESSFUL_VIDEO',
+          'WARD_VIOLENCE_EC40G',
+          'WARD_VIOLENCE_DUPLICATE',
+          'WARD_VIOLENCE_VIDEO',
+          'WARD_EXPOSE_ORIGINAL',
+          'WARD_EXPOSE_ALTERED_COPY'
+        ]
+        && manualFormAssignment(resource.data, request.auth.uid, false);
+
+      allow read: if !isRegionalRoomOfficer()
+        && signedIn()
+        && resource.data.documentType == 'WARD_EC8B_EFORM'
+        && resource.data.schemaVersion in [2, 3]
+        && manualFormAssignment(resource.data, request.auth.uid, false);
+
+      allow read: if !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canWardAgentReadWardEvidenceOfLoss(resource.data)
+        );
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 10. POLLING UNIT INCIDENT REPORTS
+    // ==========================================
+
+    match /pollingUnitReports/{id} {
+
+      allow create: if assignmentMatches(request.resource.data)
+        && request.resource.data.category is string
+        && request.resource.data.details is string
+        && request.resource.data.status == 'submitted';
+
+      allow read: if !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canReadOwnSubmission(resource.data)
+          || canWardAgentReadSubmission(resource.data)
+          || canLgaAgentReadPollingUnitSubmission(resource.data)
+        );
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 11. BACKUP REQUESTS
+    // ==========================================
+
+    match /wardBackupRequests/{id} {
+
+      function assignedBackupAgent(data, wardWriter) {
+        let uid = request.auth.uid;
+        let account = hasUserDoc(uid) ? userData(uid) : {};
+        let agent = hasAgentDoc(uid) ? agentData(uid) : account;
+        let fallback = wardWriter ? account : {};
+        let role = agent.get(
+          'agentRole',
+          agent.get('role', fallback.get('agentRole', ''))
+        );
+
+        return account.get('active', true) != false
+          && account.get('status', 'active') == 'active'
+          && agent.get('active', false) == true
+          && agent.get('status', '') == 'active'
+          && (
+            wardWriter
+              ? role in ['ward_collation_agent', 'ward_collation']
+                && data.agentUid == uid
+                && wardEvidenceFieldMatches(
+                  data.wardCode,
+                  wardEvidenceCode(agent, 'wardCode',
+                    wardEvidenceCode(fallback, 'wardCode', ''))
+                )
+              : role in [
+                  'local_government_collation_agent',
+                  'lga_collation_agent',
+                  'local_government_collation'
+                ]
+          )
+          && wardEvidenceFieldMatches(
+            data.stateCode,
+            wardEvidenceCode(agent, 'stateCode',
+              wardEvidenceCode(fallback, 'stateCode', ''))
+          )
+          && wardEvidenceFieldMatches(
+            data.lgaCode,
+            wardEvidenceCode(agent, 'lgaCode',
+              wardEvidenceCode(fallback, 'lgaCode', ''))
+          )
+          && wardEvidenceFieldMatches(
+            data.electionType,
+            agent.get('electionType', fallback.get('electionType', ''))
+          )
+          && wardEvidenceFieldMatches(
+            data.candidateId,
+            agent.get('candidateId', fallback.get('candidateId', ''))
+          );
+      }
+
+      function registeredPhone(d) {
+        let phone = userData(request.auth.uid).get('phone', '');
+        return phone is string && phone.size() <= 64 && wardEvidenceHasText(phone)
+          && d.get('senderPhone', '') == phone;
+      }
+
+      allow create: if signedIn()
+        && assignedBackupAgent(request.resource.data, true)
+        && request.resource.data.keys().hasOnly([
+          'agentUid', 'stateCode', 'lgaCode', 'wardCode',
+          'electionType', 'candidateId', 'wardName',
+          'agentName', 'message', 'createdAt', 'senderPhone', 'phoneVerifiedAt', 'callbackPhone'
+        ])
+        && (!('callbackPhone' in request.resource.data)
+          || (request.resource.data.callbackPhone is string
+            && request.resource.data.callbackPhone.matches('[+][1-9][0-9]{6,14}')))
+        && (!('senderPhone' in request.resource.data) || registeredPhone(request.resource.data))
+        && (!('phoneVerifiedAt' in request.resource.data)
+          || ('senderPhone' in request.resource.data && request.resource.data.phoneVerifiedAt == request.time))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.wardName is string
+        && request.resource.data.agentName is string
+        && wardEvidenceHasText(request.resource.data.message)
+        && request.resource.data.message.size() <= 2000;
+
+      allow update: if signedIn()
+        && assignedBackupAgent(resource.data, true)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['senderPhone', 'phoneVerifiedAt'])
+        && registeredPhone(request.resource.data)
+        && request.resource.data.phoneVerifiedAt == request.time;
+
+      allow get, list: if !isRegionalRoomOfficer()
+        && signedIn()
+        && assignedBackupAgent(resource.data, true);
+
+      allow read: if !isRegionalRoomOfficer()
+        && signedIn()
+        && assignedBackupAgent(resource.data, false);
+    }
+
+    match /lgaBackupRequests/{state}/elections/{election}/candidates/{candidate}/requests/{id} {
+      function backupAssignment() {
+        let uid = request.auth.uid;
+        return hasAgentDoc(uid) ? agentData(uid) : userData(uid);
+      }
+      function backupScopeMatches(a) {
+        let account = userData(request.auth.uid);
+        return account.get('active',true) == true && account.get('status','active') == 'active'
+          && a.get('active',false) == true && a.get('status','') == 'active'
+          && wardEvidenceFieldMatches(state,wardEvidenceCode(a,'stateCode',''))
+          && wardEvidenceFieldMatches(election,a.get('electionType',''))
+          && wardEvidenceFieldMatches(candidate,a.get('candidateId',''));
+      }
+      function ownLgaRequest() {
+        let a = backupAssignment();
+        let parts = id.split('~');
+        return backupScopeMatches(a) && a.get('agentRole',a.get('role','')) in
+          ['local_government_collation_agent','local_government_collation','lga_collation_agent']
+          && parts.size() == 3 && parts[0] == request.auth.uid
+          && wardEvidenceFieldMatches(parts[1],wardEvidenceCode(a,'lgaCode',''))
+          && parts[2].matches('[A-Za-z0-9]{20}');
+      }
+      function assignedStateAgent() {
+        let a = backupAssignment();
+        return backupScopeMatches(a)
+          && a.get('agentRole',a.get('role','')).lower().matches('state[ _-]+collation([ _-]+agent)?');
+      }
+      allow get: if signedIn() && (ownLgaRequest() || assignedStateAgent());
+      allow list: if signedIn() && assignedStateAgent();
+      allow create: if signedIn() && ownLgaRequest()
+        && request.resource.data.keys().hasOnly(['agentUid','lgaCode','message','callbackPhone','createdAt'])
+        && request.resource.data.agentUid == request.auth.uid
+        && request.resource.data.lgaCode == id.split('~')[1]
+        && wardEvidenceHasText(request.resource.data.message) && request.resource.data.message.size() <= 2000
+        && request.resource.data.callbackPhone is string
+        && request.resource.data.callbackPhone.matches('[+][1-9][0-9]{6,14}')
+        && request.resource.data.createdAt == request.time;
+    }
+
+    match /backupRequests/{id} {
+
+      allow create: if assignmentMatches(request.resource.data)
+        && request.resource.data.incidentType is string
+        && request.resource.data.details is string
+        && request.resource.data.status == 'submitted';
+
+      allow read: if !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canReadOwnSubmission(resource.data)
+          || canWardAgentReadSubmission(resource.data)
+          || canLgaAgentReadPollingUnitSubmission(resource.data)
+        );
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 12. VOTE BUYING ALERTS
+    // ==========================================
+
+    match /voteBuyingAlerts/{id} {
+
+      allow create: if assignmentMatches(request.resource.data)
+        && request.resource.data.alertType is string
+        && request.resource.data.details is string
+        && request.resource.data.status == 'submitted';
+
+      allow read: if !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canReadOwnSubmission(resource.data)
+          || canWardAgentReadSubmission(resource.data)
+          || canLgaAgentReadPollingUnitSubmission(resource.data)
+        );
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 13. WARD COLLATION RECORDS
+    // ==========================================
+
+    match /wardCollations/{id} {
+
+      allow create: if canWardAgentCreateCollation(
+        request.resource.data
+      );
+
+      allow read: if !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canWardAgentReadWardRecord(resource.data)
+          || canLgaAgentReadWardCollation(resource.data)
+        );
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 14. OVER-VOTING RESOLUTIONS
+    // ==========================================
+
+    match /overVotingResolutions/{id} {
+
+      allow create: if canWardAgentCreateOverVotingResolution(
+        request.resource.data
+      );
+
+      allow read: if !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canWardAgentReadOverVotingResolution(resource.data)
+          || canLgaAgentReadOverVotingResolution(resource.data)
+        );
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 15. LOCAL GOVERNMENT COLLATION RECORDS
+    // ==========================================
+
+    function stateFeedAssignmentMatches(d, uid) {
+      let account = hasUserDoc(uid) ? userData(uid) : {};
+      let a = hasAgentDoc(uid) ? agentData(uid) : account;
+      let role = a.get('agentRole', '') != ''
+        ? a.agentRole
+        : a.get('role', '');
+      let resolved = role != ''
+        ? role
+        : account.get('agentRole', account.get('role', ''));
+
+      return resolved is string
+        && resolved.lower().matches('state[ _-]+collation([ _-]+agent)?')
+        && (
+          a.get('active', false) == true
+          || a.get('status', '') == 'active'
+        )
+        && a.get('active', true) == true
+        && a.get('status', 'active') == 'active'
+        && account.get('active', true) == true
+        && account.get('status', 'active') == 'active'
+        && wardEvidenceFieldMatches(
+          d.stateCode,
+          wardEvidenceCode(a, 'stateCode', '')
+        )
+        && wardEvidenceFieldMatches(d.electionType, a.get('electionType', ''))
+        && wardEvidenceFieldMatches(d.candidateId, a.get('candidateId', ''));
+    }
+
+    match /lgaEvidenceUploads/{id} {
+
+      function lgaUploadAssignment(d) {
+        let account = hasUserDoc(request.auth.uid)
+          ? userData(request.auth.uid) : {};
+        let a = hasAgentDoc(request.auth.uid)
+          ? agentData(request.auth.uid) : account;
+
+        return a.get('agentRole', a.get('role', '')) in [
+            'local_government_collation_agent',
+            'lga_collation_agent',
+            'local_government_collation'
+          ]
+          && a.get('active', false) == true
+          && a.get('status', '') == 'active'
+          && account.get('active', true) != false
+          && account.get('status', 'active') == 'active'
+          && d.createdBy == request.auth.uid
+          && wardEvidenceFieldMatches(
+            d.stateCode, wardEvidenceCode(a, 'stateCode', '')
+          )
+          && wardEvidenceFieldMatches(
+            d.lgaCode, wardEvidenceCode(a, 'lgaCode', '')
+          )
+          && wardEvidenceFieldMatches(
+            d.electionType, a.get('electionType', '')
+          )
+          && wardEvidenceFieldMatches(
+            d.candidateId, a.get('candidateId', '')
+          );
+      }
+
+      function validEntry(d) {
+        return d.action == 'eform'
+          && d.category in ['successful', 'violence']
+          && !('media' in d)
+          && d.form is map
+          && d.form.keys().hasOnly([
+            'formDate', 'reference', 'officer', 'remarks', 'entries'
+          ])
+          && d.form.formDate is string
+          && d.form.formDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && d.form.reference is string
+          && d.form.reference.size() <= 120
+          && d.form.officer is string
+          && d.form.officer.size() <= 160
+          && d.form.remarks is string
+          && d.form.remarks.size() <= 2000
+          && d.form.entries is list
+          && d.form.entries.size() > 0;
+      }
+
+      function validMedia(d) {
+        let allowed = {
+          'successful': ['ec8c', 'duplicate', 'video'],
+          'violence': ['ec40g', 'duplicate', 'video'],
+          'expose': ['original', 'altered']
+        };
+
+        return d.action in allowed.get(d.category, [])
+          && !('form' in d)
+          && d.media is map
+          && d.media.keys().hasOnly([
+            'cloudinaryUrl', 'cloudinaryPublicId',
+            'cloudinaryResourceType', 'fileName',
+            'fileSize', 'fileType'
+          ])
+          && d.media.cloudinaryResourceType
+            == (d.action == 'video' ? 'video' : 'image')
+          && d.media.cloudinaryUrl is string
+          && d.media.cloudinaryUrl.matches(
+            'https://res[.]cloudinary[.]com/hjdnytcb/'
+            + d.media.cloudinaryResourceType + '/upload/.+'
+          )
+          && wardEvidenceHasText(d.media.cloudinaryPublicId)
+          && wardEvidenceHasText(d.media.fileName)
+          && d.media.fileType is string
+          && d.media.fileSize is int
+          && d.media.fileSize > 0
+          && d.media.fileSize <= 104857600;
+      }
+
+      allow create: if signedIn()
+        && id.matches('[0-9a-f]{64}')
+        && request.resource.data.keys().hasOnly([
+          'stateCode', 'lgaCode', 'candidateId', 'electionType',
+          'createdBy', 'category', 'action', 'createdAt', 'form', 'media'
+        ])
+        && request.resource.data.createdAt == request.time
+        && lgaUploadAssignment(request.resource.data)
+        && (
+          validEntry(request.resource.data)
+          || validMedia(request.resource.data)
+        );
+
+      allow get: if !isRegionalRoomOfficer()
+        && signedIn()
+        && (
+          isSuperAdmin()
+          || lgaUploadAssignment(resource.data)
+          || canFederalAgentReadLgaEvidence(resource.data)
+        );
+
+      allow list: if !isRegionalRoomOfficer()
+        && signedIn()
+        && (
+          isSuperAdmin()
+          || stateFeedAssignmentMatches(
+            resource.data,
+            request.auth.uid
+          )
+          || canFederalAgentReadLgaEvidence(resource.data)
+        );
+    }
+
+    match /lgaCollations/{id} {
+
+      allow create: if canLgaAgentCreateCollation(
+        request.resource.data
+      );
+
+      allow read: if !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canLgaAgentReadLgaHistory(resource.data)
+          || stateFeedAssignmentMatches(
+            resource.data,
+            request.auth.uid
+          )
+          || canFederalAgentReadLgaCollation(resource.data)
+        );
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 15A. FEDERAL CONSTITUENCY COLLATIONS
+    // ==========================================
+
+    match /federalConstituencyCollations/{id} {
+
+      allow create: if canFederalAgentCreateCollation(
+        request.resource.data
+      );
+
+      allow read: if !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canFederalAgentReadOwnCollation(resource.data)
+        );
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 15B. STATE COLLATION AND EVIDENCE
+    // ==========================================
+
+    function nationalPresidentialRead(d, uid) {
+      let account = hasUserDoc(uid) ? userData(uid) : {};
+      let a = hasAgentDoc(uid) ? agentData(uid) : account;
+      let role = a.get('agentRole', '') != ''
+        ? a.agentRole
+        : a.get('role', '');
+
+      return role is string
+        && role.lower().replace('[ -]+', '_') in [
+          'presidential_national_collation_agent',
+          'national_collation_agent',
+          'national_presidential_collation_agent'
+        ]
+        && (
+          a.get('active', false) == true
+          || a.get('status', '') == 'active'
+        )
+        && a.get('active', true) == true
+        && a.get('status', 'active') == 'active'
+        && account.get('active', true) == true
+        && account.get('status', 'active') == 'active'
+        && a.get('electionType', '') == 'presidential'
+        && d.electionType == 'presidential'
+        && wardEvidenceFieldMatches(
+          d.candidateId,
+          a.get('candidateId', '')
+        );
+    }
+
+    match /stateCollations/{id} {
+      allow read: if !isRegionalRoomOfficer()
+        && signedIn()
+        && nationalPresidentialRead(resource.data, request.auth.uid);
+    }
+
+    match /stateEvidenceUploads/{id} {
+
+      allow read: if !isRegionalRoomOfficer()
+        && signedIn()
+        && nationalPresidentialRead(resource.data, request.auth.uid);
+
+      function ownsStateUpload(d) {
+        return signedIn()
+          && d.createdBy == request.auth.uid
+          && stateFeedAssignmentMatches(d, request.auth.uid);
+      }
+
+      function validEntry(d) {
+        return d.action == 'eform'
+          && d.category in ['successful', 'violence']
+          && !('media' in d)
+          && d.form is map
+          && d.form.keys().hasOnly([
+            'formDate', 'reference', 'officer', 'remarks', 'entries'
+          ])
+          && d.form.formDate is string
+          && d.form.formDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && d.form.reference is string
+          && d.form.reference.size() <= 120
+          && d.form.officer is string
+          && d.form.officer.size() <= 160
+          && d.form.remarks is string
+          && d.form.remarks.size() <= 2000
+          && d.form.entries is list
+          && d.form.entries.size() > 0;
+      }
+
+      function validMedia(d) {
+        let allowed = {
+          'successful': ['ec8d', 'duplicate', 'video'],
+          'violence': ['ec40g', 'duplicate', 'video'],
+          'expose': ['original', 'altered']
+        };
+
+        return d.action in allowed.get(d.category, [])
+          && !('form' in d)
+          && d.media is map
+          && d.media.keys().hasOnly([
+            'cloudinaryUrl', 'cloudinaryPublicId',
+            'cloudinaryResourceType', 'fileName',
+            'fileSize', 'fileType'
+          ])
+          && d.media.cloudinaryResourceType
+            == (d.action == 'video' ? 'video' : 'image')
+          && d.media.cloudinaryUrl is string
+          && d.media.cloudinaryUrl.matches(
+            'https://res[.]cloudinary[.]com/hjdnytcb/'
+            + d.media.cloudinaryResourceType + '/upload/.+'
+          )
+          && wardEvidenceHasText(d.media.cloudinaryPublicId)
+          && wardEvidenceHasText(d.media.fileName)
+          && d.media.fileType is string
+          && (
+            d.action == 'video'
+              ? d.media.fileType.matches('video/.+')
+              : (
+                d.media.fileType.matches('image/.+')
+                || d.media.fileType == 'application/pdf'
+              )
+          )
+          && d.media.fileSize is int
+          && d.media.fileSize > 0
+          && d.media.fileSize <= 104857600;
+      }
+
+      allow create: if ownsStateUpload(request.resource.data)
+        && id.matches('[0-9a-f]{64}')
+        && request.resource.data.keys().hasOnly([
+          'stateCode', 'candidateId', 'electionType',
+          'createdBy', 'category', 'action', 'createdAt',
+          'form', 'media'
+        ])
+        && request.resource.data.createdAt == request.time
+        && (
+          validEntry(request.resource.data)
+          || validMedia(request.resource.data)
+        );
+
+      allow get: if !isRegionalRoomOfficer()
+        && ownsStateUpload(resource.data);
+    }
+
+    // ==========================================
+    // 16. SITUATION ROOM ACCESS
+    // ==========================================
+
+    function nationalRoomRead(d) {
+      let account = hasUserDoc(request.auth.uid)
+        ? userData(request.auth.uid)
+        : {};
+      let agent = hasAgentDoc(request.auth.uid)
+        ? agentData(request.auth.uid)
+        : account;
+
+      return agent.get('agentRole', '')
+          == 'national_situation_room_officer'
+        && (
+          agent.get('active', false) == true
+          || agent.get('status', '') == 'active'
+        )
+        && agent.get('active', true) == true
+        && agent.get('status', 'active') == 'active'
+        && account.get('active', true) == true
+        && account.get('status', 'active') == 'active'
+        && agent.get('electionType', '') == 'presidential'
+        && d.electionType == 'presidential'
+        && wardEvidenceFieldMatches(
+          d.candidateId,
+          agent.get('candidateId', '')
+        );
+    }
+
+    match /stateBackupRequests/{id} {
+      function stateSender(d) {
+        let p = stateRoomProfile();
+        return regionalRoomRole() in ['state_collation_agent','state_collation']
+          && activeStateRoom(p) && d.agentUid == request.auth.uid
+          && d.electionType == 'presidential' && d.electionType == p.get('electionType','')
+          && d.candidateId == p.candidateId
+          && wardEvidenceFieldMatches(d.stateCode,wardEvidenceCode(p,'stateCode',''));
+      }
+      function backupRecipient(d) {
+        let role = regionalRoomRole();
+        return role == 'state_situation_room_officer' ? regionalRoomRead(d)
+          : role == 'national_situation_room_officer' ? nationalRoomRead(d)
+          : nationalPresidentialRead(d, request.auth.uid);
+      }
+      allow create: if signedIn() && stateSender(request.resource.data)
+        && id.split('~').size() == 2 && id.split('~')[0] == request.auth.uid
+        && id.split('~')[1].matches('[A-Za-z0-9]{20}')
+        && request.resource.data.keys().hasOnly(['agentUid','stateCode','electionType','candidateId','message','callbackPhone','createdAt'])
+        && wardEvidenceHasText(request.resource.data.message) && request.resource.data.message.size() <= 2000
+        && request.resource.data.callbackPhone is string
+        && request.resource.data.callbackPhone.matches('[+][1-9][0-9]{6,14}')
+        && request.resource.data.createdAt == request.time;
+      allow get: if signedIn() && (stateSender(resource.data) || backupRecipient(resource.data));
+      allow list: if signedIn() && backupRecipient(resource.data);
+    }
+
+    match /stateEvidenceUploads/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          (
+            regionalRoomRole() == 'state_situation_room_officer'
+            && regionalRoomRead(resource.data)
+          )
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    match /stateCollations/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          (
+            regionalRoomRole() == 'state_situation_room_officer'
+            && regionalRoomRead(resource.data)
+          )
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    match /lgaEvidenceUploads/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          regionalRoomRead(resource.data)
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    match /lgaCollations/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          regionalRoomRead(resource.data)
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    match /wardEvidenceOfLoss/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          regionalRoomRead(resource.data)
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    match /wardCollations/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          regionalRoomRead(resource.data)
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    match /ec8aResults/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          regionalRoomRead(resource.data)
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    match /evidenceUploads/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          regionalRoomRead(resource.data)
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    match /pollingUnitReports/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          regionalRoomRead(resource.data)
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    match /voteBuyingAlerts/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          regionalRoomRead(resource.data)
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    match /federalConstituencyCollations/{roomRecord} {
+      allow read: if signedIn()
+        && (
+          regionalRoomRead(resource.data)
+          || nationalRoomRead(resource.data)
+        );
+    }
+
+    // ==========================================
+    // 16A. WARD CONTACTS AND INCIDENT VISIBILITY
+    // ==========================================
+
+    function wardUpdateArea(d) {
+      let uid = request.auth.uid;
+      let account = hasUserDoc(uid) ? userData(uid) : {};
+      return isActiveWardCollationAgent()
+        && account.get('active', true) == true
+        && account.get('status', 'active') == 'active'
+        && d.stateCode == wardStateCode(uid)
+        && d.lgaCode == wardLgaCode(uid)
+        && d.wardCode == wardAgentCode(uid)
+        && d.candidateId == wardCandidateId(uid)
+        && d.electionType == wardElectionType();
+    }
+
+    match /lgaWardContacts/{senderUid} {
+      function contactAdmin() {
+        return isSuperAdmin()
+          && userData(request.auth.uid).get('active', true) == true
+          && userData(request.auth.uid).get('status', 'active') == 'active';
+      }
+      function currentLga(d) {
+        let account = userData(request.auth.uid);
+        let a = hasAgentDoc(request.auth.uid) ? agentData(request.auth.uid) : account;
+        return a.get('agentRole', a.get('role','')) in
+          ['local_government_collation_agent','local_government_collation','lga_collation_agent']
+          && account.get('active',true) == true && account.get('status','active') == 'active'
+          && a.get('active',false) == true && a.get('status','') == 'active'
+          && wardEvidenceFieldMatches(d.stateCode,wardEvidenceCode(a,'stateCode',''))
+          && wardEvidenceFieldMatches(d.lgaCode,wardEvidenceCode(a,'lgaCode',''))
+          && wardEvidenceFieldMatches(d.electionType,a.get('electionType',''))
+          && wardEvidenceFieldMatches(d.candidateId,a.get('candidateId',''));
+      }
+      function registered(d) {
+        let u = getAfter(/databases/$(database)/documents/users/$(senderUid)).data;
+        return d.keys().hasOnly(['phone','fullName','wardCode','lgaCode','stateCode','electionType','candidateId'])
+          && d.keys().hasAll(['phone','fullName','wardCode','lgaCode','stateCode','electionType','candidateId'])
+          && d.phone is string && d.phone.size() <= 64 && wardEvidenceHasText(d.phone)
+          && d.phone == u.get('phone','') && d.fullName == u.get('fullName','')
+          && wardEvidenceHasText(d.fullName) && wardEvidenceHasText(d.wardCode)
+          && wardEvidenceHasText(d.lgaCode) && wardEvidenceHasText(d.stateCode)
+          && wardEvidenceHasText(d.electionType) && wardEvidenceHasText(d.candidateId);
+      }
+      allow read: if signedIn() && (contactAdmin() || currentLga(resource.data));
+      allow create, update: if signedIn() && contactAdmin() && registered(request.resource.data);
+      allow delete: if signedIn() && contactAdmin();
+    }
+
+    match /wardPollingContacts/{agentId} {
+      function activeAdmin() {
+        let account = hasUserDoc(request.auth.uid)
+          ? userData(request.auth.uid) : {};
+        return isSuperAdmin()
+          && account.get('active', true) == true
+          && account.get('status', 'active') == 'active';
+      }
+
+      allow read: if signedIn()
+        && (activeAdmin() || wardUpdateArea(resource.data));
+      allow delete: if activeAdmin();
+      allow create, update: if activeAdmin()
+        && request.resource.data.keys().hasOnly([
+          'phone', 'fullName', 'stateCode', 'lgaCode',
+          'wardCode', 'pollingUnitCode', 'candidateId', 'electionType'
+        ])
+        && request.resource.data.keys().hasAll([
+          'phone', 'fullName', 'stateCode', 'lgaCode',
+          'wardCode', 'pollingUnitCode', 'candidateId', 'electionType'
+        ])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() > 0
+        && request.resource.data.phone.size() <= 64;
+  // Allow Polling Unit Agent to submit their own phone number
+  allow update: if signedIn()
+    && agentId == request.auth.uid
+    && isEligiblePollingUnitAgent()
+    && request.resource.data.diff(resource.data)
+        .affectedKeys().hasOnly(['phone'])
+    && request.resource.data.phone is string
+    && request.resource.data.phone.size() > 0
+    && request.resource.data.phone.size() <= 64;
+        
+    }
+
+    match /pollingUnitIncidentReports/{id} {
+      allow read: if signedIn()
+        && (
+          wardUpdateArea(resource.data)
+          || (
+            resource.data.agentUid == request.auth.uid
+            && isActivePollingUnitAgent()
+          )
+        );
+    }
+
+    match /wardBackupRequests/{id} {
+      allow list: if signedIn()
+        && wardUpdateArea(resource.data)
+        && resource.data.agentUid == request.auth.uid;
+    }
+
+    function ownRegionalUpload(d, local) {
+      let uid = request.auth.uid;
+      let account = hasUserDoc(uid) ? userData(uid) : {};
+      let a = hasAgentDoc(uid) ? agentData(uid) : account;
+      let role = a.get('agentRole', a.get('role', ''));
+
+      return d.createdBy == uid
+        && a.get('active', false) == true
+        && a.get('status', '') == 'active'
+        && account.get('active', true) == true
+        && account.get('status', 'active') == 'active'
+        && d.stateCode == wardEvidenceCode(a, 'stateCode', '')
+        && d.candidateId == a.get('candidateId', '')
+        && d.electionType == a.get('electionType', '')
+        && (
+          local
+            ? role in [
+                'local_government_collation_agent',
+                'lga_collation_agent',
+                'local_government_collation'
+              ]
+              && d.lgaCode == wardEvidenceCode(a, 'lgaCode', '')
+            : role is string
+              && role.lower().matches('state[ _-]+collation([ _-]+agent)?')
+        );
+    }
+
+    match /lgaEvidenceUploads/{id} {
+      allow list: if signedIn()
+        && ownRegionalUpload(resource.data, true);
+    }
+
+    match /stateEvidenceUploads/{id} {
+      allow list: if signedIn()
+        && ownRegionalUpload(resource.data, false);
+    }
+
+    match /stateCollations/{id} {
+      allow list: if signedIn()
+        && ownRegionalUpload(resource.data, false);
+    }
+
+    // ==========================================
+    // 17. DEFAULT DENY
+    // ==========================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+  }
+}
