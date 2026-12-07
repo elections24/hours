@@ -118,13 +118,6 @@ service cloud.firestore {
       return hasAgentDoc(uid) ? agentData(uid) : userData(uid);
     }
 
-    function wardProfileHasGeography(uid) {
-      return wardProfileExists(uid)
-        && (
-          ('geography' in wardProfile(uid))
-          || ('assignedScope' in wardProfile(uid))
-        );
-    }
 
     function wardAgentRole(uid) {
       let profile = hasAgentDoc(uid) ? agentData(uid) : {};
@@ -1985,6 +1978,16 @@ service cloud.firestore {
         && request.resource.data.phone is string
         && request.resource.data.phone.size() > 0
         && request.resource.data.phone.size() <= 64;
+  // Allow Polling Unit Agent to submit their own phone number
+  allow update: if signedIn()
+    && agentId == request.auth.uid
+    && isEligiblePollingUnitAgent()
+    && request.resource.data.diff(resource.data)
+        .affectedKeys().hasOnly(['phone'])
+    && request.resource.data.phone is string
+    && request.resource.data.phone.size() > 0
+    && request.resource.data.phone.size() <= 64;
+        
     }
 
     match /pollingUnitIncidentReports/{id} {
