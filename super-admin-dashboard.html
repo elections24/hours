@@ -54,6 +54,7 @@
 <div class="field" id="zoneField"><label for="zoneSelect" id="zoneLabel">Senatorial Zone</label><select id="zoneSelect"><option value="">Select State first</option></select></div>
 <div class="field" id="constituencyField"><label for="constituencySelect">Federal Constituency</label><select id="constituencySelect"><option value="">Select State first</option></select></div>
 <div class="field" id="lgaField"><label for="lgaSelect">Local Government Area</label><select id="lgaSelect"><option value="">Select State first</option></select></div>
+<div class="field hidden" id="federalLgaField"><label for="federalLgaSelect">Assigned LGAs * (select one or more)</label><select id="federalLgaSelect" multiple size="6" aria-describedby="federalLgaHelp"></select><small id="federalLgaHelp" class="helper">Select every LGA this Federal Constituency Agent is responsible for. The number of LGAs is not fixed. On mobile, tap each LGA to select or deselect it.</small></div>
 <div class="field" id="wardField"><label for="wardSelect">Ward</label><select id="wardSelect"><option value="">Select LGA first</option></select></div>
 <div class="field" id="puField"><label for="puSelect">Polling Unit</label><select id="puSelect"><option value="">Select Ward first</option></select></div>
 </div>
@@ -173,15 +174,6 @@
 <div class="actions"><button class="btn primary" id="geoPuSave">Create Records</button><button class="btn secondary" type="reset">Clear Form</button></div>
 <div id="geoPuNotice" class="notice"></div>
 </form>
-</div>
-
-<div class="panel" id="kebbiConstituencyImportPanel">
-<h2>5. Import Kebbi State Federal Constituencies</h2>
-<p class="desc">Create the eight House of Representatives constituency records in <code>geographyFederalConstituencies</code>. Select the existing Kebbi State record first. Existing matching records will be skipped.</p>
-<div class="field"><label for="kebbiImportState">Kebbi State parent record *</label><select id="kebbiImportState" required><option value="">Loading states…</option></select></div>
-<div class="geo-notice" style="margin-top:12px">This imports constituency master records only. It does not create or assign LGAs, agents, or election results.</div>
-<div class="actions"><button class="btn primary" type="button" id="kebbiImportBtn">Import 8 Constituencies</button></div>
-<div id="kebbiImportNotice" class="notice"></div>
 </div>
 
 <div class="panel" id="geoManagePanel">
@@ -321,7 +313,7 @@ function inecZonesForState(stateName){
 
 
 function notice(id,msg,type='info'){const n=$(id);n.textContent=msg;n.className='notice show '+type}
-function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(page+'Page').classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('sidebar').classList.remove('open');if(page==='agents'||page==='status'||page==='dashboard')loadAgents();if(page==='geography'){reloadGeoStateOptions().catch(console.warn);initGeoManage().catch(console.warn);initKebbiConstituencyImport().catch(console.warn);loadCandidates().catch(console.warn);}if(page==='geoAgent'){loadGeoAgentAssignments().catch(console.warn);renderGeoAgents().catch(console.warn);}}
+function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(page+'Page').classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('sidebar').classList.remove('open');if(page==='agents'||page==='status'||page==='dashboard')loadAgents();if(page==='geography'){reloadGeoStateOptions().catch(console.warn);initGeoManage().catch(console.warn);loadCandidates().catch(console.warn);}if(page==='geoAgent'){loadGeoAgentAssignments().catch(console.warn);renderGeoAgents().catch(console.warn);}}
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));$('mobileMenu').onclick=()=>$('sidebar').classList.toggle('open');
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim().toLowerCase(),$('loginPassword').value)}catch(err){notice('loginNotice',err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
 onAuthStateChanged(auth,async user=>{if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{const snap=await getDoc(doc(db,'users',user.uid)),profile=snap.exists()?snap.data():{};if(profile.role!=='super_admin'||profile.active===false||profile.status==='disabled'){await signOut(auth);notice('loginNotice','Access denied. This account is not an active Super Administrator.','error');return}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');if($('adminEmail'))$('adminEmail').textContent=user.email||'Super Administrator';await loadStates();showPage('dashboard')}catch(err){await signOut(auth);notice('loginNotice','Could not verify Super Admin role. '+(err.message||''),'error')}});
@@ -398,7 +390,9 @@ function assignmentLevels(role, election) {
   };
 }
 function updateGeoVisibility() {
-  const levels = assignmentLevels($('agentRole').value, $('electionType').value);
+  const role = $('agentRole').value;
+  const isFederalAgent = role === 'federal_constituency_agent' && $('electionType').value === 'house_of_representatives';
+  const levels = assignmentLevels(role, $('electionType').value);
   for (const [field] of assignmentFields) {
     $(field + 'Field').classList.toggle('hidden', !levels[field]);
     const select = $(field + 'Select');
@@ -406,6 +400,10 @@ function updateGeoVisibility() {
     select.required = levels[field];
   }
   $('nationalCoverage').classList.toggle('hidden', levels.state);
+  $('federalLgaField').classList.toggle('hidden', !isFederalAgent);
+  $('federalLgaSelect').disabled = !isFederalAgent;
+  $('federalLgaSelect').required = false;
+  if (isFederalAgent) { $('lgaField').classList.add('hidden'); $('lgaSelect').disabled = true; $('lgaSelect').required = false; }
   $('zoneLabel').textContent = 'Senatorial Zone *';
 }
 updateGeoVisibility();
@@ -428,33 +426,13 @@ $('stateSelect').addEventListener('change',async()=>{
     }
     if(election==='house_of_representatives'){
       const constituencies=await fetchCollection('geographyFederalConstituencies');
-      const selectedState=geoCache.states?.find(x=>String(x.id)===String(stateCode));
-      const stateKeys=new Set([
-        stateCode,
-        selectedState?.id,
-        selectedState?.code,
-        selectedState?.stateCode,
-        selectedState?.name,
-        selectedState?.stateName,
-        chosenName('stateSelect')
-      ].filter(Boolean).map(v=>String(v).trim().toLowerCase()));
-      // Older geography imports may store a State document ID, serial code,
-      // or State name in the parent field. Accept these equivalent references.
-      let c=constituencies.filter(x=>{
-        const parentValues=[
-          x.stateCode,x.parentCode,x.stateId,x.parentId,x.stateName,x.state
-        ].filter(v=>v!==undefined&&v!==null&&String(v).trim()!=='');
-        return parentValues.some(v=>{
-          const raw=String(v).trim().toLowerCase();
-          if(stateKeys.has(raw))return true;
-          return normalizeGeoName(raw)===normalizeGeoName(chosenName('stateSelect'));
-        });
-      });
-      // INEC Zamfara fallback is retained only when no Firestore records match.
+      let c=constituencies.filter(x=>String(x.stateCode??x.parentCode??'').trim()===stateCode);
+      // INEC Zamfara federal constituency composition (7 constituencies / 14 LGAs).
+      // Use this verified state-specific fallback when the Federal Constituencies
+      // Firestore collection has not yet been populated; existing Firestore data wins.
       if(!c.length && normalizeGeoName(chosenName('stateSelect'))==='zamfarastate') c=zamfaraFederalConstituencies;
-      c.sort((a,b)=>recordName(a).localeCompare(recordName(b)));
       fill($('constituencySelect'),c,'Select Federal Constituency',recordName);
-      if(!c.length) notice('agentNotice','No Federal Constituency records were found for '+chosenName('stateSelect')+'. Check Geographical Administration > Federal Constituencies and confirm that this state has constituency records with the correct State parent.','info');
+      if(!c.length) notice('agentNotice','No Federal Constituency records are available for this state. Import its INEC Federal Constituencies in Geographical Administration.','info');
     }
     await loadLGAsByParent();
   }catch(err){
@@ -462,7 +440,7 @@ $('stateSelect').addEventListener('change',async()=>{
     console.error(err);
   }
 });
-function resetGeoAfter(level){if(level==='state'){fill($('zoneSelect'),[],'Select State first');fill($('constituencySelect'),[],'Select State first');fill($('lgaSelect'),[],'Select State first')}fill($('wardSelect'),[],'Select LGA first');fill($('puSelect'),[],'Select Ward first')}
+function resetGeoAfter(level){if(level==='state'){fill($('zoneSelect'),[],'Select State first');fill($('constituencySelect'),[],'Select State first');fill($('lgaSelect'),[],'Select State first');fill($('federalLgaSelect'),[],'')}fill($('wardSelect'),[],'Select LGA first');fill($('puSelect'),[],'Select Ward first')}
 $('zoneSelect').addEventListener('change',loadLGAsByParent);$('constituencySelect').addEventListener('change',loadLGAsByParent);
 function normalizeGeoName(v){return String(v||'').toLowerCase().replace(/\b(lga|local government area)\b/g,'').replace(/[^a-z0-9]/g,'')}
 const zamfaraFederalConstituencies=[
@@ -481,6 +459,14 @@ async function loadLGAsByParent(){
   try{
     let l=await fetchCollection('geographyLGAs');
     l=l.filter(x=>String(x.stateCode??x.parentCode??'').trim()===stateCode);
+    if($('agentRole').value==='federal_constituency_agent' && $('electionType').value==='house_of_representatives'){
+      l.sort((a,b)=>recordName(a).localeCompare(recordName(b)));
+      const select=$('federalLgaSelect');
+      const previous=new Set(Array.from(select.selectedOptions).map(o=>o.value));
+      select.innerHTML=l.map(x=>{const id=String(x.id||x.code||'');const label=recordName(x);return `<option value="${esc(id)}" data-name="${esc(label)}" ${previous.has(id)?'selected':''}>${esc(label)}</option>`}).join('');
+      if(!l.length)notice('agentNotice',"No LGAs were found for this state. Import the state's LGA records first.",'info');
+      return;
+    }
     if($('electionType').value==='senatorial'){
       const zoneCode=$('zoneSelect').value;
       if(!zoneCode){
@@ -585,6 +571,11 @@ function getGeo() {
     geo[key + 'Code'] = code;
     geo[key] = code ? chosenName(id) : null;
   }
+  if (role === 'federal_constituency_agent' && $('electionType').value === 'house_of_representatives') {
+    const selected = Array.from($('federalLgaSelect').selectedOptions);
+    geo.lgaCodes = selected.map(o => o.value).filter(Boolean);
+    geo.lgas = selected.map(o => o.dataset.name || o.textContent.trim()).filter(Boolean);
+  }
   if (nationalRoleIds.has(role)) geo.scopeLevel = 'national';
   return geo;
 }
@@ -592,7 +583,9 @@ function requiredGeoValid() {
   const election = $('electionType').value, role = $('agentRole').value;
   if (!rolesByElection[election]?.some(([id]) => id === role)) return false;
   const levels = assignmentLevels(role, election);
-  return assignmentFields.every(([field]) => !levels[field] || $(field + 'Select').value);
+  if (!assignmentFields.every(([field]) => !levels[field] || $(field + 'Select').value)) return false;
+  if (role === 'federal_constituency_agent' && election === 'house_of_representatives') return $('federalLgaSelect').selectedOptions.length > 0;
+  return true;
 }
 $('agentForm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -619,7 +612,8 @@ $('agentForm').addEventListener('submit',async e=>{
    uid:createdUser.uid,fullName:$('fullName').value.trim(),username:$('username').value.trim(),email,
    phone:$('phone').value.trim()||null,role:'agent',agentRole,agentRoleLabel:roleNames[agentRole],
    electionType,electionName:electionNames[electionType],geography:geo,
-   assignedScope:{...(geo.scopeLevel ? {scopeLevel: geo.scopeLevel} : {}),stateCode:geo.stateCode,senatorialZoneCode:geo.senatorialZoneCode,federalConstituencyCode:geo.federalConstituencyCode,lgaCode:geo.lgaCode,wardCode:geo.wardCode,pollingUnitCode:geo.pollingUnitCode},
+   assignedScope:{...(geo.scopeLevel ? {scopeLevel: geo.scopeLevel} : {}),stateCode:geo.stateCode,senatorialZoneCode:geo.senatorialZoneCode,federalConstituencyCode:geo.federalConstituencyCode,lgaCode:geo.lgaCode,lgaCodes:geo.lgaCodes||[],wardCode:geo.wardCode,pollingUnitCode:geo.pollingUnitCode},
+   lgaCodes:geo.lgaCodes||[],
    active:status==='active',status,assignmentNotes:$('notes').value.trim()||null,
    createdBy:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
   };
@@ -639,7 +633,7 @@ $('agentForm').addEventListener('submit',async e=>{
 });
 async function loadAgents(){try{const snap=await getDocs(collection(db,'electionAgents'));agentsCache=snap.docs.map(d=>({id:d.id,...d.data()}));$('statAgents').textContent=agentsCache.length;$('statActive').textContent=agentsCache.filter(a=>a.active!==false&&a.status!=='disabled').length;$('statDisabled').textContent=agentsCache.filter(a=>a.active===false||a.status==='disabled').length;renderAgents();renderRecent()}catch(e){console.warn(e);$('statAgents').textContent='—';$('recentAgents').innerHTML='<div class="empty">Unable to read electionAgents. Check Firestore rules.</div>';}}
 function renderAgents(){const term=($('agentSearch')?.value||'').toLowerCase(),filter=$('agentFilter')?.value||'';const rows=agentsCache.filter(a=>(!filter||a.electionType===filter)&&JSON.stringify([a.fullName,a.username,a.email,a.electionName,a.geography?.state,a.geography?.lga]).toLowerCase().includes(term));const html=rows.map(a=>`<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.username||'')}</div></td><td>${esc(a.electionName||electionNames[a.electionType]||a.electionType||'—')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||a.agentRole||'—')}</td><td>${esc(scopeText(a))}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td><td><div class="rowactions"><button class="smallbtn" data-toggle="${esc(a.id)}">${a.active===false||a.status==='disabled'?'Enable':'Disable'}</button></div></td></tr>`).join('');$('agentsTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Assigned coverage</th><th>Status</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents match this filter.</div>';document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));$('statusTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Account</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents registered.</div>';document.querySelectorAll('#statusTable [data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));}
-function scopeText(a){if(nationalRoleIds.has(a.agentRole))return 'Nigeria · All 36 states and the FCT';const g=a.geography||{};return [g.state,g.senatorialZone,g.federalConstituency,g.lga,g.ward,g.pollingUnit].filter(Boolean).join(' → ')||'—'}
+function scopeText(a){if(nationalRoleIds.has(a.agentRole))return 'Nigeria · All 36 states and the FCT';const g=a.geography||{};const lgas=Array.isArray(g.lgas)&&g.lgas.length?g.lgas:(Array.isArray(a.lgaCodes)?a.lgaCodes:[]);return [g.state,g.senatorialZone,g.federalConstituency,lgas.length?'LGAs: '+lgas.join(', '):g.lga,g.ward,g.pollingUnit].filter(Boolean).join(' → ')||'—'}
 function renderRecent(){const rows=[...agentsCache].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).slice(0,5);$('recentAgents').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${esc(a.fullName||a.email||a.id)}</td><td>${esc(a.electionName||electionNames[a.electionType]||'')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||'')}</td><td>${esc(scopeText(a))}</td><td>${a.active===false?'Disabled':'Active'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No agent records yet.</div>'}
 const wardRoles = ['ward_collation_agent','ward_collation'];
 function wardContact(account, registration = {}, forLga = false) {
@@ -1011,48 +1005,6 @@ async function createGeoBatch({formId,namesId,noticeId,collectionName,level,pare
     if(btn){btn.disabled=false;btn.textContent=originalText;}
   }
 }
-// ---------- Kebbi State Federal Constituency master-data import ----------
-const kebbiFederalConstituencies=[
- {code:'KB-FC-001',name:'Arewa/Dandi Federal Constituency'},
- {code:'KB-FC-002',name:'Argungu/Augie Federal Constituency'},
- {code:'KB-FC-003',name:'Bagudo/Suru Federal Constituency'},
- {code:'KB-FC-004',name:'Birnin Kebbi/Bunza/Kalgo Federal Constituency'},
- {code:'KB-FC-005',name:'Gwandu/Jega/Aleiro Federal Constituency'},
- {code:'KB-FC-006',name:'Koko-Besse/Maiyama Federal Constituency'},
- {code:'KB-FC-007',name:'Shanga/Yauri/Ngaski Federal Constituency'},
- {code:'KB-FC-008',name:'Zuru/Fakai/Sakaba/Wasagu-Danko Federal Constituency'}
-];
-async function initKebbiConstituencyImport(){
- try{
-  const states=await fetchCollection('geographyStates');states.sort((a,b)=>recordName(a).localeCompare(recordName(b)));
-  fill($('kebbiImportState'),states,'Select Kebbi State',recordName);
-  const kebbi=states.find(s=>['kebbi','kebbistate'].includes(normalizeGeoName(recordName(s))));
-  if(kebbi)$('kebbiImportState').value=kebbi.id;
-  else notice('kebbiImportNotice','Kebbi State is not present in geographyStates. Create the State record first, then reload this page.','error');
- }catch(err){notice('kebbiImportNotice','Could not load State records: '+(err.message||err),'error');}
-}
-$('kebbiImportBtn').addEventListener('click',async()=>{
- const btn=$('kebbiImportBtn');btn.disabled=true;btn.textContent='Importing…';
- try{
-  if(!auth.currentUser)throw new Error('Please sign in again.');
-  const stateId=$('kebbiImportState').value;if(!stateId)throw new Error('Select the existing Kebbi State record first.');
-  const states=await fetchCollection('geographyStates'),state=states.find(x=>String(x.id)===String(stateId));
-  if(!state)throw new Error('Selected State record could not be found.');
-  if(!['kebbi','kebbistate'].includes(normalizeGeoName(recordName(state))))throw new Error('The selected parent is not Kebbi State.');
-  const all=await fetchCollection('geographyFederalConstituencies');let created=0,skipped=0;const errors=[];
-  for(const item of kebbiFederalConstituencies){
-   const exists=all.some(r=>String(r.stateCode||r.stateId||r.parentCode||r.parentId||'')===String(stateId)&&normalizeGeoName(recordName(r))===normalizeGeoName(item.name));
-   if(exists){skipped++;continue;}
-   const id=('FC_'+String(stateId)+'_'+item.code).replace(/[^A-Za-z0-9_-]/g,'_');
-   const record={code:item.code,constituencyCode:item.code,name:item.name,constituencyName:item.name,stateCode:stateId,stateId,stateName:recordName(state),level:'federal_constituency',electionType:'house_of_representatives',active:true,createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
-   try{await setDoc(doc(db,'geographyFederalConstituencies',id),record);created++;all.push({id,...record});}catch(err){errors.push(item.name+': '+(err.message||String(err)));}
-  }
-  notice('kebbiImportNotice',`Kebbi Federal Constituency import finished.\nCreated: ${created}\nAlready existed (skipped): ${skipped}\nFailed: ${errors.length}\nCollection: geographyFederalConstituencies`+(errors.length?'\n'+errors.join('\n'):''),errors.length?'error':'success');
-  await loadGeoManageRecords();
- }catch(err){notice('kebbiImportNotice','Import failed: '+(err.message||err),'error');}
- finally{btn.disabled=false;btn.textContent='Import 8 Constituencies';}
-});
-
 $('geoStateForm').addEventListener('submit',e=>{
   e.preventDefault();
   createGeoBatch({formId:'geoStateForm',namesId:'geoStateNames',noticeId:'geoStateNotice',
