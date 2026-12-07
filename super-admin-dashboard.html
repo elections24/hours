@@ -683,8 +683,8 @@ $('federalAgentEditSave').addEventListener('click',async()=>{
   const stateId=$('federalAgentEditState').value;
   const lgaCodes=selected.map(x=>x.value),lgaNames=selected.map(x=>x.dataset.name||x.value);
   const stateName=$('federalAgentEditState').selectedOptions[0]?.textContent||a.geography?.state||a.stateName||'';
-  const geography={...(a.geography||{}),stateCode,state:stateName,lgaCodes,lgaNames};
-  const assignedScope={...(a.assignedScope||{}),stateCode,lgaCodes,lgaNames};
+  const geography={...(a.geography||{}),stateCode:stateId,state:stateName,lgaCodes,lgaNames};
+  const assignedScope={...(a.assignedScope||{}),stateCode:stateId,lgaCodes,lgaNames};
   const change={stateCode:stateId,stateName,lgaCodes,lgaNames,geography,assignedScope,updatedAt:serverTimestamp(),assignmentUpdatedBy:auth.currentUser?.uid||null};
   const batch=writeBatch(db);batch.set(doc(db,'users',uid),change,{merge:true});batch.set(doc(db,'electionAgents',uid),change,{merge:true});await batch.commit();
   $('federalAgentEditModal').classList.add('hidden');federalAgentEditingUid=null;
