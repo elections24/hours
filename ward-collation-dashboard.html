@@ -134,6 +134,15 @@
 .backup-request-actions{display:flex;justify-content:flex-end;margin-top:8px}
 .backup-request-view{border:0;border-radius:8px;background:var(--g);color:#fff;padding:8px 13px;font-size:11px;font-weight:800}
 
+/* Simple polling-unit backup request card */
+.backup-request-card-simple{padding:13px 14px;margin-top:9px;background:#fff;border:1px solid #e4ece7;border-radius:11px}
+.backup-request-card-simple .backup-request-unit{font-size:14px;font-weight:850;color:#183f2e;margin-bottom:7px}
+.backup-request-agent{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;font-size:12px;font-weight:750;color:#34483d}
+.backup-request-call{display:inline-flex;align-items:center;gap:5px;color:#08734f;font-weight:850;text-decoration:underline;text-underline-offset:2px}
+.backup-request-no-phone{font-size:11px;color:#8a6a48;font-weight:600}
+.backup-request-message-label{margin-top:12px;font-size:10px;font-weight:850;letter-spacing:.02em;text-transform:uppercase;color:#7b8981}
+.backup-request-card-simple p{margin:5px 0 0;padding:9px 10px;border-radius:8px;background:#f6f9f7;color:#34483d;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+
 .result-view{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:34px;height:24px;min-width:34px;max-width:34px;padding:0;border-radius:20px;background:#08734f;color:#fff;font-size:8px;line-height:1;font-weight:800;border:0;white-space:nowrap;cursor:pointer}
 .result-view:hover{background:#075b40}
 
@@ -990,11 +999,12 @@ function renderSubmissions(){
         const message=first(d.details,d.message,d.description,'No request details were supplied.');
         const pu=data.pus.find(p=>puCodesMatch(first(p.pollingUnitCode,p.code,p.unitCode,p.id,''),code));
         const unit=pu?puNameOf(pu):nameOf(d);
-        return `<article class="backup-request-card">
-          <div class="backup-request-card-top"><div><strong>${esc(unit)}</strong><div class="backup-request-meta">Polling Unit: ${esc(code)} · ${esc(sender)}</div></div><span class="tag warn">Backup requested</span></div>
+        const dial=String(phone||'').replace(/[^+0-9]/g,'');
+        return `<article class="backup-request-card backup-request-card-simple">
+          <div class="backup-request-unit">${esc(unit)}</div>
+          <div class="backup-request-agent"><span>${esc(sender)}</span>${dial?`<a class="backup-request-call" href="tel:${esc(dial)}" aria-label="Call ${esc(sender)}">☎ ${esc(phone)}</a>`:`<span class="backup-request-no-phone">Phone number not provided</span>`}</div>
+          <div class="backup-request-message-label">Request details</div>
           <p>${esc(message)}</p>
-          <div class="backup-request-meta"><strong>Contact:</strong> ${esc(phone)}<br><strong>Submitted:</strong> ${esc(fmt(d.createdAt||d.requestOpenedAt))}</div>
-          <div class="backup-request-actions"><button class="backup-request-view" type="button" data-detail="backupRequests:${esc(d.id)}">View full request</button></div>
         </article>`;
       }).join(''):'<div class="empty">No backup requests have been received from polling units in this ward.</div>');
   }else{
