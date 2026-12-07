@@ -543,7 +543,16 @@ async function loadProfile(u){user=u;const [us,ag]=await Promise.all([getDoc(doc
   for (const id of ['wardEc8bElectionType','wardEc8bEFormElection','wardEc8bDuplicateElection']) if($(id)) $(id).value=assignment.electionName || assignment.electionType || '';$('agentName').textContent=first(profile.fullName,agent.fullName,u.displayName,u.email);if($('welcomeName'))$('welcomeName').textContent=first(profile.fullName,agent.fullName,u.displayName,u.email,'Agent').split(' ')[0];$('wardTitle').textContent=assignment.ward||'Assigned Ward';$('wardAddress').textContent=[assignment.lga,assignment.state].filter(Boolean).join(' · ');$('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');startListeners()}
 const extraData={contacts:[],incidentArchive:[]};
 let directoryState='loading';
-const contactsFor=code=>extraData.contacts.filter(c=>puCodesMatch(c.pollingUnitCode,code));
+const contactsFor=code=>{
+  // wardPollingContacts records are keyed by the agent UID; their permitted
+  // schema does not require pollingUnitCode. Join them to this PU through the
+  // agent UID on that PU's submitted records instead.
+  const senders=new Set(recordsForPu(code)
+    .filter(r=>String(r.agentRole||r.role||'').toLowerCase()==='polling_unit_agent')
+    .map(r=>String(r.agentUid||r.userId||'').trim())
+    .filter(Boolean));
+  return extraData.contacts.filter(c=>senders.has(String(c.id||c.agentUid||'').trim()));
+};
 function contactLinks(code, contacts=contactsFor(code)){
   // Keep the polling-unit row clean when no registered contact is available.
   if (!contacts.length) return '';
@@ -568,8 +577,11 @@ async function refreshModalContact() {
   if (!card || !$('detailModal').classList.contains('show')) return;
   const code = card.dataset.contactUnit;
   const {agentUid:viewer,...area} = ec8bAssignment();
-  const inArea = row => Object.entries(area).every(([k,v]) => typeof v === 'string' && v && row[k] === v) &&
-    puCodesMatch(row.pollingUnitCode, code);
+  // Contact records are keyed by agent UID and are scoped by geography/election.
+  // The current Firestore contact schema intentionally does not store pollingUnitCode;
+  // the PU association is established by the sender's submission records above.
+  const inArea = row => Object.entries(area).every(([k,v]) =>
+    typeof v === 'string' && v && row[k] === v);
   const records = recordsForPu(code).filter(r => inArea(r) && (r.agentRole || r.role) === 'polling_unit_agent');
   if (!records.length) {
     card.textContent = 'No polling-unit submission is listed for this assignment.';
@@ -1594,17 +1606,16 @@ function ec8bAssignment() {
   if (!user || auth.currentUser?.uid !== user.uid || !assignment.wardCode) {
     throw Error('Please sign in with your assigned ward account.');
   }
-  // The Firestore validators look in the agent document before the user document.
-  function code(field) {
-    for (const source of [agent, profile]) {
-      const value = source.geography?.[field] ?? source.assignedScope?.[field] ?? source[field];
-      if (value !== undefined && value !== null) return value;
-    }
-    return '';
-  }
-  return {agentUid:user.uid, stateCode:code('stateCode'), lgaCode:code('lgaCode'),
-    wardCode:code('wardCode'), electionType:agent.electionType ?? profile.electionType ?? '',
-    candidateId:agent.candidateId ?? profile.candidateId ?? ''};
+  // Use the same profile/geography fallbacks as loadProfile().
+  // Election and candidate assignments may be stored in assignedScope or geography.
+  return {
+    agentUid: user.uid,
+    stateCode: getVal('stateCode'),
+    lgaCode: getVal('lgaCode'),
+    wardCode: getVal('wardCode'),
+    electionType: getVal('electionType'),
+    candidateId: getVal('candidateId', 'candidate.id')
+  };
 }
 
 function ec8bPrefix(scope) {
