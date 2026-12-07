@@ -1136,10 +1136,25 @@ function renderHistory(){const rows=data.collations.slice().sort((a,b)=>dateMs(b
 function renderAll(){renderSubmissions();renderEc8aComparison();renderCollation();renderHistory();void refreshModalContact()}
 function openDetail(col,id){const map={ec8aResults:data.ec8a,evidenceUploads:data.evidence,pollingUnitReports:data.reports,voteBuyingAlerts:data.alerts,backupRequests:data.backups};const d=(map[col]||[]).find(x=>x.id===id);if(!d)return;$('detailTitle').textContent=typeLabel(d);let fields=[['Polling unit',nameOf(d)],['Polling unit code',unitCode(d)],['Agent',agentName(d)],['Election',d.electionName||d.electionType],['Candidate',d.candidateName],['Status',d.status||d.reportStatus],['Submitted',fmt(d.createdAt)],['Report type',d.reportType],['Details',d.details||d.category||d.incidentType],['Ballot accounting',d.ballotAccounting?JSON.stringify(d.ballotAccounting):'—'],['Party results',d.partyResults?JSON.stringify(d.partyResults):'—']];let html=`<div class="detailgrid">${fields.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(typeof v==='object'?JSON.stringify(v):v)}</b></div>`).join('')}</div>`;const url=first(d.cloudinaryUrl,d.secure_url,d.cloudinary?.secure_url,'');if(url)html+=`<p><a class="evidence-link" href="${esc(url)}" target="_blank" rel="noopener">Open supporting evidence</a></p>`;$('detailContent').innerHTML=contactCard(puCodeOf(d))+html;$('detailModal').classList.add('show');void refreshModalContact()}
 let wardViewStack=['overview'];
-function syncBackButton(){const b=$('topBackBtn');if(b)b.disabled=wardViewStack.length<=1&&!document.querySelector('.modal.show')}
+function syncBackButton(){
+  const b=$('topBackBtn');
+  if(!b)return;
+  const modal=document.querySelector('.modal.show');
+  const atHome=wardViewStack.length<=1;
+  b.disabled=false;
+  b.textContent=modal?'Close':(atHome?'Log out':'Back');
+  b.setAttribute('aria-label',modal?'Close dialog':(atHome?'Log out':'Go back'));
+}
 function switchView(v,fromBack=false){
   v=({'successful-ec8b':'ward-loss-ec8b-upload','successful-duplicate':'ward-loss-duplicate'})[v]||v;if(v==='backup-request')openWardBackup();if(v==='ward-loss-ec8b-eform')renderWardLossTemplateContext();if(v==='successful-ec8b')renderPendingEc8b();const current=wardViewStack[wardViewStack.length-1]||'overview';if(!fromBack&&v!==current)wardViewStack.push(v);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('.nav [data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$('topTitle').textContent=({overview:'Ward operations overview','backup-request':'Backup Request',submissions:'Polling-unit submissions',collation:'Ward collation',history:'Collation history','upload-menu':'Upload','ward-evidence-loss':'Successful Ward Collation',violence:'Violence',expose:'Expose','ward-loss-ec8b-upload':'Upload Ward EC8B','ward-loss-ec8b-eform':'Ward EC8B E-Form','ward-loss-duplicate':'Duplicate EC8B Copy'})[v]||'Ward operations';syncBackButton();if(v==='ward-loss-ec8b-eform')syncSheet();window.scrollTo({top:0,behavior:'smooth'})}
-function wardGoBack(){const modal=document.querySelector('.modal.show');if(modal){modal.classList.remove('show');syncBackButton();return}if(wardViewStack.length<=1){syncBackButton();return}wardViewStack.pop();const previous=wardViewStack[wardViewStack.length-1]||'overview';switchView(previous,true)}
+function wardGoBack(){
+  const modal=document.querySelector('.modal.show');
+  if(modal){modal.classList.remove('show');syncBackButton();return}
+  if(wardViewStack.length<=1){logout();return}
+  wardViewStack.pop();
+  const previous=wardViewStack[wardViewStack.length-1]||'overview';
+  switchView(previous,true);
+}
 // Objective 7: independent Ward EC8B form templates and local file previews only.
 // No Cloudinary request or Firestore write is performed in this stage.
 function wardLossAssignedText(){
