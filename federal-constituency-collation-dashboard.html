@@ -64,8 +64,9 @@ function loadAssignment(a){
   lgaCodes:[...new Set([a.lgaCodes,g.lgaCodes,s.lgaCodes].flatMap(v=>Array.isArray(v)?v:[]).map(v=>typeof v==='object'?String(first(v.lgaCode,v.code,v.id)||''):String(v)).filter(Boolean))]
  };
  if(!assignment.stateCode||!assignment.constituencyCode||!assignment.electionType||!assignment.candidateId)throw new Error('Your Federal Constituency assignment is incomplete. Ask the Super Admin to verify State, Federal Constituency, candidate and election type.');
- // Federal Constituency agents are assigned to a constituency, not to a separate list of three LGA codes.
- // The constituency geography record is the authoritative source for its constituent LGAs.
+ // The agent profile is the authoritative source for this agent's assigned LGAs.
+ // The list is dynamic: two, three, four, or any number of assigned LGAs is supported.
+ if(!assignment.lgaCodes.length)throw new Error('No LGA codes are saved on your agent profile. Ask the Super Admin to edit this account and select its assigned LGAs.');
 }
 function scopeMatches(r){return ['stateCode','candidateId','electionType'].every(k=>assignment[k]&&String(r[k]??'')===assignment[k])}
 function lgaName(r){return first(r.name,r.lgaName,r.localGovernment,r.label,r.title,r.code,r.lgaCode,r.id,'Unnamed LGA')}
@@ -75,18 +76,20 @@ function constituencyMatch(r){return [r.id,r.code,r.federalConstituencyCode,r.co
 function constituencyLgaCodes(c){const values=[c.lgaCodes,c.lgas,c.localGovernmentCodes,c.constituencyLgaCodes].flatMap(v=>Array.isArray(v)?v:[]);return new Set(values.map(v=>typeof v==='object'?String(first(v.code,v.lgaCode,v.id)||''):String(v)).filter(Boolean))}
 function constituencyLgaNames(c){const values=[c.lgaNames,c.localGovernmentNames,c.lgas].flatMap(v=>Array.isArray(v)?v:[]);return new Set(values.map(v=>typeof v==='object'?norm(first(v.name,v.lgaName,v.label)):norm(v)).filter(Boolean))}
 function assignedLgas(all,constituency){
+ // Compatibility helper for older records. New Federal Constituency assignments use profile lgaCodes.
  const codes=constituencyLgaCodes(constituency),names=constituencyLgaNames(constituency);
- // First confirm that each LGA belongs to the assigned Federal Constituency.
- const constituencyLgas=all.filter(l=>{
+ return all.filter(l=>{
   const explicit=parentCode(l);
   if(explicit)return explicit===assignment.constituencyCode;
   const ids=[l.id,l.code,l.lgaCode].map(v=>String(v??''));
   if(codes.size&&ids.some(v=>codes.has(v)))return true;
   return names.size&&names.has(norm(lgaName(l)));
- });
- // Use the complete LGA membership defined by the assigned Federal Constituency master record.
- // Agent profiles do not need a separate lgaCodes array for this role.
- return constituencyLgas.sort((a,b)=>lgaName(a).localeCompare(lgaName(b),undefined,{numeric:true}));
+ }).sort((a,b)=>lgaName(a).localeCompare(lgaName(b),undefined,{numeric:true}));
+}
+function assignedLgasForAgent(all){
+ const codes=assignment.lgaCodes||[];
+ return all.filter(l=>codes.some(code=>lgaCodeMatches(l,code)))
+  .sort((a,b)=>lgaName(a).localeCompare(lgaName(b),undefined,{numeric:true}));
 }
 let constituencyRecord=null,submissions=new Map(),openRecord=null;
 function lgaCodeMatches(lga,raw){
@@ -129,7 +132,7 @@ function loadData(){
   unsubs.push(onSnapshot(q,{includeMetadataChanges:true},snap=>{
    if(current!==sessionNo)return;
    const records=snap.metadata.fromCache?[]:snap.docs.map(d=>({...d.data(),id:d.id}));
-   data[key]=key==='lgas'?(constituencyRecord?assignedLgas(records,constituencyRecord):[]):records;
+   data[key]=key==='lgas'?assignedLgasForAgent(records):records;
    feedStatus[key]=snap.metadata.fromCache?'cache':'ready';renderAll();
   },err=>{if(current!==sessionNo)return;data[key]=[];feedStatus[key]=err.code||'unavailable';renderAll()}));
  };
@@ -197,20 +200,21 @@ async function loadProfile(u,session){
  $('sideName').textContent=first(profile.fullName,u.displayName,u.email,'Federal Constituency Agent');$('sideScope').textContent=[assignment.constituency,assignment.state,assignment.lgaCodes.length?assignment.lgaCodes.length+' assigned LGAs':''].filter(Boolean).join(' · ');$('topName').textContent=first(profile.fullName,u.email,'');
  $('welcomeTitle').textContent=assignment.constituency+' Federal Constituency Dashboard';$('constituencyTitle').textContent=assignment.constituency;$('stateTitle').textContent=assignment.state;$('stateCodeTitle').textContent=assignment.stateCode;$('constituencyCodeTitle').textContent=assignment.constituencyCode;$('electionTitle').textContent=assignment.electionName;$('candidateTitle').textContent=assignment.candidateName||'Not specified';$('collationDate').value=new Date().toISOString().slice(0,10);
  renderProfile();
- // Resolve the exact constituency master record and its LGA membership before loading submissions.
- const cSnap=await getDoc(doc(db,'geographyFederalConstituencies',assignment.constituencyCode));
- if(cSnap.exists())constituencyRecord={...cSnap.data(),id:cSnap.id};
- else{
-  const {getDocs}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-  const snap=await getDocs(query(collection(db,'geographyFederalConstituencies'),where('stateCode','==',assignment.stateCode),where('federalConstituencyCode','==',assignment.constituencyCode)));
-  constituencyRecord=snap.docs.map(d=>({...d.data(),id:d.id})).find(constituencyMatch)||null;
- }
- if(!constituencyRecord)throw new Error('Your assigned Federal Constituency was not found in geographyFederalConstituencies. Verify that its document ID/code matches the assigned federalConstituencyCode.');
+ // Confirm the assigned constituency exists, but do not expect it to contain LGA membership.
+ // The agent's saved lgaCodes list is the authoritative access scope.
  const {getDocs}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
- const lgaSnap=await getDocs(query(collection(db,'geographyLGAs'),where('stateCode','==',assignment.stateCode)));
+ const [constSnap,lgaSnap]=await Promise.all([
+  getDocs(query(collection(db,'geographyFederalConstituencies'),where('stateCode','==',assignment.stateCode))),
+  getDocs(query(collection(db,'geographyLGAs'),where('stateCode','==',assignment.stateCode)))
+ ]);
+ constituencyRecord=constSnap.docs.map(d=>({...d.data(),id:d.id})).find(constituencyMatch)||null;
+ if(!constituencyRecord)throw new Error('Your assigned Federal Constituency was not found under the selected State. Verify the constituency assignment in the agent profile.');
  const allLgas=lgaSnap.docs.map(d=>({...d.data(),id:d.id}));
- data.lgas=assignedLgas(allLgas,constituencyRecord);
- if(!data.lgas.length)throw new Error('No LGAs could be matched to your Federal Constituency. Check the lgaCodes/lgaNames in its geographyFederalConstituencies record and the matching geographyLGAs records.');
+ data.lgas=assignedLgasForAgent(allLgas);
+ const matchedCodes=new Set(data.lgas.flatMap(l=>[l.id,l.code,l.lgaCode].filter(Boolean).map(String)));
+ const missingCodes=assignment.lgaCodes.filter(code=>!matchedCodes.has(String(code)));
+ if(!data.lgas.length)throw new Error('Your profile contains assigned LGA codes, but none matched records in geographyLGAs for this State. Check that the saved codes match the LGA document IDs, code, or lgaCode fields.');
+ if(missingCodes.length)console.warn('Some assigned LGA codes were not found in geographyLGAs:',missingCodes);
  loadData();
 }
 let activeSession=0;
