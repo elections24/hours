@@ -122,6 +122,18 @@
 .results-list-panel .panelhead{display:block}
 .results-list-panel .panelhead h2{margin-bottom:7px}
 .results-list-panel #submissionSummary{margin:0 0 12px!important}
+.backup-request-panel{margin:8px 0 16px;padding:15px;border:1px solid #dce9e1;border-radius:14px;background:#f8fbf9}
+.backup-request-panel[hidden]{display:none!important}
+.backup-request-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.backup-request-head h3{margin:0;font-size:15px;color:#174c35}
+.backup-request-card{background:#fff;border:1px solid #e4ece7;border-radius:11px;padding:13px;margin-top:9px}
+.backup-request-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.backup-request-card strong{font-size:12px}
+.backup-request-card p{font-size:12px;line-height:1.55;margin:9px 0;color:#34483d;white-space:pre-wrap;overflow-wrap:anywhere}
+.backup-request-meta{font-size:10px;line-height:1.6;color:#75847b}
+.backup-request-actions{display:flex;justify-content:flex-end;margin-top:8px}
+.backup-request-view{border:0;border-radius:8px;background:var(--g);color:#fff;padding:8px 13px;font-size:11px;font-weight:800}
+
 .result-view{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:34px;height:24px;min-width:34px;max-width:34px;padding:0;border-radius:20px;background:#08734f;color:#fff;font-size:8px;line-height:1;font-weight:800;border:0;white-space:nowrap;cursor:pointer}
 .result-view:hover{background:#075b40}
 
@@ -519,7 +531,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <button class="btn" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 </form></section>
-<section class="view" id="view-submissions"><div class="panel results-list-panel"><div class="panelhead"><h2 id="submissionListTitle">Submitted polling-unit results</h2><div id="submissionSummary" class="muted">Loading polling units…</div></div><div id="submissionTable" class="pu-register"><div class="empty">Loading polling units…</div></div></div></section>
+<section class="view" id="view-submissions"><div class="panel results-list-panel"><div class="panelhead"><h2 id="submissionListTitle">Submitted polling-unit results</h2><div id="submissionSummary" class="muted">Loading polling units…</div></div><div id="backupRequestPanel" class="backup-request-panel" hidden></div><div id="submissionTable" class="pu-register"><div class="empty">Loading polling units…</div></div></div></section>
 <section class="view" id="view-collation"><div class="eyebrow">Ward collation record</div><h1>Prepare Ward Collation</h1><p class="sub">Create a separate ward-level collation record linked to the source submissions. This does not overwrite EC8A or incident reports.</p><div class="panel"><h2>Source submission summary</h2><div class="stats"><div class="stat"><small>EC8A records</small><strong id="cEc8a">0</strong></div><div class="stat"><small>PU units represented</small><strong id="cUnits">0</strong></div><div class="stat"><small>Incidents</small><strong id="cIncidents">0</strong></div><div class="stat"><small>Evidence files</small><strong id="cEvidence">0</strong></div></div><div id="collationSources" class="source-list"><div class="empty">No source records loaded.</div></div></div><form id="collationForm" class="panel"><h2>Ward collation details</h2><p class="muted">Review the underlying documents before entering any ward-level totals. The system will not automatically declare a winner or resolve disputed results.</p><div class="formgrid" style="margin-top:15px"><div class="field"><label for="collationDate">Collation date and time</label><input id="collationDate" type="datetime-local" required></div><div class="field"><label for="collationStatus">Review status</label><select id="collationStatus"><option value="in_review">In review</option><option value="completed">Completed</option><option value="discrepancy_flagged">Discrepancy flagged</option></select></div><div class="field full"><label for="collationSummary">Collation summary / observations</label><textarea id="collationSummary" placeholder="Record the ward-level collation observations and any unresolved issues…" required></textarea></div><div class="field full"><label for="discrepancies">Discrepancies or missing submissions</label><textarea id="discrepancies" placeholder="List polling units with missing EC8A forms, conflicting entries, over-voting flags, or other issues. Enter none if there are no issues identified."></textarea></div><div class="field full"><label for="totalValidVotes">Ward total valid votes (optional)</label><input id="totalValidVotes" type="number" min="0" step="1" placeholder="Enter only after verification against source forms"></div><div class="field full"><label for="totalRejectedVotes">Ward total rejected ballots (optional)</label><input id="totalRejectedVotes" type="number" min="0" step="1" placeholder="Enter only after verification against source forms"></div></div><label class="checkrow"><input type="checkbox" id="sourceReviewed" required> I have reviewed the available source submissions and supporting evidence.</label><label class="checkrow"><input type="checkbox" id="missingDeclared"> I have documented missing submissions and unresolved discrepancies above, or confirmed none.</label><div class="notice" id="collationNotice"></div><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px"><button class="btn" id="saveCollationBtn">Save ward collation</button><button type="reset" class="btn secondary">Clear form</button></div></form></section>
 <section class="view" id="view-history"><div class="eyebrow">Saved ward records</div><h1>Collation History</h1><p class="sub">Ward collation records previously saved by this ward team.</p><div class="panel"><div id="historyTable" class="tablewrap"><div class="empty">Loading collation history…</div></div></div></section>
 </div></main></div>
@@ -964,6 +976,31 @@ function renderSubmissions(){
   $('submissionListTitle').textContent=heading;
   const receivedCount=units.filter(p=>p._records.length>0).length;
   $('submissionSummary').textContent=`${units.length} polling unit(s) listed · ${receivedCount} with matching submissions${assignment.ward?' in '+assignment.ward:''}${selectedCode?' · PU '+selectedCode:''}.`;
+  const backupPanel=$('backupRequestPanel');
+  const backupRows=data.backups
+    .filter(d=>!selectedCode||puCodesMatch(puCodeOf(d),selectedCode))
+    .slice().sort((a,b)=>dateMs(b.createdAt||b.requestOpenedAt)-dateMs(a.createdAt||a.requestOpenedAt));
+  if(type==='backup'){
+    backupPanel.hidden=false;
+    backupPanel.innerHTML=`<div class="backup-request-head"><h3>Polling Unit Backup Request Details</h3><span class="tag warn">${backupRows.length} request(s)</span></div>`+
+      (backupRows.length?backupRows.map(d=>{
+        const code=puCodeOf(d);
+        const phone=first(d.phone,d.phoneNumber,d.agentPhone,d.callbackPhone,'Not provided');
+        const sender=first(d.fullName,d.agentName,d.agentUid,'Polling Unit Agent');
+        const message=first(d.details,d.message,d.description,'No request details were supplied.');
+        const pu=data.pus.find(p=>puCodesMatch(first(p.pollingUnitCode,p.code,p.unitCode,p.id,''),code));
+        const unit=pu?puNameOf(pu):nameOf(d);
+        return `<article class="backup-request-card">
+          <div class="backup-request-card-top"><div><strong>${esc(unit)}</strong><div class="backup-request-meta">Polling Unit: ${esc(code)} · ${esc(sender)}</div></div><span class="tag warn">Backup requested</span></div>
+          <p>${esc(message)}</p>
+          <div class="backup-request-meta"><strong>Contact:</strong> ${esc(phone)}<br><strong>Submitted:</strong> ${esc(fmt(d.createdAt||d.requestOpenedAt))}</div>
+          <div class="backup-request-actions"><button class="backup-request-view" type="button" data-detail="backupRequests:${esc(d.id)}">View full request</button></div>
+        </article>`;
+      }).join(''):'<div class="empty">No backup requests have been received from polling units in this ward.</div>');
+  }else{
+    backupPanel.hidden=true;
+    backupPanel.innerHTML='';
+  }
   $('submissionTable').innerHTML=units.length?`<div class="results-scroll"><div class="results-table">
     <div class="results-head"><span>Polling unit</span><span>Status</span><span>View</span></div>
     ${units.map(p=>`<div class="result-row">
@@ -1146,7 +1183,7 @@ function renderCollation(){const sources=allSubmissions();const units=new Set(da
 function renderHistory(){const rows=data.collations.slice().sort((a,b)=>dateMs(b.createdAt)-dateMs(a.createdAt));$('historyTable').innerHTML=rows.length?`<table><thead><tr><th>Collation date</th><th>Status</th><th>Source records</th><th>Valid votes</th><th>Created by</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmt(r.collationDate||r.createdAt))}</td><td>${statusTag(r.reviewStatus||r.status)}</td><td>${esc(r.sourceCounts?.total??r.sourceSubmissionIds?.length??0)}</td><td>${esc(r.wardTotals?.validVotes??'—')}</td><td>${esc(r.createdByName||r.createdBy||'—')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No ward collation records have been saved yet.</div>'}
 
 function renderAll(){renderSubmissions();renderEc8aComparison();renderCollation();renderHistory();void refreshModalContact()}
-function openDetail(col,id){const map={ec8aResults:data.ec8a,evidenceUploads:data.evidence,pollingUnitReports:data.reports,voteBuyingAlerts:data.alerts,backupRequests:data.backups};const d=(map[col]||[]).find(x=>x.id===id);if(!d)return;$('detailTitle').textContent=typeLabel(d);let fields=[['Polling unit',nameOf(d)],['Polling unit code',unitCode(d)],['Agent',agentName(d)],['Election',d.electionName||d.electionType],['Candidate',d.candidateName],['Status',d.status||d.reportStatus],['Submitted',fmt(d.createdAt)],['Report type',d.reportType],['Details',d.details||d.category||d.incidentType],['Ballot accounting',d.ballotAccounting?JSON.stringify(d.ballotAccounting):'—'],['Party results',d.partyResults?JSON.stringify(d.partyResults):'—']];let html=`<div class="detailgrid">${fields.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(typeof v==='object'?JSON.stringify(v):v)}</b></div>`).join('')}</div>`;const url=first(d.cloudinaryUrl,d.secure_url,d.cloudinary?.secure_url,'');if(url)html+=`<p><a class="evidence-link" href="${esc(url)}" target="_blank" rel="noopener">Open supporting evidence</a></p>`;$('detailContent').innerHTML=contactCard(puCodeOf(d))+html;$('detailModal').classList.add('show');void refreshModalContact()}
+function openDetail(col,id){const map={ec8aResults:data.ec8a,evidenceUploads:data.evidence,pollingUnitReports:data.reports,voteBuyingAlerts:data.alerts,backupRequests:data.backups};const d=(map[col]||[]).find(x=>x.id===id);if(!d)return;$('detailTitle').textContent=typeLabel(d);let fields=[['Polling unit',nameOf(d)],['Polling unit code',unitCode(d)],['Agent',agentName(d)],['Election',d.electionName||d.electionType],['Candidate',d.candidateName],['Status',d.status||d.reportStatus],['Submitted',fmt(d.createdAt||d.requestOpenedAt)],['Agent phone',d.phone||d.phoneNumber||d.agentPhone||d.callbackPhone],['Report type',d.reportType],['Details',d.details||d.message||d.category||d.incidentType],['Ballot accounting',d.ballotAccounting?JSON.stringify(d.ballotAccounting):'—'],['Party results',d.partyResults?JSON.stringify(d.partyResults):'—']];let html=`<div class="detailgrid">${fields.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(typeof v==='object'?JSON.stringify(v):v)}</b></div>`).join('')}</div>`;const url=first(d.cloudinaryUrl,d.secure_url,d.cloudinary?.secure_url,'');if(url)html+=`<p><a class="evidence-link" href="${esc(url)}" target="_blank" rel="noopener">Open supporting evidence</a></p>`;$('detailContent').innerHTML=contactCard(puCodeOf(d))+html;$('detailModal').classList.add('show');void refreshModalContact()}
 let wardViewStack=['overview'];
 function syncBackButton(){
   const b=$('topBackBtn');
