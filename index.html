@@ -114,9 +114,6 @@
       .form-brand-sub { font-size:9px; letter-spacing:1px; }
       .form-heading h2 { font-size:26px; }
     }
-    .officer-entry { align-self:center; padding:10px 4px; margin-top:12px; color:#07563e; font-size:14px; font-weight:600; text-underline-offset:3px; }
-    .officer-entry:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
-    .officer-entry[hidden] { display:none; }
   </style>
 </head>
 <body>
@@ -166,26 +163,26 @@
         <h2>Sign in</h2>
       </div>
 
-      <form id="loginForm" method="post">
+      <form id="loginForm">
         <div class="field">
           <label for="username">Username</label>
-          <div class="input-wrap"><span class="field-icon">♙</span><input id="username" disabled type="text" autocomplete="username" placeholder="Enter your assigned username" required /></div>
+          <div class="input-wrap"><span class="field-icon">♙</span><input id="username" name="username" type="text" autocomplete="username" placeholder="Enter your assigned username" required /></div>
         </div>
         <div class="field">
           <label for="email">Email address</label>
-          <div class="input-wrap"><span class="field-icon">✉</span><input id="email" disabled type="email" autocomplete="email" placeholder="name@example.com" required /></div>
+          <div class="input-wrap"><span class="field-icon">✉</span><input id="email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required /></div>
         </div>
         <div class="field">
           <label for="password">Password</label>
-          <div class="input-wrap"><span class="field-icon">♙</span><input id="password" disabled type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          <div class="input-wrap"><span class="field-icon">♙</span><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
             <button class="password-toggle" type="button" id="togglePassword" aria-label="Show password">Show</button>
           </div>
         </div>
 
-        <button class="login-btn" id="loginButton" type="submit" disabled>Sign in securely&nbsp; →</button>
-        <noscript>Enable JavaScript and reload to sign in.</noscript>
+        <button class="login-btn" id="loginButton" type="submit">Sign in securely&nbsp; →</button>
         <div id="status" class="status" role="status" aria-live="polite"></div>
       </form>
+
     </section>
   </main>
 
@@ -201,13 +198,16 @@
     <p id="roomStatus" role="status"></p>
   </main>
 
+  <!-- Firebase setup:
+       1) Replace the placeholder values below with your Firebase project config.
+       2) Enable Email/Password in Firebase Authentication.
+       3) Create Firestore collection "users"; each user's document ID should be their Firebase Auth UID.
+       4) Store a role field, e.g. "admin", "observer", "coordinator", "reporter".
+       5) Adjust the role-to-dashboard paths below to match your future HTML filenames.
+       Username is checked against Firestore profile after authentication. -->
   <script>
-    window.setTimeout(() => {
-      if (document.getElementById("loginForm").dataset.ready) return;
-      const status = document.getElementById("status");
-      status.textContent = "Sign-in is taking longer than expected. Check your connection and reload this page to try again.";
-      status.className = "status show info";
-    }, 10000);
+    // Standalone Super Admin shortcut: seven taps on the central eye icon.
+    // Independent of Firebase; Android taps trigger the click event.
     (() => {
       const eyeLogo = document.querySelector(".admin-entry-logo");
       if (!eyeLogo) return;
@@ -232,14 +232,15 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
         "apiKey": "AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",
         "authDomain": "election-8e790.firebaseapp.com",
         "projectId": "election-8e790",
-
+        "storageBucket": "election-8e790.firebasestorage.app",
+        "messagingSenderId": "346568561664",
         "appId": "1:346568561664:web:5618be1ebb4057f9c6f4e5"
     };
 
@@ -260,7 +261,6 @@
     const roleDashboards = {
       admin: "admin-dashboard.html",
       super_admin: "admin-dashboard.html",
-      geographical_registration_agent: "geographical-registration-agent.html",
       polling_unit_agent: "polling-unit-agent-dashboard.html",
       ward_agent: "ward-agent-dashboard.html",
       ward_collation_agent: "ward-collation-dashboard.html",
@@ -268,8 +268,11 @@
       local_government_collation_agent: "local-government-collation-dashboard.html",
       lga_collation_agent: "local-government-collation-dashboard.html",
       local_government_collation: "local-government-collation-dashboard.html",
-      state_collation_agent: "state-collation-dashboard.html",
-      state_collation: "state-collation-dashboard.html",
+      state_collation_agent: "federal-constituency-collation-dashboard.html",
+      state_collation: "federal-constituency-collation-dashboard.html",
+      federal_constituency_agent: "federal-constituency-collation-dashboard.html",
+      federal_constituency_collation_agent: "federal-constituency-collation-dashboard.html",
+      federal_constituency_collation: "federal-constituency-collation-dashboard.html",
       presidential_national_collation_agent: "presidential-national-collation-dashboard.html",
       national_collation_agent: "presidential-national-collation-dashboard.html",
       national_presidential_collation_agent: "presidential-national-collation-dashboard.html",
@@ -290,18 +293,6 @@
 
     
 
-    class AssignmentError extends Error {}
-    class CredentialError extends Error {}
-
-    function signInMessage(error) {
-      if (error instanceof AssignmentError) return "We couldn’t verify your dashboard assignment. Please contact your administrator.";
-      if (error instanceof CredentialError || ['auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password', 'auth/user-disabled'].includes(error?.code))
-        return "Please check your sign-in details and try again.";
-      if (error?.code === 'auth/too-many-requests') return "Please wait a while before trying again.";
-      if (['unavailable', 'auth/network-request-failed'].includes(error?.code)) return "Please check your connection and try again.";
-      return "Unable to sign in. Please try again or contact your administrator.";
-    }
-
     function showStatus(message, type = "error") {
       statusBox.textContent = message;
       statusBox.className = `status show ${type}`;
@@ -318,57 +309,71 @@
 
     async function readAssignment(uid) {
         const profileRef = doc(db, "users", uid);
-        const profileSnap = await getDocFromServer(profileRef);
+        const profileSnap = await getDoc(profileRef);
 
         if (!profileSnap.exists()) {
-          throw new AssignmentError();
+          throw new Error("Your account profile is not registered in the system. Contact your system administrator.");
         }
 
         const userProfile = profileSnap.data();
-        const agentRef = doc(db, "electionAgents", uid);
-        const agentSnap = await getDocFromServer(agentRef);
-        const agentProfile = agentSnap.exists() ? agentSnap.data() : null;
-        const profile = agentProfile || userProfile;
-        if ([userProfile, profile].some(p =>
-          p.active === false || (p.status && normalizeRole(p.status) !== 'active')
-        )) throw new AssignmentError();
+        // Agent assignment/role is authoritative in electionAgents/{uid}.
+        // Keep users/{uid} for login identity and display information.
+        // Agent assignment data is optional for login routing. If this account
+        // cannot read electionAgents/{uid}, continue using users/{uid}.
+        let agentProfile = {};
+        let agentExists = false;
+        try {
+          const agentRef = doc(db, "electionAgents", uid);
+          const agentSnap = await getDoc(agentRef);
+          agentExists = agentSnap.exists();
+          agentProfile = agentExists ? agentSnap.data() : {};
+        } catch (agentReadError) {
+          console.warn("Could not read electionAgents profile; using users profile.", agentReadError);
+        }
+        if (userProfile.active === false || userProfile.status === "disabled"
+            || (agentExists && (agentProfile.active === false || agentProfile.status === "disabled"))) {
+          throw new Error("Your account is currently disabled. Contact your system administrator.");
+        }
 
-        const profileOnlyRoles = ['admin', 'super_admin', 'coordinator', 'observer', 'reporter', 'supervisor'];
-        let role = [profile.agentRole, profile.role].map(normalizeRole)
-          .find(value => Object.hasOwn(roleDashboards, value));
-        if (!role && profile.dashboardUrl) {
-          const stored = new URL(profile.dashboardUrl, window.location.href);
-          const legacy = Object.entries(roleDashboards).find(([key, route]) =>
-            !['admin', 'super_admin'].includes(key) &&
-            stored.href === new URL(route, window.location.href).href
-          );
-          role = legacy?.[0];
-        }
-        if (!role || (!agentProfile && !profileOnlyRoles.includes(role))) throw new AssignmentError();
-        if (agentProfile && !(profile.active === true || profile.status === 'active')) throw new AssignmentError();
+        // Resolve only a recognized dashboard role. A generic value such as
+        // "agent" in electionAgents/{uid} must not mask the specific role stored
+        // in users/{uid}. This is important because agent creation writes both
+        // documents and older records may not have identical role fields.
+        const recognizedRole = value => {
+          const candidate = normalizeRole(value);
+          return candidate && (Object.hasOwn(roleDashboards, candidate) || Object.hasOwn(officerRoles, candidate))
+            ? candidate : '';
+        };
+        const roleCandidates = [
+          agentProfile.agentRole,
+          agentProfile.dashboardRole,
+          agentProfile.role,
+          userProfile.agentRole,
+          userProfile.dashboardRole,
+          userProfile.role
+        ];
+        const role = roleCandidates.map(recognizedRole).find(Boolean) || '';
+
+        // Use the agent assignment as the primary source while retaining any
+        // login/display/routing fields that may exist only in users/{uid}.
+        const profile = {
+          ...userProfile,
+          ...agentProfile,
+          assignedScope: { ...(userProfile.assignedScope || {}), ...(agentProfile.assignedScope || {}) },
+          geography: { ...(userProfile.geography || {}), ...(agentProfile.geography || {}) }
+        };
         if (nationalCollationRoles.includes(role) || Object.hasOwn(officerRoles, role)) {
-          if (!profile.candidateId || !profile.electionType)
-            throw new AssignmentError();
+          if (!(profile.active === true || profile.status === 'active') || !profile.candidateId || !profile.electionType)
+            throw new Error('Your assignment is incomplete. Please contact your administrator.');
           if ((nationalCollationRoles.includes(role) || role === 'national_situation_room_officer') && profile.electionType !== 'presidential')
-            throw new AssignmentError();
+            throw new Error('This national role requires a presidential election assignment.');
           const scope = profile.assignedScope || {}, geo = profile.geography || {};
-          if (role === 'state_situation_room_officer' && !(scope.stateCode || geo.stateCode))
-            throw new AssignmentError();
-          if (role === 'lga_situation_room_officer') {
-            if (profile.electionType === 'presidential' && (
-                typeof profile.candidateId !== 'string' || !profile.candidateId.trim() ||
-                [profile, userProfile].some(p => (p.active ?? true) !== true || (p.status ?? 'active') !== 'active')))
-              throw new AssignmentError();
-            for (const key of ['stateCode', 'lgaCode']) {
-              const code = geo[key] ?? scope[key] ?? profile[key];
-              if (geo[key] && scope[key] && geo[key] !== scope[key])
-                throw new AssignmentError();
-              if (typeof code !== 'string' || !code.trim() || code.includes('/'))
-                throw new AssignmentError();
-            }
-          }
+          if (['lga_situation_room_officer','state_situation_room_officer'].includes(role) && !(scope.stateCode || geo.stateCode))
+            throw new Error('Please ask your administrator to assign your state.');
+          if (role === 'lga_situation_room_officer' && !(scope.lgaCode || geo.lgaCode))
+            throw new Error('Please ask your administrator to assign your LGA.');
         }
-        return { role, profile, userProfile };
+        return { role, profile, userProfile, agentProfile };
     }
 
     function dedicatedRoom(role,profile){
@@ -382,12 +387,12 @@
     let signingIn = false;
     function showOfficer(role, profile) {
       const geo = profile.geography || {}, scope = profile.assignedScope || {};
-      const state = geo.state || scope.state || profile.stateName || "Assigned state";
-      const lga = geo.lga || scope.lga || profile.lgaName || "Assigned LGA";
+      const state = geo.state || scope.stateCode || geo.stateCode;
+      const lga = geo.lga || scope.lgaCode || geo.lgaCode;
       document.getElementById('officerTitle').textContent = officerRoles[role];
       document.getElementById('officerName').textContent = profile.fullName || profile.username;
       document.getElementById('officerElection').textContent = profile.electionName || profile.electionType.replaceAll('_',' ');
-      document.getElementById('officerCandidate').textContent = profile.candidateName || "Assigned candidate";
+      document.getElementById('officerCandidate').textContent = profile.candidateName || profile.candidateId;
       document.getElementById('officerCoverage').textContent = role === 'national_situation_room_officer'
         ? 'Nigeria · All 36 states and the FCT' : role === 'lga_situation_room_officer' ? [lga,state].join(' · ') : state;
       form.reset();
@@ -399,10 +404,8 @@
       catch { document.getElementById('roomStatus').textContent = 'Sign-out failed. Please try again.'; }
     });
     if (isRoleEntry) {
-      document.getElementById('lgaOfficerEntry').hidden = true;
-      document.getElementById('nationalCollationEntry').hidden = true;
       document.querySelector('.form-heading h2').textContent =
-        (officerRoles[entryRole] || 'Presidential National Collation Agent') + ' sign-in';
+        (officerRoles[entryRole] || 'National Collation Agent') + ' sign-in';
       const mainLink = document.createElement('a');
       mainLink.href = 'index.html';
       mainLink.textContent = 'Main sign-in page';
@@ -423,16 +426,13 @@
             location.replace(roleDashboards[role]);
           else showStatus('This link is for a different role. Use the main sign-in page to open your assignment.');
         } catch (error) {
-          if (auth.currentUser?.uid !== user.uid || signingIn) return;
-          showStatus(signInMessage(error));
-          await auth.signOut().catch(() => {});
+          if (auth.currentUser?.uid === user.uid && !signingIn) showStatus(error.message);
         }
       });
     }
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (signingIn) return;
       signingIn = true;
       statusBox.className = "status";
       loginButton.disabled = true;
@@ -446,15 +446,24 @@
         await setPersistence(auth, browserSessionPersistence);
 
         const credential = await signInWithEmailAndPassword(auth, email, password);
-        const {role, profile, userProfile} = await readAssignment(credential.user.uid);
+        const {role, profile, userProfile, agentProfile} = await readAssignment(credential.user.uid);
         const storedUsername = String(userProfile.username || "").trim().toLowerCase();
         if (storedUsername && storedUsername !== username.toLowerCase()) {
-          throw new CredentialError();
+          await auth.signOut();
+          throw new Error("The username does not match this account. Please check your details.");
         }
 
-        const dashboard = dedicatedRoom(role,profile) || roleDashboards[role];
+        const dashboard = dedicatedRoom(role,profile) || roleDashboards[role] || userProfile.dashboardUrl || agentProfile.dashboardUrl;
+
+        if (!dashboard || typeof dashboard !== "string" || !(Object.hasOwn(officerRoles, role) || dashboard.endsWith(".html"))) {
+          await auth.signOut();
+          throw new Error("Your account role could not be matched to a dashboard. Ask the administrator to verify agentRole in electionAgents/" + credential.user.uid + " and users/" + credential.user.uid + ".");
+        }
+
+        // Role and dashboard permissions must also be enforced by Firestore Security Rules.
         if (isRoleEntry && (nationalCollationRoles.includes(role) ? 'national_collation_agent' : role) !== entryRole) {
-          throw new AssignmentError();
+          await auth.signOut();
+          throw new Error('This link is for a different role. Open the main sign-in page to use your assigned role.');
         }
         if (isRoleEntry && !dedicatedRoom(role,profile) && Object.hasOwn(officerRoles, role)) {
           showOfficer(role, profile);
@@ -463,16 +472,23 @@
         }
       } catch (error) {
         if (auth.currentUser) await auth.signOut().catch(() => {});
-        showStatus(signInMessage(error));
+        let message = error?.message || "Unable to sign in. Please try again.";
+        if (error?.code === "auth/invalid-credential" || error?.code === "auth/wrong-password" || error?.code === "auth/user-not-found") {
+          message = "Incorrect email or password. Please check your details and try again.";
+        } else if (error?.code === "auth/too-many-requests") {
+          message = "Too many unsuccessful attempts. Please wait and try again later.";
+        } else if (error?.code === "auth/network-request-failed") {
+          message = "Network connection problem. Check your internet and try again.";
+        } else if (error?.code === "auth/operation-not-allowed") {
+          message = "Email/password sign-in is not enabled in Firebase Authentication.";
+        }
+        showStatus(message, "error");
         loginButton.disabled = false;
         loginButton.textContent = "Sign in securely  →";
       } finally {
         signingIn = false;
       }
     });
-    form.dataset.ready = 'true';
-    statusBox.className = 'status';
-    for (const control of [usernameInput, emailInput, passwordInput, loginButton]) control.disabled = false;
   </script>
 </body>
 </html>
