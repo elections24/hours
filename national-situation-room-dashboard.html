@@ -32,6 +32,7 @@
 .request-list{max-height:26rem;overflow:auto;scrollbar-gutter:stable}
 .request-list:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 .request-table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
+.request-table tbody:has(tr[hidden]) th{padding-bottom:.85rem}
 .request-table tbody+tbody{border-top:1px solid var(--line)}
 .request-table th{padding:.9rem .4rem .5rem 0;font-weight:normal}
 .request-table tbody:first-child th{padding-top:.15rem}
@@ -42,6 +43,7 @@
 .request-call{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:0 .7rem;border:1px solid var(--line);border-radius:7px;text-decoration:none;background:var(--sheet);font-weight:650;font-size:.85rem}
 .request-call:hover{border-color:var(--mint)}
 .request-message{padding:.25rem .4rem 1rem 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.94rem;line-height:1.6}
+.request-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}.request-read{min-height:44px;padding:0 .8rem;font-weight:650;font-size:.85rem}.request-read:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 .request-no-phone{color:var(--mute);font-size:.8rem}
 </style></head><body>
 <header class="mast"><div class="brand"><i aria-hidden="true"></i> THE EYES</div><div class="wordmark"><strong>Nigeria Presidential Election Situation Room</strong><small>THE EYES TECHNOLOGY — ELECTION MONITORING DASHBOARD</small></div><div class="right"><span id="officer"></span><small id="candidate"></small></div><button id="logout" hidden>Sign out</button></header>
@@ -310,7 +312,9 @@ function spreadTable(areas,ready) {
 }
 
 let backupRows=[], backupStatus='loading';
+const openRequestNotes=new Set();
 function watchAreaRequests(base,d) {
+  openRequestNotes.clear();
   backupRows=[]; backupStatus='loading';
   if (d>1 || (d===1 && !path[0]?.id)) return;
   const version=generation, uid=auth.currentUser?.uid, code=d===1?path[0].id:null;
@@ -322,14 +326,16 @@ function watchAreaRequests(base,d) {
     const host=$('areaBackupBody');
     if(host){
       const offset=host.querySelector('.request-list')?.scrollTop||0;
+      const focusId=document.activeElement?.matches('.request-read')?document.activeElement.id:null;
       host.innerHTML=backupTable();
+      if(focusId)$(focusId)?.focus({preventScroll:true});
       if(offset&&host.firstElementChild)host.firstElementChild.scrollTop=offset;
     }
   }
   stops.push(onSnapshot(scoped('stateBackupRequests',filters),{includeMetadataChanges:true},s=>{
     if (!current()) return;
     if (s.metadata.fromCache||s.metadata.hasPendingWrites) {update([],'loading');return}
-    const rows=s.docs.map(d=>d.data()).filter(r=>r.candidateId===base.candidateId &&
+    const rows=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.candidateId===base.candidateId &&
       r.electionType===base.electionType && typeof r.stateCode==='string' && r.stateCode && (!code||r.stateCode===code));
     update(rows.sort((a,b)=>stamp(b)-stamp(a)),'ready');
   },()=>update([],'error')));
@@ -339,16 +345,21 @@ function backupTable() {
   if(!backupRows.length)return empty(depth()?'No backup requests from this state.':'No state backup requests received.');
   const names=new Map();
   if(depth()===0)for(const a of list){for(const id of [a.id,a.code,a.geo?.stateCode])if(id)names.set(id,a.name)}
-  const body=backupRows.map(r=>{
+  const body=backupRows.map((r,index)=>{
     const place=depth()===1?path[0].name:names.get(r.stateCode);
     const state=puPlace(place)||puPlace(r.stateCode)||puPlace(r.stateName||r.state);
     const name=state==='FCT'?'Federal Capital Territory (FCT)':state?state+' State':place||r.stateCode;
     const call=typeof r.callbackPhone==='string' && /^[+][1-9][0-9]{6,14}$/.test(r.callbackPhone)
       ?'<a class="request-call" href="tel:'+esc(r.callbackPhone)+'" aria-label="Call the sender from '+esc(name)+'"><span aria-hidden="true">☎</span> Call</a>'
       :'<span class="request-no-phone">No callback number</span>';
+    const message=String(r.message??'');
+    const longNote=message.length>160 || message.split(/\r\n|[\r\n]/).length>3;
+    const expanded=longNote&&openRequestNotes.has(r.id);
+    const noteId='request-note-'+index;
+    const read=longNote?'<button type="button" class="request-read" id="read-request-'+esc(r.id)+'" data-request-note="'+esc(r.id)+'" aria-controls="'+noteId+'" aria-expanded="'+expanded+'">'+(expanded?'Hide':'Read')+'</button>':'';
     return '<tbody><tr><th scope="rowgroup"><div class="request-meta"><div class="request-origin"><strong class="request-state">'+esc(name)+'</strong>'+
-      '<span class="request-time">'+esc(timeLabel(stamp(r)))+'</span></div>'+call+'</div></th></tr>'+
-      '<tr><td class="request-message">'+esc(r.message)+'</td></tr></tbody>';
+      '<span class="request-time">'+esc(timeLabel(stamp(r)))+'</span></div><div class="request-actions">'+read+call+'</div></div></th></tr>'+
+      '<tr id="'+noteId+'"'+(longNote&&!expanded?' hidden':'')+'><td class="request-message">'+esc(message)+'</td></tr></tbody>';
   }).join('');
   return '<div class="request-list" role="region" tabindex="0" aria-label="State backup requests, newest first"><table class="request-table" aria-label="Requests by sending state">'+body+'</table></div>';
 }
@@ -503,6 +514,7 @@ function render(){
   const focusedParty=document.activeElement?.dataset.spreadParty;
   $('content').innerHTML=body+charts+(summary?'<div class="section">'+summary+'</div>':'')+(d?'<div class="section">'+panel('Uploaded source records',evidence)+'</div>':'');
   const requestList=$('areaBackupBody')?.querySelector('.request-list');
+  if(requestList&&focus?.startsWith('read-request-'))$(focus)?.focus({preventScroll:true});
   if(requestList&&requestScroll)requestList.scrollTop=requestScroll;
   if($('partySpread')){
     $('partySpread').scrollTop=spreadScroll;
@@ -524,6 +536,16 @@ $('room').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='area
 function openQuestions(){if(!$('assistant').open)$('assistant').showModal();$('prompt').focus()}
 $('room').addEventListener('click',e=>{
   const up=e.target.closest('[data-up]'),a=e.target.closest('[data-area]');
+  const read=e.target.closest('button[data-request-note]');
+  if(read){
+    const expand=read.getAttribute('aria-expanded')==='false';
+    if(expand)openRequestNotes.add(read.dataset.requestNote);
+    else openRequestNotes.delete(read.dataset.requestNote);
+    $(read.getAttribute('aria-controls')).hidden=!expand;
+    read.setAttribute('aria-expanded',String(expand));
+    read.textContent=expand?'Hide':'Read';
+    return;
+  }
   const spreadButton=e.target.closest('[data-spread-party]');
   if(spreadButton){
     const details=$(spreadButton.getAttribute('aria-controls'));
