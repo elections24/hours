@@ -28,8 +28,21 @@
 .spread-fct{margin-top:.35rem;color:var(--mute);font-size:.8rem}.spread-fct dd{font-weight:500}
 .spread-empty{margin:.25rem 0 .5rem;color:var(--mute)}
 .monitor-table small{display:block;font-weight:normal}
-.monitor-table .request-message{white-space:pre-wrap;overflow-wrap:anywhere}.monitor-table th{overflow-wrap:anywhere}
-.request-call{display:inline-block;padding:.3rem .45rem;border:1px solid var(--line);border-radius:5px}
+.monitor-table th{overflow-wrap:anywhere}
+.request-list{max-height:26rem;overflow:auto;scrollbar-gutter:stable}
+.request-list:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.request-table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
+.request-table tbody+tbody{border-top:1px solid var(--line)}
+.request-table th{padding:.9rem .4rem .5rem 0;font-weight:normal}
+.request-table tbody:first-child th{padding-top:.15rem}
+.request-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem .75rem}
+.request-origin{flex:1 1 12rem;min-width:0}
+.request-state{display:block;font-size:1.04rem;line-height:1.35;color:var(--text);font-weight:700;word-break:normal;overflow-wrap:break-word}
+.request-time{display:block;margin-top:.2rem;font-size:.8rem;line-height:1.45;color:var(--mute);font-variant-numeric:tabular-nums}
+.request-call{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:0 .7rem;border:1px solid var(--line);border-radius:7px;text-decoration:none;background:var(--sheet);font-weight:650;font-size:.85rem}
+.request-call:hover{border-color:var(--mint)}
+.request-message{padding:.25rem .4rem 1rem 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.94rem;line-height:1.6}
+.request-no-phone{color:var(--mute);font-size:.8rem}
 </style></head><body>
 <header class="mast"><div class="brand"><i aria-hidden="true"></i> THE EYES</div><div class="wordmark"><strong>Nigeria Presidential Election Situation Room</strong><small>THE EYES TECHNOLOGY — ELECTION MONITORING DASHBOARD</small></div><div class="right"><span id="officer"></span><small id="candidate"></small></div><button id="logout" hidden>Sign out</button></header>
 <main><section id="gate" class="panel gate"><h1>Officer access</h1><p id="access" role="status">Checking your assignment…</p><a href="index.html?role=national_situation_room_officer">Sign in as National Situation Room Officer</a></section>
@@ -307,7 +320,11 @@ function watchAreaRequests(base,d) {
     if (!current()) return;
     backupRows=rows; backupStatus=status;
     const host=$('areaBackupBody');
-    if (host) host.innerHTML=backupTable();
+    if(host){
+      const offset=host.querySelector('.request-list')?.scrollTop||0;
+      host.innerHTML=backupTable();
+      if(offset&&host.firstElementChild)host.firstElementChild.scrollTop=offset;
+    }
   }
   stops.push(onSnapshot(scoped('stateBackupRequests',filters),{includeMetadataChanges:true},s=>{
     if (!current()) return;
@@ -323,12 +340,17 @@ function backupTable() {
   const names=new Map();
   if(depth()===0)for(const a of list){for(const id of [a.id,a.code,a.geo?.stateCode])if(id)names.set(id,a.name)}
   const body=backupRows.map(r=>{
-    const name=depth()===1?path[0].name:names.get(r.stateCode)||r.stateCode;
+    const place=depth()===1?path[0].name:names.get(r.stateCode);
+    const state=puPlace(place)||puPlace(r.stateCode)||puPlace(r.stateName||r.state);
+    const name=state==='FCT'?'Federal Capital Territory (FCT)':state?state+' State':place||r.stateCode;
     const call=typeof r.callbackPhone==='string' && /^[+][1-9][0-9]{6,14}$/.test(r.callbackPhone)
-      ?'<a class="request-call" href="tel:'+esc(r.callbackPhone)+'" aria-label="Call '+esc(name)+' sender at '+esc(r.callbackPhone)+'">Call</a>':'—';
-    return '<tr><th scope="row">'+esc(name)+'<small>'+esc(timeLabel(stamp(r)))+'</small></th><td class="request-message">'+esc(r.message)+'</td><td>'+call+'</td></tr>';
+      ?'<a class="request-call" href="tel:'+esc(r.callbackPhone)+'" aria-label="Call the sender from '+esc(name)+'"><span aria-hidden="true">☎</span> Call</a>'
+      :'<span class="request-no-phone">No callback number</span>';
+    return '<tbody><tr><th scope="rowgroup"><div class="request-meta"><div class="request-origin"><strong class="request-state">'+esc(name)+'</strong>'+
+      '<span class="request-time">'+esc(timeLabel(stamp(r)))+'</span></div>'+call+'</div></th></tr>'+
+      '<tr><td class="request-message">'+esc(r.message)+'</td></tr></tbody>';
   }).join('');
-  return '<div class="spread-scroll"><table class="monitor-table"><thead><tr><th scope="col">State / WAT</th><th scope="col">Request</th><th scope="col">Phone</th></tr></thead><tbody>'+body+'</tbody></table></div>';
+  return '<div class="request-list" role="region" tabindex="0" aria-label="State backup requests, newest first"><table class="request-table" aria-label="Requests by sending state">'+body+'</table></div>';
 }
 
 function rankings(m){
@@ -476,9 +498,12 @@ function render(){
   submitted.textContent=submitted.hidden?'':d===3?'Polling-unit EC8As':'Submitted '+formNames[d];
   submitted.setAttribute('aria-pressed',String(!liveMode));
   const summary=m.live?panel('Collation sources',row('Polling units counted from EC8A',m.ready?pretty(m.live.counts.provisional):'—')+row('Polling units counted from EC8B rows',m.ready?pretty(m.live.counts.amended):'—')+row('Ward EC8Bs in use',m.ready?pretty(m.live.counts.wards):'—')+(d===3&&m.live.counts.wardRef?row('EC8B reference',m.live.counts.wardRef):'')+(m.live.counts.summary?row('Whole-ward totals without unit rows',pretty(m.live.counts.summary)):'')+(d===3?'<small>The unit grid shows original EC8A receipts. The charts include accepted EC8B figures.</small>':'')):'';
+  const requestScroll=$('areaBackupBody')?.querySelector('.request-list')?.scrollTop||0;
   const spreadScroll=$('partySpread')?.scrollTop||0;
   const focusedParty=document.activeElement?.dataset.spreadParty;
   $('content').innerHTML=body+charts+(summary?'<div class="section">'+summary+'</div>':'')+(d?'<div class="section">'+panel('Uploaded source records',evidence)+'</div>':'');
+  const requestList=$('areaBackupBody')?.querySelector('.request-list');
+  if(requestList&&requestScroll)requestList.scrollTop=requestScroll;
   if($('partySpread')){
     $('partySpread').scrollTop=spreadScroll;
     if(focusedParty)for(const button of $('partySpread').querySelectorAll('[data-spread-party]')){
