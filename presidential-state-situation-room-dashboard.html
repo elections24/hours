@@ -61,7 +61,7 @@ import {createLiveCollation} from "./situation-room-live-collation.js";
 
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,doc,getDocFromServer,getCountFromServer,getDocsFromServer,collection,query,where,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,getDocFromServer,collection,query,where,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 
 const levels=['State','LGA','Ward','Polling unit'];
@@ -183,7 +183,11 @@ function bind(key,target,select){
     states[key]=confirmed?'ready':'offline';
     feeds[key]=confirmed?(select?s.docs.map(select).filter(Boolean):s.docs.map(d=>({...d.data(),id:d.id}))):[];
     render();
-  },e=>{if(tag===generation){states[key]=e.code||'unavailable';feeds[key]=[];render()}}));
+    if(depth()===1&&(key==='geo'||key==='unitDirectory'))showPuUpdate();
+  },e=>{if(tag===generation){
+    states[key]=e.code||'unavailable';feeds[key]=[];render();
+    if(depth()===1&&(key==='geo'||key==='unitDirectory'))showPuUpdate();
+  }}));
 }
 function openView(){
   clear();if(!officer||!path.length||path[0].id!==rootArea?.id)return;
@@ -657,14 +661,14 @@ $('close').onclick=()=>$('assistant').close();
 // INEC, Report of the 2023 General Election, state distribution of polling units.
 const puBaseline=Object.entries({"Abia":4062,"Adamawa":4104,"Akwa Ibom":4353,"Anambra":5720,"Bauchi":5423,"Bayelsa":2244,"Benue":5102,"Borno":5071,"Cross River":3281,"Delta":5863,"Ebonyi":2946,"Edo":4519,"Ekiti":2445,"Enugu":4145,"FCT":2822,"Gombe":2988,"Imo":4758,"Jigawa":4522,"Kaduna":8012,"Kano":11222,"Katsina":6652,"Kebbi":3743,"Kogi":3508,"Kwara":2887,"Lagos":13325,"Nasarawa":3256,"Niger":4950,"Ogun":5042,"Ondo":3933,"Osun":3763,"Oyo":6390,"Plateau":4989,"Rivers":6866,"Sokoto":3991,"Taraba":3597,"Yobe":2823,"Zamfara":3529});
 const puNames=new Map(puBaseline.map(([name])=>[areaKey(name),name]));
-let puLgas=[],puDirectoryStatus="";
+let puDirectoryParts={},puDirectoryStops=[];
 let puStop=null, puEpoch=0, puSelection=null, puStatus='';
 const puDocuments=new Map(), puUnits=new Map(), puCounts=new Map();
 let puUnmatched=0;
 
 function stopPuUpdate(){
   puEpoch++;puStop?.();puStop=null;puSelection=null;puStatus='';
-  puDocuments.clear();puUnits.clear();puCounts.clear();puUnmatched=0;puLgas=[];puDirectoryStatus='';$('puRows').querySelector('tbody').replaceChildren();
+  puDocuments.clear();puUnits.clear();puCounts.clear();puUnmatched=0;puDirectoryStops.splice(0).forEach(stop=>stop());puDirectoryParts={};$('puRows').querySelector('tbody').replaceChildren();
   $('puAnswer').hidden=true;
 }
 function puPlace(value){
@@ -722,51 +726,69 @@ function showPuUpdate(){
   const panel=$('puAnswer');panel.hidden=!ready;
   if(!ready)return;
   const box=$('puRows');
-  box.hidden=!puLgas.length;
+  const overview=depth()===1;
+  const lgas=overview?feeds.geo:puDirectoryParts.lgas;
+  const units=overview?feeds.unitDirectory:puDirectoryParts.units;
+  const lgaStatus=overview?states.geo:puDirectoryParts.lgasStatus;
+  const unitStatus=overview?states.unitDirectory:puDirectoryParts.unitsStatus;
+  const rows=lgaStatus==='ready'?(lgas||[]).filter(a=>a.stateCode===rootArea.id).map(a=>({
+    ...a,name:directoryArea(a.id,a,1).name,uploaded:0,total:0
+  })).sort((a,b)=>a.name.localeCompare(b.name)):[];
+  box.hidden=!rows.length;
   const aliases=new Map();
-  for(const a of puLgas)for(const id of [a.code,a.lgaCode].filter(Boolean)){
-    if(!aliases.has(id))aliases.set(id,a.id);
-    else if(aliases.get(id)!==a.id)aliases.set(id,null);
+  for(const row of rows)addDirectoryAliases(aliases,row,'lgaCode',row);
+  // Directory IDs take precedence over legacy serials.
+  for(const row of rows)aliases.set(directoryCode(row.id),row);
+  let unknownUploads=0,unknownUnits=0;
+  for(const [lga,n] of puCounts){
+    const row=aliases.get(directoryCode(lga));
+    if(row)row.uploaded+=n;else unknownUploads+=n;
   }
-  for(const a of puLgas)aliases.set(a.id,a.id);
-  const seen=new Set();
-  const rows=puLgas.map(a=>{
-    const uploaded=[...new Set([a.id,a.code,a.lgaCode].filter(Boolean))].reduce((n,id)=>{
-      if(aliases.get(id)!==a.id||seen.has(id))return n;
-      seen.add(id);return n+(puCounts.get(id)||0);
-    },0);
-    return '<tr><th scope="row">'+esc(a.name)+'</th><td>'+pretty(uploaded)+'</td><td>'+pretty(a.total)+'</td><td>'+(a.total?esc(puShare(uploaded,a.total)):'—')+'</td></tr>';
-  });
-  box.querySelector('tbody').innerHTML=rows.join('');
-  const unmatched=[...puCounts].reduce((n,[k,v])=>n+(seen.has(k)?0:v),0);
-  $('puUnmatched').textContent=[puDirectoryStatus,puUnmatched?pretty(puUnmatched)+' submission records need area codes.':'',
-    unmatched&&puLgas.length?pretty(unmatched)+' uploaded units await LGA directory matching.':''].filter(Boolean).join(' ');
-}
-async function loadPuDirectory(epoch,stateCode){
-  puDirectoryStatus='Checking the state LGA directory…';
-  try{
-    const rows=await getDocsFromServer(scoped(geoTables[1],{stateCode}));
-    if(epoch!==puEpoch)return;
-    puLgas=rows.docs.filter(d=>d.data().stateCode===stateCode).map(d=>({...d.data(),id:d.id,name:directoryArea(d.id,d.data(),1).name,total:null})).sort((a,b)=>a.name.localeCompare(b.name));
-    puDirectoryStatus=puLgas.length?'Checking directory totals for each LGA…':'No LGAs in the state directory.';
-    showPuUpdate();
-    const pending=puLgas.slice();
-    let failures=0;
-    async function worker(){
-      while(epoch===puEpoch&&pending.length){
-        const a=pending.shift();
-        try{
-          const snap=await getCountFromServer(scoped(geoTables[3],{stateCode,lgaCode:a.id}));
-          if(epoch!==puEpoch)return;
-          a.total=snap.data().count;
-        }catch{failures++}
-      }
+  if(unitStatus==='ready'){
+    for(const unit of units||[]){
+      if(unit.stateCode!==rootArea.id)continue;
+      const row=aliases.get(directoryCode(unit.lgaCode));
+      if(row)row.total++;else unknownUnits++;
     }
-    await Promise.all(Array.from({length:Math.min(4,pending.length)},worker));
-    if(epoch!==puEpoch)return;
-    if(puLgas.length)puDirectoryStatus=failures?'Some LGA directory totals could not be confirmed.':'LGA totals use polling units in the project directory.';
-  }catch{if(epoch!==puEpoch)return;puDirectoryStatus='The LGA directory could not be loaded.'}
-  showPuUpdate();
+  }
+  const loading=!unitStatus||unitStatus==='loading';
+  const confirmed=unitStatus==='ready'&&unknownUnits===0;
+  const unavailable=loading?'Loading…':unknownUnits?'Check directory':'Unconfirmed';
+  const html=rows.map(row=>{
+    const amount=confirmed?pretty(row.total):unavailable;
+    const coverage=!confirmed?unavailable:row.total?esc(puShare(row.uploaded,row.total)):row.uploaded?'Check directory':'N/A';
+    return '<tr><th scope="row">'+esc(row.name)+'</th><td>'+pretty(row.uploaded)+'</td><td>'+amount+'</td><td>'+coverage+'</td></tr>';
+  }).join('');
+  box.querySelector('tbody').innerHTML=html;
+  let note='Coverage is uploaded polling units divided by units listed for each LGA.';
+  if(lgaStatus!=='ready')note=lgaStatus==='loading'||!lgaStatus?'Loading the LGA list…':'The LGA list could not be confirmed.';
+  else if(!rows.length)note='No LGAs are listed in the state directory.';
+  else if(!confirmed)note=loading?'Loading the polling-unit directory…':unknownUnits?pretty(unknownUnits)+' directory units need an LGA code check.':'The polling-unit directory could not be confirmed for this state.';
+  else if(rows.some(r=>!r.total))note+=' N/A means the directory lists no units for that LGA.';
+  $('puUnmatched').textContent=[note,puUnmatched?pretty(puUnmatched)+' submission records need area codes.':'',
+    unknownUploads&&rows.length?pretty(unknownUploads)+' uploaded units await LGA matching.':''].filter(Boolean).join(' ');
+}
+function loadPuDirectory(epoch,stateCode){
+  if(depth()===1)return; // The state overview already watches both directories.
+  puDirectoryStops.splice(0).forEach(stop=>stop());
+  puDirectoryParts={};
+  for(const [key,table] of [['lgas',geoTables[1]],['units',geoTables[3]]]){
+    const status=key+'Status';
+    puDirectoryParts[status]='loading';
+    puDirectoryStops.push(onSnapshot(scoped(table,{stateCode}),{includeMetadataChanges:true},snap=>{
+      if(epoch!==puEpoch)return;
+      const confirmed=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;
+      puDirectoryParts[status]=confirmed?'ready':'unconfirmed';
+      puDirectoryParts[key]=confirmed?snap.docs.map(doc=>{
+        const data=doc.data();
+        return key==='lgas'?{...data,id:doc.id}:{stateCode:data.stateCode,lgaCode:data.lgaCode};
+      }):[];
+      showPuUpdate();
+    },()=>{
+      if(epoch!==puEpoch)return;
+      puDirectoryParts[status]='unavailable';puDirectoryParts[key]=[];showPuUpdate();
+    }));
+  }
 }
 function askPuUpdate(question){
   const words=' '+question.toLowerCase().replace(/[^a-z]+/g,' ').trim()+' ';
