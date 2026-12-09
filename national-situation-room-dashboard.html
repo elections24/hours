@@ -10,10 +10,23 @@
 .monitor-table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
 .monitor-table th,.monitor-table td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:.55rem .3rem;white-space:normal}
 .monitor-table thead th{position:sticky;top:0;z-index:1;background:var(--panel);color:var(--mute);font-size:.78rem}
-.monitor-table summary,.request-call{cursor:pointer;color:var(--mint);white-space:nowrap}
-.monitor-table summary:focus-visible,.request-call:focus-visible{outline:2px solid var(--aqua)}
-.monitor-table ul{margin:.4rem 0;padding:0;list-style:none}
-.monitor-table li{display:grid;gap:.15rem;margin:.35rem 0}.monitor-table small{display:block;font-weight:normal}
+.request-call{cursor:pointer;color:var(--mint);white-space:nowrap}
+.request-call:focus-visible,.spread-toggle:focus-visible{outline:2px solid var(--aqua);outline-offset:1px}
+#partySpread .monitor-table>tbody>tr>th,#partySpread .monitor-table>tbody>tr>td{vertical-align:middle}
+#partySpread th:nth-child(2),#partySpread .national-share{text-align:right}
+#partySpread th:last-child,#partySpread td:last-child:not([colspan]){text-align:right}
+#partySpread .spread-toggle{display:inline-flex;align-items:center;justify-content:flex-end;gap:.45rem;min-height:2.5rem;padding:.25rem .35rem;border:0;background:transparent;color:var(--mint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.spread-toggle::before{content:"";width:.4rem;height:.4rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.spread-toggle[aria-expanded="true"]::before{transform:rotate(45deg)}
+#partySpread .spread-detail>td{padding:.3rem 0 .7rem}
+.spread-inset{padding:.6rem .8rem;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.spread-labels,.state-shares>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:.75rem}
+.spread-labels{font-size:.76rem;font-weight:650;color:var(--mute);padding-bottom:.3rem}
+.state-shares{margin:0}.state-shares>div{padding:.32rem 0;border-top:1px solid var(--line)}
+.state-shares dt{overflow-wrap:anywhere}.state-shares dd{margin:0;text-align:right;font-weight:650}
+.spread-fct{margin-top:.35rem;color:var(--mute);font-size:.8rem}.spread-fct dd{font-weight:500}
+.spread-empty{margin:.25rem 0 .5rem;color:var(--mute)}
+.monitor-table small{display:block;font-weight:normal}
 .monitor-table .request-message{white-space:pre-wrap;overflow-wrap:anywhere}.monitor-table th{overflow-wrap:anywhere}
 .request-call{display:inline-block;padding:.3rem .45rem;border:1px solid var(--line);border-radius:5px}
 </style></head><body>
@@ -22,7 +35,7 @@
 <div id="room" hidden><nav class="trail" id="trail" aria-label="Reporting area"></nav>
 <div class="hero"><div><h1 id="title"></h1><p id="subtitle"></p></div><div class="heroaside"><small>Leading reported party</small><strong id="leader">—</strong></div></div>
 <div id="strip" class="strip"></div>
-<div class="bar"><span class="lamp" id="live">Connecting</span><button id="full">Full screen</button><button id="ask">Ask about results</button><small id="window"></small></div>
+<div class="bar"><span class="lamp" id="live">Connecting</span><button id="full">Full screen</button><button id="ask">Ask about results</button><button type="button" id="liveCollation" data-mode="live" aria-pressed="true">Live collation</button><button type="button" id="submittedForms" data-mode="paper" aria-pressed="false" hidden></button><small id="window"></small></div>
 <div id="issues" class="notice" role="status" hidden></div>
 <div id="content"></div><footer class="foot">Presidential reporting · EC8A polling unit / EC8B ward / EC8C LGA / EC8D state</footer></div></main>
 <dialog id="assistant"><div class="panelhead"><h2>Ask about this area</h2><button id="close">Close</button></div><p class="muted">Answers are calculated from the records displayed for this area.</p><form id="question" class="search"><input id="prompt" placeholder="Who leads? What is the turnout?" required maxlength="200"><button>Ask</button></form><div class="key"><button data-q="Who leads?">Leader</button><button data-q="What is the turnout?">Turnout</button><button data-q="What is outstanding?">Outstanding</button><button data-q="Any incidents?">Incidents</button></div><p id="answer" aria-live="polite" class="section"></p></dialog>
@@ -157,6 +170,7 @@ function bind(key,target){
 function openView(){
   clear();if(!officer)return;
   const d=depth(),level=Math.min(d,3);
+  if(d===0)liveMode=true;
   const base={electionType:'presidential',candidateId:officer.candidateId};
   watchAreaRequests(base,d);
   const parents=Object.fromEntries(path.map((a,i)=>[fields[i],a.id]));
@@ -259,15 +273,23 @@ function spreadTable(areas,ready) {
   const rows=[...parties].map(p=>({p,total:included.reduce((n,a)=>n+(a.votes[p]??0),0),
     states:included.filter(a=>a.key!=='fct' && 4*(a.votes[p]??0)>=a.cast)}));
   rows.sort((a,b)=>b.total-a.total||a.p.localeCompare(b.p));
-  const open=new Set([...document.querySelectorAll('details[data-spread-party][open]')].map(e=>e.dataset.spreadParty));
-  const body=rows.map(({p,total,states})=>{
-    const names=states.map(a=>'<li><span>'+esc(a.name)+'</span><b>'+spreadPercent(a.votes[p],a.cast)+'</b></li>').join('');
-    const detail='<details data-spread-party="'+esc(p)+'"'+(open.has(p)?' open':'')+'><summary aria-label="'+esc(p)+' qualifying states">'+states.length+' of 24</summary>'+
-      (states.length?'<ul>'+names+'</ul>':'<small>No qualifying states reported.</small>')+'<small>FCT · '+(fct?spreadPercent(fct.votes[p]??0,fct.cast):'Awaiting figures')+'</small></details>';
-    return '<tr><th scope="row">'+dot(p)+esc(p)+'</th><td>'+spreadPercent(total,cast)+'</td><td>'+(cast?detail:'—')+'</td></tr>';
+  const open=new Set([...document.querySelectorAll('[data-spread-party][aria-expanded="true"]')].map(e=>e.dataset.spreadParty));
+  const body=rows.map(({p,total,states},index)=>{
+    const id='party-spread-'+index, expanded=open.has(p);
+    const count=states.length+' of 24';
+    const toggle='<button type="button" class="spread-toggle" data-spread-party="'+esc(p)+'" aria-label="'+esc(p)+', '+count+' qualifying states" aria-controls="'+id+'" aria-expanded="'+expanded+'">'+count+'</button>';
+    const partyRow='<tr><th scope="row">'+dot(p)+esc(p)+'</th><td class="national-share">'+spreadPercent(total,cast)+'</td><td>'+(cast?toggle:'—')+'</td></tr>';
+    if(!cast)return partyRow;
+
+    const entries=states.map(a=>'<div><dt>'+esc(a.name)+'</dt><dd>'+spreadPercent(a.votes[p],a.cast)+'</dd></div>').join('');
+    const list=states.length?'<dl class="state-shares">'+entries+'</dl>':'<p class="spread-empty">No states have reached 25% for this party.</p>';
+    return partyRow+'<tr id="'+id+'" class="spread-detail"'+(expanded?'':' hidden')+'><td colspan="3"><div class="spread-inset">'+
+      '<div class="spread-labels"><span>Qualifying states</span><span>Vote share</span></div>'+list+
+      '<dl class="state-shares spread-fct"><div><dt>FCT</dt><dd>'+(fct?spreadPercent(fct.votes[p]??0,fct.cast):'Awaiting figures')+'</dd></div></dl>'+
+      '</div></td></tr>';
   }).join('');
   return '<p class="spread-note">Share of reported votes cast (valid + rejected). Expand a count to see states at 25% or above.</p>'+
-    '<div class="spread-scroll"><table class="monitor-table"><thead><tr><th scope="col">Party</th><th scope="col">National %</th><th scope="col">States ≥25%</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
+    '<div class="spread-scroll" id="partySpread"><table class="monitor-table"><thead><tr><th scope="col">Party</th><th scope="col">National %</th><th scope="col">States ≥25%</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
     '<small>24-state tracking target · FCT shown separately. '+included.length+' of 37 areas have usable figures.'+
     (seen.size>included.length?' '+(seen.size-included.length)+' reported area(s) await reconciliation.':'')+'</small>';
 }
@@ -445,9 +467,22 @@ function render(){
       ].map(([label,re])=>row(label,states.own==='ready'?(m.records.some(v=>re.test(v.evidenceType||'')&&mediaLink(v))?'Available':'No linked file'):'Unconfirmed')).join('')+row('EC8A E-Form',m.ready?(r?'Received':'Awaiting report'):'Unconfirmed'))+'</div><div class="two section">'+panel('Ballot accounting',stats)+incidents+'</div>';
   }
   const dirOpen=$('directory')?.open,opened=new Set([...document.querySelectorAll('.source[open]')].map(e=>e.querySelector('.row b')?.textContent));
-  const choices=d<4?'<div class="bar" role="group" aria-label="Results source"><button data-mode="live" aria-pressed="'+liveMode+'">Live collation</button><button data-mode="paper" aria-pressed="'+!liveMode+'">'+esc(d<3?'Submitted '+formNames[d]:'Polling-unit EC8As')+'</button></div>':'';
+  $('liveCollation').hidden=d===4;
+  $('liveCollation').setAttribute('aria-pressed',String(liveMode));
+  const submitted=$('submittedForms');
+  submitted.hidden=d===0||d===4;
+  submitted.textContent=submitted.hidden?'':d===3?'Polling-unit EC8As':'Submitted '+formNames[d];
+  submitted.setAttribute('aria-pressed',String(!liveMode));
   const summary=m.live?panel('Collation sources',row('Polling units counted from EC8A',m.ready?pretty(m.live.counts.provisional):'—')+row('Polling units counted from EC8B rows',m.ready?pretty(m.live.counts.amended):'—')+row('Ward EC8Bs in use',m.ready?pretty(m.live.counts.wards):'—')+(d===3&&m.live.counts.wardRef?row('EC8B reference',m.live.counts.wardRef):'')+(m.live.counts.summary?row('Whole-ward totals without unit rows',pretty(m.live.counts.summary)):'')+(d===3?'<small>The unit grid shows original EC8A receipts. The charts include accepted EC8B figures.</small>':'')):'';
-  $('content').innerHTML=choices+body+charts+(summary?'<div class="section">'+summary+'</div>':'')+(d?'<div class="section">'+panel('Uploaded source records',evidence)+'</div>':'');
+  const spreadScroll=$('partySpread')?.scrollTop||0;
+  const focusedParty=document.activeElement?.dataset.spreadParty;
+  $('content').innerHTML=body+charts+(summary?'<div class="section">'+summary+'</div>':'')+(d?'<div class="section">'+panel('Uploaded source records',evidence)+'</div>':'');
+  if($('partySpread')){
+    $('partySpread').scrollTop=spreadScroll;
+    if(focusedParty)for(const button of $('partySpread').querySelectorAll('[data-spread-party]')){
+      if(button.dataset.spreadParty===focusedParty){button.focus({preventScroll:true});break}
+    }
+  }
   if($('directory'))$('directory').open=dirOpen||!!search;
   drawTiles();for(const e of document.querySelectorAll('.source'))if(opened.has(e.querySelector('.row b')?.textContent))e.open=true;
   if(focus==='areaSearch'&&$('areaSearch')){$('areaSearch').focus();$('areaSearch').setSelectionRange(caret,caret)}
@@ -462,8 +497,16 @@ $('room').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='area
 function openQuestions(){if(!$('assistant').open)$('assistant').showModal();$('prompt').focus()}
 $('room').addEventListener('click',e=>{
   const up=e.target.closest('[data-up]'),a=e.target.closest('[data-area]');
+  const spreadButton=e.target.closest('[data-spread-party]');
+  if(spreadButton){
+    const details=$(spreadButton.getAttribute('aria-controls'));
+    const expand=spreadButton.getAttribute('aria-expanded')==='false';
+    details.hidden=!expand;
+    spreadButton.setAttribute('aria-expanded',String(expand));
+    return;
+  }
   const toggle=e.target.closest('[data-mode]');
-  if(toggle){const desired=toggle.dataset.mode==='live';if(desired!==liveMode){liveMode=desired;openView()}return}
+  if(toggle&&!toggle.hidden){const desired=toggle.dataset.mode==='live';if(desired!==liveMode){liveMode=desired;openView()}return}
   if(up)go(path.slice(0,Number(up.dataset.up)));else if(a)openArea(Number(a.dataset.area));
   else if(e.target.id==='openMatch')openMatch();else if(e.target.id==='mapLabels'){showLabels=!showLabels;render()}
   else if(e.target.closest('[data-insight]')||e.target.id==='ask')openQuestions();
