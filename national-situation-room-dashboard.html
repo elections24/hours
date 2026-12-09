@@ -10,7 +10,7 @@
 <div id="room" hidden><nav class="trail" id="trail" aria-label="Reporting area"></nav>
 <div class="hero"><div><h1 id="title"></h1><p id="subtitle"></p></div><div class="heroaside"><small>Leading reported party</small><strong id="leader">—</strong></div></div>
 <div id="strip" class="strip"></div>
-<div class="bar"><span class="lamp" id="live">Connecting</span><button id="pause">Pause</button><button id="next">Next upload</button><button id="reset">Replay from first upload</button><select id="speed" aria-label="Replay speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><button id="play">Play replay</button><button id="full">Full screen</button><button id="ask">Ask about results</button><small id="window"></small></div>
+<div class="bar"><span class="lamp" id="live">Connecting</span><button id="full">Full screen</button><button id="ask">Ask about results</button><small id="window"></small></div>
 <div id="issues" class="notice" role="status" hidden></div>
 <details class="panel state-support-inbox" id="stateSupportInbox"><summary>State Backup Requests<span id="stateSupportCount"></span></summary><p id="stateSupportInboxStatus" role="status"></p><ul id="stateSupportList"></ul></details><div id="content"></div><footer class="foot">Presidential reporting · EC8A polling unit / EC8B ward / EC8C LGA / EC8D state</footer></div></main>
 <dialog id="assistant"><div class="panelhead"><h2>Ask about this area</h2><button id="close">Close</button></div><p class="muted">Answers are calculated from the records displayed for this area.</p><form id="question" class="search"><input id="prompt" placeholder="Who leads? What is the turnout?" required maxlength="200"><button>Ask</button></form><div class="key"><button data-q="Who leads?">Leader</button><button data-q="What is the turnout?">Turnout</button><button data-q="What is outstanding?">Outstanding</button><button data-q="Any incidents?">Incidents</button></div><p id="answer" aria-live="polite" class="section"></p></dialog>
@@ -107,11 +107,11 @@ function matchAreas(geos,bounds,forms,level) {
   }
   return {areas:areas.sort((a,b)=>a.name.localeCompare(b.name)),unmatched};
 }
-function latestByArea(areas,cut){
-  return areas.map(a=>{const versions=a.forms.filter(r=>cut===Infinity||(stamp(r)>0&&stamp(r)<=cut)).sort((a,b)=>stamp(b)-stamp(a)||b.id.localeCompare(a.id));return {...a,last:versions[0]}});
+function latestByArea(areas){
+  return areas.map(a=>{const versions=a.forms.slice().sort((a,b)=>stamp(b)-stamp(a)||b.id.localeCompare(a.id));return {...a,last:versions[0]}});
 }
-function turnoutHistory(areas,level,cut){
-  const events=areas.flatMap((a,i)=>a.forms.map(r=>({i,r,t:stamp(r)}))).filter(x=>x.t>0&&x.t<=cut).sort((a,b)=>a.t-b.t||a.r.id.localeCompare(b.r.id));
+function turnoutHistory(areas,level){
+  const events=areas.flatMap((a,i)=>a.forms.map(r=>({i,r,t:stamp(r)}))).filter(x=>x.t>0).sort((a,b)=>a.t-b.t||a.r.id.localeCompare(b.r.id));
   const latest=new Map(),points=[];let reg=0,acc=0,missing=0;
   for(let i=0;i<events.length;i++){
     const {r,t,i:key}=events[i],f=figures(r,level),prev=latest.get(key);
@@ -127,11 +127,11 @@ const atlas=JSON.parse($('boundaries').textContent);
 const atlasFor=name=>atlas.find(([shape])=>areaKey(shape[0])===areaKey(name));
 const api=initializeApp(firebaseConfig),auth=getAuth(api),db=initializeFirestore(api,{experimentalForceLongPolling:true});
 const labels={geo:'Geography',forms:'Result forms',reports:'Polling-unit reports',alerts:'Vote-buying alerts',own:'Area uploads',final:'Collation record',names:'Candidate directory',children:'Child geography',over:'Over-voting E-Forms'};
-let officer=null,session=0,generation=0,stops=[],path=[],feeds={},states={},list=[],model=null,cut=Infinity,timer=null,events=[],search='',showLabels=true;
+let officer=null,session=0,generation=0,stops=[],path=[],feeds={},states={},list=[],model=null,events=[],search='',showLabels=true;
 const depth=()=>path.length, areaTitle=()=>path.at(-1)?.name||'Nigeria';
 const scoped=(table,filters)=>query(collection(db,table),...Object.entries(filters).map(([k,v])=>where(k,'==',v)));
 function clear(){
-  generation++;stops.forEach(fn=>fn());stops=[];clearInterval(timer);timer=null;feeds={};states={};model=null;list=[];events=[];cut=Infinity;search='';
+  generation++;stops.forEach(fn=>fn());stops=[];feeds={};states={};model=null;list=[];events=[];search='';
   $('assistant').open&&$('assistant').close();$('answer').textContent='';
 }
 function bind(key,target){
@@ -171,7 +171,7 @@ const ledger=createLiveCollation({scopeDepth:0,fields,geoTables,onSnapshot,scope
   invalidate:()=>{if(officer&&depth()>=0)render()}});
 const sourceStatus=ledger.status;
 const stopLedger=ledger.stop;
-const projectLive=(d,geo,bounds,ready)=>ledger.project(d,geo,bounds,ready,{path,generation,cut});
+const projectLive=(d,geo,bounds,ready)=>ledger.project(d,geo,bounds,ready,{path,generation,cut:Infinity});
 
 function getPath(){
   try{
@@ -266,7 +266,7 @@ function viewModel(){
   const geo=d===4?[{...path[3],pollingUnitCode:path[3].id}]:(feeds.geo||[]);
   let {areas,unmatched}=matchAreas(geo,bounds,(d===4||states.geo==='ready')?feeds.forms||[]:[],level);
   let ready=states.forms==='ready'&&(d===4||states.geo==='ready');
-  list=latestByArea(areas,cut).map((a,idx)=>{
+  list=latestByArea(areas).map((a,idx)=>{
     const f=a.last?figures(a.last,level):null,pairs=f?ordered(f.votes):[];
     return {...a,idx,f,pairs,leading:pairs[0]?.[1]>0&&pairs[0][1]!==pairs[1]?.[1]?pairs[0][0]:null};
   });
@@ -280,27 +280,25 @@ function viewModel(){
     if(d<3){list=live.areas;unmatched=live.unmatched}
   }
   const reported=list.filter(a=>a.last),totals=live?live.totals:combined(reported.map(a=>a.f)),pairs=ordered(totals.votes);
-  const current=rows=>(rows||[]).filter(r=>cut===Infinity||(stamp(r)>0&&stamp(r)<=cut));
   const incidents={'Violence':0,'Over-voting':0,'Vote buying':0,'Other':0};
-  for(const r of current(feeds.reports)){
+  for(const r of (feeds.reports||[])){
     const k=String(r.reportType||r.category||'').toLowerCase().replace(/[_-]/g,' ');
     if(k.includes('success')||k==='routine')continue;
     const group=k.includes('violen')?'Violence':/over ?vot/.test(k)?'Over-voting':k.includes('vote buy')?'Vote buying':'Other';incidents[group]++;
   }
-  const overUnits=new Set(current(feeds.reports).filter(r=>/over[ _-]?vot/i.test(r.reportType||r.category||'')).map(r=>JSON.stringify(fields.map(k=>r[k]))));
-  for(const r of current(feeds.over)){
+  const overUnits=new Set((feeds.reports||[]).filter(r=>/over[ _-]?vot/i.test(r.reportType||r.category||'')).map(r=>JSON.stringify(fields.map(k=>r[k]))));
+  for(const r of (feeds.over||[])){
     const key=JSON.stringify(fields.map(k=>r[k]));
     if(!overUnits.has(key)){incidents['Over-voting']++;overUnits.add(key)}
   }
-  incidents['Vote buying']+=current(feeds.alerts).length;
+  incidents['Vote buying']+=(feeds.alerts||[]).length;
   const names={};
   for(const c of feeds.names||[]){const p=c.partyCode||c.party||c.politicalParty;if(typeof p==='string'&&(c.candidateName||c.name))names[p.toUpperCase()]=c.candidateName||c.name}
-  const records=[...current(feeds.own),...current(feeds.final),...(d===4?[...current(feeds.forms),...current(feeds.over),...current(feeds.reports),...current(feeds.alerts)]:[])].sort((a,b)=>stamp(b)-stamp(a));
+  const records=[...(feeds.own||[]),...(feeds.final||[]),...(d===4?[...(feeds.forms||[]),...(feeds.over||[]),...(feeds.reports||[]),...(feeds.alerts||[])]:[])].sort((a,b)=>stamp(b)-stamp(a));
   events=[...new Set([...(live?.times||[]),...['forms','own','over','reports','alerts','final'].flatMap(k=>(feeds[k]||[]).map(stamp)).filter(Boolean)])].sort((a,b)=>a-b);
   const incidentReady=states.reports==='ready'&&states.alerts==='ready'&&states.over==='ready';
-  return {live,ready,name,level,form:live&&d<3?'reports':formNames[level],unmatched,reported:reported.length,expected:list.length,pairs,names,totals,partySum:totals.incomplete?null:totals.valid,turnout:rate(totals.accredited,totals.registered),history:live?live.history:turnoutHistory(areas,level,cut),incidents,incidentReady,records,alerts:current(feeds.alerts).slice().sort((a,b)=>stamp(b)-stamp(a)),incidentCount:Object.values(incidents).reduce((a,b)=>a+b,0)};
+  return {live,ready,name,level,form:live&&d<3?'reports':formNames[level],unmatched,reported:reported.length,expected:list.length,pairs,names,totals,partySum:totals.incomplete?null:totals.valid,turnout:rate(totals.accredited,totals.registered),history:live?live.history:turnoutHistory(areas,level),incidents,incidentReady,records,alerts:(feeds.alerts||[]).slice().sort((a,b)=>stamp(b)-stamp(a)),incidentCount:Object.values(incidents).reduce((a,b)=>a+b,0)};
 }
-function pauseReplay(){clearInterval(timer);timer=null}
 function noticeText(m){
   const msgs=[];
   if(m.live){
@@ -325,10 +323,8 @@ function render(){
   $('strip').innerHTML=m.pairs.slice(0,8).map(([p,n])=>'<span>'+dot(p)+'<b>'+esc(p)+'</b> '+pretty(n)+'</span>').join('');
   const viewStates=[...Object.values(states),...(m.live?Object.values(sourceStatus):[])];
   const rejected=viewStates.some(s=>!['ready','loading'].includes(s));
-  $('live').textContent=cut!==Infinity?'Recorded upload replay':rejected?'Feed interrupted':viewStates.length&&viewStates.every(s=>s==='ready')?'Live · Firestore':'Connecting';
-  $('window').textContent=(cut===Infinity?'Latest upload · ':'Replay through · ')+timeLabel(cut===Infinity?events.at(-1):cut);
-  $('pause').textContent=cut===Infinity?'Pause updates':'Return to live';$('next').disabled=!events.length||cut===Infinity||!events.some(t=>t>cut);
-  $('reset').disabled=!events.length;$('play').disabled=events.length<2;$('play').textContent=timer?'Pause replay':'Play replay';
+  $('live').textContent=rejected?'Feed interrupted':viewStates.length&&viewStates.every(s=>s==='ready')?'Live · Firestore':'Connecting';
+  $('window').textContent='Latest upload · '+timeLabel(events.at(-1));
   const issues=noticeText(m);$('issues').hidden=!issues;$('issues').textContent=issues;
   const status=panel('Reporting status','<div class="ring" style="--portion:'+(reportPct||0)+'%"><div><strong>'+pretty(expected)+'</strong><small>'+esc(d===4?'polling unit':'expected areas')+'</small></div></div>'+row(m.live&&d<3?'Areas reporting':'Form received',pretty(received))+row(m.live&&d<3?'No reports yet':'Awaiting form',pretty(remaining)),pct(reportPct));
   const incidents=panel('Incident reports',Object.entries(m.incidents).map(([k,n])=>row(k,m.incidentReady?pretty(n):'—')).join('')+'<small>Polling-unit reports, over-voting E-Forms and vote-buying alerts in this area.</small>'+ (m.alerts.length?'<details class="source"><summary>Latest vote-buying alerts</summary>'+m.alerts.slice(0,5).map(r=>'<p>'+esc(r.pollingUnit||r.ward||r.state||'Alert')+' · '+esc(timeLabel(stamp(r)))+'</p>').join('')+'</details>':''),m.incidentReady?pretty(m.incidentCount):'—');
@@ -392,13 +388,6 @@ function respond(q){
 }
 $('question').onsubmit=e=>{e.preventDefault();respond($('prompt').value)};
 $('assistant').onclick=e=>{if(e.target.dataset.q){$('prompt').value=e.target.dataset.q;respond(e.target.dataset.q)}};
-$('pause').onclick=()=>{pauseReplay();cut=cut===Infinity?(events.at(-1)||Date.now()):Infinity;render()};
-$('reset').onclick=()=>{pauseReplay();cut=events[0]??Infinity;render()};
-function step(){const next=events.find(t=>t>cut);if(next)cut=next;else pauseReplay();render()}
-$('next').onclick=step;
-function play(){pauseReplay();timer=setInterval(step,2200/Number($('speed').value));render()}
-$('play').onclick=()=>{if(timer){pauseReplay();render();return}if(cut===Infinity||cut>=events.at(-1))cut=events[0];play()};
-$('speed').onchange=()=>{if(timer)play()};
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('full').textContent='Full screen unavailable'}};
 $('logout').onclick=async()=>{try{await signOut(auth);location.replace('index.html')}catch{$('logout').textContent='Retry sign out'}};
 onAuthStateChanged(auth,async user=>{
