@@ -165,21 +165,23 @@ const $=id=>document.getElementById(id);
 const atlas=JSON.parse($('boundaries').textContent);
 const atlasFor=name=>atlas.find(([shape])=>areaKey(shape[0])===areaKey(name));
 const api=initializeApp(firebaseConfig),auth=getAuth(api),db=initializeFirestore(api,{experimentalForceLongPolling:true});
-const labels={geo:'Geography',forms:'Result forms',reports:'Polling-unit reports',alerts:'Vote-buying alerts',own:'Area uploads',final:'Collation record',names:'Candidate directory',children:'Child geography',over:'Over-voting E-Forms'};
+const labels={unitDirectory:'Polling-unit directory',unitReceipts:'Polling-unit uploads',geo:'Geography',forms:'Result forms',reports:'Polling-unit reports',alerts:'Vote-buying alerts',own:'Area uploads',final:'Collation record',names:'Candidate directory',children:'Child geography',over:'Over-voting E-Forms'};
 let officer=null,session=0,generation=0,stops=[],path=[],feeds={},states={},list=[],model=null,events=[],search='',showLabels=true;
 const depth=()=>path.length, areaTitle=()=>path.at(-1)?.name||'Assigned state';
 const scoped=(table,filters)=>query(collection(db,table),...Object.entries(filters).map(([k,v])=>where(k,'==',v)));
 function clear(){
+  completionCache=null;trackingOutstanding=false;
   stopPuUpdate();
   generation++;stops.forEach(fn=>fn());stops=[];feeds={};states={};model=null;list=[];events=[];search='';
   $('assistant').open&&$('assistant').close();$('answer').textContent='';
 }
-function bind(key,target){
+function bind(key,target,select){
   const tag=generation;states[key]='loading';feeds[key]=[];
   stops.push(onSnapshot(target,{includeMetadataChanges:true},s=>{
     if(tag!==generation)return;
-    states[key]=s.metadata.fromCache?'offline':'ready';
-    feeds[key]=s.metadata.fromCache?[]:s.docs.map(d=>({...d.data(),id:d.id}));
+    const confirmed=!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
+    states[key]=confirmed?'ready':'offline';
+    feeds[key]=confirmed?(select?s.docs.map(select).filter(Boolean):s.docs.map(d=>({...d.data(),id:d.id}))):[];
     render();
   },e=>{if(tag===generation){states[key]=e.code||'unavailable';feeds[key]=[];render()}}));
 }
@@ -187,7 +189,20 @@ function openView(){
   clear();if(!officer||!path.length||path[0].id!==rootArea?.id)return;
   const d=depth(),level=Math.min(d,3);
   const base={electionType:'presidential',candidateId:officer.candidateId};
-  if(d===1)liveMode=true;
+  if(d===1){
+    liveMode=true;
+    const stateCode=rootArea.id;
+    bind('unitDirectory',scoped(geoTables[3],{stateCode}),doc=>{
+      const {code,serialCode,pollingUnitCode,wardCode,lgaCode,stateCode}=doc.data();
+      return {id:doc.id,code,serialCode,pollingUnitCode,wardCode,lgaCode,stateCode};
+    });
+    bind('unitReceipts',scoped('ec8aResults',{candidateId:officer.candidateId,electionType:'presidential',stateCode,reportType:'successful_election'}),doc=>{
+      const r=doc.data();
+      if(r.stateCode!==stateCode||r.candidateId!==officer.candidateId||r.electionType!=='presidential'||
+         r.reportType!=='successful_election'||(r.status!=null&&r.status!=='submitted'))return null;
+      return {lgaCode:r.lgaCode,wardCode:r.wardCode,pollingUnitCode:r.pollingUnitCode};
+    });
+  }
   watchRequests(base,d);
   const parents=Object.fromEntries(path.map((a,i)=>[fields[i],a.id]));
   const inArea={...base,...parents,stateCode:rootArea.id};
@@ -482,11 +497,71 @@ function noticeText(m){
   if(m.unmatched)msgs.push(m.unmatched+' result form(s) could not be matched to a unique directory record and are excluded from the charts.');
   return msgs.join(' ');
 }
+// Resolve short codes within their parent. Ambiguous aliases cannot identify a unit.
+function directoryCode(value){
+  const code=String(value??'').trim().toUpperCase();
+  return /^\d+$/.test(code)?code.replace(/^0+(?=\d)/,''):code;
+}
+function addDirectoryAliases(index,row,field,target){
+  for(const raw of [row.id,row.code,row.serialCode,row[field]]){
+    const code=directoryCode(raw);
+    if(code)index.set(code,index.has(code)&&index.get(code)!==target?null:target);
+  }
+}
+let completionCache=null,trackingOutstanding=false;
+function completedLgas(){
+  if(!['geo','children','unitDirectory','unitReceipts'].every(key=>states[key]==='ready'))return null;
+  const {geo,children,unitDirectory,unitReceipts}=feeds;
+  const inputs=[geo,children,unitDirectory,unitReceipts];
+  if(completionCache&&inputs.every((input,i)=>input===completionCache.inputs[i]))return completionCache.count;
+  const lgaIndex=new Map(),lgas=[];
+  for(const row of geo){
+    if(row.stateCode!==rootArea.id)continue;
+    const lga={wardIndex:new Map(),wards:[],invalid:false};
+    lgas.push(lga);addDirectoryAliases(lgaIndex,row,'lgaCode',lga);
+  }
+  let uncertainParent=false;
+  for(const row of children){
+    if(row.stateCode!==rootArea.id)continue;
+    const lga=lgaIndex.get(directoryCode(row.lgaCode));
+    if(!lga){uncertainParent=true;continue}
+    const ward={unitIndex:new Map(),expected:new Set(),received:new Set()};
+    lga.wards.push(ward);addDirectoryAliases(lga.wardIndex,row,'wardCode',ward);
+  }
+  for(const row of unitDirectory){
+    if(row.stateCode!==rootArea.id)continue;
+    const lga=lgaIndex.get(directoryCode(row.lgaCode));
+    if(!lga){uncertainParent=true;continue}
+    const ward=lga.wardIndex.get(directoryCode(row.wardCode));
+    if(!ward){lga.invalid=true;continue}
+    ward.expected.add(row.id);
+    addDirectoryAliases(ward.unitIndex,row,'pollingUnitCode',row.id);
+  }
+  for(const receipt of unitReceipts){
+    const lga=lgaIndex.get(directoryCode(receipt.lgaCode));
+    const ward=lga?.wardIndex.get(directoryCode(receipt.wardCode));
+    const unit=ward?.unitIndex.get(directoryCode(receipt.pollingUnitCode));
+    if(unit)ward.received.add(unit);
+  }
+  const count=uncertainParent?null:lgas.filter(lga=>!lga.invalid&&lga.wards.length&&
+    lga.wards.every(ward=>ward.expected.size>0&&ward.received.size===ward.expected.size)).length;
+  completionCache={inputs,count};
+  return count;
+}
+function completionAnswer(count,total){
+  if(count===null||!total)return 'LGA completion is awaiting confirmed polling-unit directories and uploads.';
+  const outstanding=total-count;
+  return pretty(outstanding)+' of '+pretty(total)+' LGAs outstanding. '+pretty(count)+' complete. An LGA is complete when every polling unit in its directory has submitted a successful EC8A.';
+}
+
 function render(){
   if(!officer)return;
   const d=depth(),m=model=viewModel(),focus=document.activeElement?.id,caret=focus==='areaSearch'?document.activeElement.selectionStart:null;
-  const expected=m.ready?m.expected:null,received=m.ready?m.reported:null;
-  const reportPct=rate(received,expected),remaining=m.ready?m.expected-m.reported:null;
+  const count=d===1?completedLgas():null;
+  const expected=(d===1?states.geo==='ready':m.ready)?m.expected:null;
+  const received=d===1?count:m.ready?m.reported:null;
+  const reportPct=rate(received,expected),remaining=expected!=null&&received!=null?expected-received:null;
+  if(d===1&&trackingOutstanding)$('answer').textContent=m.name+' · '+completionAnswer(count,expected);
   $('trail').innerHTML=path.map(a=>a.name).map((n,j)=>'<button data-up="'+(j+1)+'" '+(j+1===d?'aria-current="page"':'')+'>'+esc(n)+'</button>').join('<span aria-hidden="true">›</span>');
   $('title').textContent=m.name+(d===1?' · State reporting':d===2?' · LGA reporting':d===3?' · Ward reporting':' · Polling unit');
   $('subtitle').textContent=(d===4?'Polling-unit result and supporting evidence.':'Select '+['a state or the FCT','a local government','a ward','a polling unit'][d]+' to inspect its submissions.')+(m.live?' Totals use polling-unit EC8As and the latest usable ward EC8B.':' Figures use '+m.form+' E-Forms'+(d===4?'.':' from the areas shown below.'));
@@ -497,10 +572,10 @@ function render(){
   $('live').textContent=rejected?'Feed interrupted':viewStates.length&&viewStates.every(s=>s==='ready')?'Live · Firestore':'Connecting';
   $('window').textContent='Latest upload · '+timeLabel(events.at(-1));
   const issues=noticeText(m);$('issues').hidden=!issues;$('issues').textContent=issues;
-  const status=panel('Reporting status','<div class="ring" style="--portion:'+(reportPct||0)+'%"><div><strong>'+pretty(expected)+'</strong><small>'+esc(d===4?'polling unit':'expected areas')+'</small></div></div>'+row(m.live&&d<3?'Areas reporting':'Form received',pretty(received))+row(m.live&&d<3?'No reports yet':'Awaiting form',pretty(remaining)),pct(reportPct));
+  const status=panel('Reporting status','<div class="ring" style="--portion:'+(reportPct||0)+'%"><div><strong>'+pretty(expected)+'</strong><small>'+esc(d===1?'LGAs':d===4?'polling unit':'expected areas')+'</small></div></div>'+row(d===1?'LGAs complete':m.live&&d<3?'Areas reporting':'Form received',pretty(received))+row(d===1?'LGAs outstanding':m.live&&d<3?'No reports yet':'Awaiting form',pretty(remaining)),pct(reportPct));
   const incidents=panel('Incident reports',Object.entries(m.incidents).map(([k,n])=>row(k,m.incidentReady?pretty(n):'—')).join('')+'<small>Polling-unit reports, over-voting E-Forms and vote-buying alerts in this area.</small>'+ (m.alerts.length?'<details class="source"><summary>Latest vote-buying alerts</summary>'+m.alerts.slice(0,5).map(r=>'<p>'+esc(r.pollingUnit||r.ward||r.state||'Alert')+' · '+esc(timeLabel(stamp(r)))+'</p>').join('')+'</details>':''),m.incidentReady?pretty(m.incidentCount):'—');
   const stats='<div class="statrow">'+[['Registered','registered'],['Accredited','accredited'],['Valid votes','valid'],['Rejected','rejected']].map(([l,k])=>'<div><small>'+l+'</small><strong>'+pretty(m.ready?m.totals[k]:null)+'</strong></div>').join('')+'</div>';
-  const insights=panel('Reporting insights','<p>'+esc(m.ready?(m.reported+' of '+m.expected+' '+(d===4?'polling units':levels[m.level].toLowerCase()+' areas')+(m.live&&d<3?' have reported figures.':' have a '+m.form+' E-Form in this view.')):'Waiting for confirmed results.')+'</p><div class="section"><button data-insight>Ask about this area</button></div>'+row('Incident submissions',m.incidentReady?pretty(m.incidentCount):'—'));
+  const insights=panel('Reporting insights','<p>'+esc(d===1?completionAnswer(count,expected):m.ready?(m.reported+' of '+m.expected+' '+(d===4?'polling units':levels[m.level].toLowerCase()+' areas')+(m.live&&d<3?' have reported figures.':' have a '+m.form+' E-Form in this view.')):'Waiting for confirmed results.')+'</p><div class="section"><button data-insight>Ask about this area</button></div>'+row('Incident submissions',m.incidentReady?pretty(m.incidentCount):'—'));
   const charts='<div class="charts">'+panel('Voter turnout',turnout(m)+'<small>Accredited ÷ registered on the included forms · upload time (WAT)</small>',pct(m.ready?m.turnout:null))+panel('Vote distribution',bars(m))+(d<=2?panel(d===1?'State and LGA backup requests':'LGA backup requests','<div id="areaBackupBody">'+backupTable()+'</div>'):panel('Presidential results',rankings(m)))+'</div>';
   const evidence=m.records.map(sourceRow).join('')||empty(states.own==='ready'&&(d===4?states.forms:states.final)==='ready'?'No submissions for this area.':'Waiting for confirmed submissions.');
   let body='';
@@ -722,14 +797,21 @@ function askPuUpdate(question){
 $('assistant').addEventListener('close',()=>{if(!$('assistant').open&&puSelection!==null){stopPuUpdate();$('answer').textContent=''}});
 
 function respond(q){
+  trackingOutstanding=false;
   const m=model;if(!m)return;
   const s=q.toLowerCase();
+  if(depth()===1&&(/\boutstanding\b/.test(s)||(/\b(lgas?|local governments?)\b/.test(s)&&/complet|pending|await|remain|report|finish/.test(s)))){
+    stopPuUpdate();trackingOutstanding=true;
+    $('answer').textContent=m.name+' · '+completionAnswer(completedLgas(),states.geo==='ready'?m.expected:null);
+    return;
+  }
   if(/\bpolling[\s-]*units?\b|\bp\.?u\.?s?\b|\b(ec8a|upload)\s+(coverage|progress|update|count)\b/.test(s)){askPuUpdate(q);return}
   stopPuUpdate();
   let reply;
   if(/incident|violen|alert/.test(s))reply=m.incidentReady?Object.entries(m.incidents).map(([k,n])=>k+' '+n).join(' · '):'The incident feeds have not been confirmed.';
   else if(!m.ready)reply='The directory and result forms have not both been confirmed for this area.';
   else if(/turnout|accredit|register/.test(s))reply='Accredited: '+pretty(m.totals.accredited)+'. Registered: '+pretty(m.totals.registered)+'. Turnout: '+pct(m.turnout)+'.';
+  else if(depth()===1&&/pending|await|report|coverage/.test(s)){trackingOutstanding=true;reply=completionAnswer(completedLgas(),m.expected)}
   else if(/outstanding|pending|await|report|coverage/.test(s))reply=pretty(m.expected-m.reported)+' of '+pretty(m.expected)+' areas are awaiting '+m.form+'.';
   else if(/lead|vote|rank|margin/.test(s))reply=m.totals.incomplete?'Party figures are incomplete.':lead(m.pairs)+(m.pairs.length>1?' · Margin: '+pretty(m.pairs[0][1]-m.pairs[1][1]):'');
   else reply='Ask about the leading party, vote margin, turnout, outstanding reports, incidents or polling-unit uploads.';
