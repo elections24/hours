@@ -288,7 +288,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <div id="appScreen" class="app hidden"><main class="main"><header class="topbar ward-topbar"><span id="topTitle" hidden>Ward operations</span>
   <div class="top-context"><div class="top-context-line"><strong id="wardTitle">Loading assigned ward…</strong><span id="wardAddress">Loading LGA · State…</span></div><div class="top-agent"><span id="agentName">Ward Agent</span></div></div>
   <div class="top-actions"><button class="ward-back-btn" id="topBackBtn" type="button" disabled aria-label="Go back">Back</button></div>
-<div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><dialog id="draftUnlock" aria-labelledby="draftPrompt"><form><h2 id="draftPrompt"></h2><p></p><label>Offline passphrase<input name="passphrase" type="password" required maxlength="128"></label><button type="submit">Continue</button> <button type="button" data-cancel>Cancel</button></form></dialog><div class="content">
+<div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><div class="content">
 <section class="view active" id="view-overview">
 <div class="panel ec8a-compare-panel">
   <div class="panelhead"><h2>Ward Collation Dashboard</h2></div>
@@ -543,7 +543,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 </div></main></div>
 <div class="modal" id="detailModal"><div class="modalbox"><div class="modalhead"><h2 id="detailTitle">Submission details</h2><button class="xbtn" id="closeDetail">Close</button></div><div id="detailContent"></div></div></div>
 <script type="module">
-import {startDrafts,resetDrafts,paintDrafts} from "./agent-draft-actions.js";
+import {startDrafts,resetDrafts,paintDrafts} from "./device-draft-actions.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,collection,query,where,getDocs,getDocsFromServer,updateDoc,onSnapshot,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";

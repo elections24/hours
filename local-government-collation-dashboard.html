@@ -215,7 +215,7 @@
   <div class="sidefoot">THE EYES · Restricted Local Government access<br>Data is limited to your assigned LGA and election.</div>
  </aside>
  <main class="main">
-  <header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="menu" id="menuBtn">☰</button><strong id="topTitle">Local Government overview</strong></div><div class="topright"><span class="pill">LGA Collation Agent Portal</span><span id="topName" class="muted"></span><button class="btn secondary" id="logoutBtn">Log out</button></div><div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><dialog id="draftUnlock" aria-labelledby="draftPrompt"><form><h2 id="draftPrompt"></h2><p></p><label>Offline passphrase<input name="passphrase" type="password" required maxlength="128"></label><button type="submit">Continue</button> <button type="button" data-cancel>Cancel</button></form></dialog>
+  <header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="menu" id="menuBtn">☰</button><strong id="topTitle">Local Government overview</strong></div><div class="topright"><span class="pill">LGA Collation Agent Portal</span><span id="topName" class="muted"></span><button class="btn secondary" id="logoutBtn">Log out</button></div><div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p>
   <div class="content">
    <section class="view" id="view-overview">
     <div class="eyebrow">Assigned collation area</div><h1 id="welcomeTitle">Local Government Dashboard</h1><p class="sub">Review submitted ward collations and prepare the Local Government collation record.</p>
@@ -310,7 +310,7 @@
 </div>
 <div class="modal" id="detailModal"><div class="modalbox"><div class="modalhead"><h2 id="detailTitle">Ward collation details</h2><button class="xbtn" id="closeDetail">Close</button></div><div id="detailContent"></div></div></div>
 <script type="module">
-import {startDrafts,resetDrafts,paintDrafts} from "./agent-draft-actions.js";
+import {startDrafts,resetDrafts,paintDrafts} from "./device-draft-actions.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,doc,getDoc,setDoc,getDocFromServer,collection,query,where,onSnapshot,serverTimestamp,getDocs,getDocsFromServer} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";

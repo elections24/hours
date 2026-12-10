@@ -155,7 +155,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <div class="topbar-title" id="topTitle">Polling Unit Agent</div>
   </div>
   <div class="top-actions"><button class="top-logout" id="topLogoutBtn" type="button">Log out ↗</button></div>
-<div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><dialog id="draftUnlock" aria-labelledby="draftPrompt"><form><h2 id="draftPrompt"></h2><p></p><label>Offline passphrase<input name="passphrase" type="password" required maxlength="128"></label><button type="submit">Continue</button> <button type="button" data-cancel>Cancel</button></form></dialog>
+<div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p>
 <div class="content">
 <section class="view-section active" id="view-dashboard">
   <h1>Welcome, <span id="welcomeName">…</span>.</h1>
@@ -515,7 +515,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 </div>
 
 <script type="module">
-import {startDrafts,resetDrafts,paintDrafts} from "./agent-draft-actions.js";
+import {startDrafts,resetDrafts,paintDrafts} from "./device-draft-actions.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,updateDoc,collection,addDoc,serverTimestamp,onSnapshot,where,query} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";

@@ -1,4 +1,4 @@
-import {digest} from './evidence-store.js';
+import {digest} from './device-evidence-store.js';
 export const roles={polling_unit_agent:'pu',ward_collation_agent:'ward',ward_collation:'ward',local_government_collation_agent:'lga',local_government_collation:'lga',lga_collation_agent:'lga',state_collation_agent:'state',state_collation:'state'};
 export const levelName={pu:'Polling unit',ward:'Ward',lga:'Local government',state:'State'};
 export const depth={pu:4,ward:3,lga:2,state:1};

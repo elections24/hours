@@ -2,10 +2,12 @@ THE EYES | Manual evidence drafts
 
 Publish all HTML, JS and CSS files from this ZIP together in the same HTTPS directory as the existing site. Keep the existing host and site path for agents using this release. Open the dashboard once online after publishing so the offline page can be cached.
 
-In the polling unit, ward, local government or state evidence screen, choose a file. Tap Submit (or Upload file) to send it directly, or Save as draft to store it on this device. The first local save asks for an offline passphrase. Keep that passphrase for reopening your evidence. Wait for “Saved as draft” before logging out.
+In the polling unit, ward, local government or state evidence screen, choose a file. Tap Submit (or Upload file) to send it directly, or Save as draft to store it on this device. New files are encrypted using a key stored by this browser for the signed-in assignment. Wait for “Saved as draft” before logging out.
 
-When connected again, sign in with the same agent account in the same browser on the same phone. Open the same evidence category and tap its upload button. Enter your offline passphrase if prompted. The saved file is used without choosing the original again. The header refresh icon checks the pending count. Uploads start only when the agent requests them.
+When connected again, sign in with the same agent account in the same browser on the same phone. Open the same evidence category and tap its upload button. The saved file is used without choosing the original again. The header refresh icon checks the pending count. Uploads start only when the agent requests them.
 
-If you reopen the site offline, open the cached offline page and unlock the saved assignment. Choose the evidence category to save a file locally. Use Upload file for that category once signed in online. Files stay pending until the service confirms a submission. If another submission already exists, the queue keeps your local copy for review. Keep your originals until you see “Submitted”. Clearing the site's data removes local drafts.
+If you reopen the site offline, open the cached offline page in the same signed-in tab. After logout, sign in online again. Choose the evidence category to save a file locally. Use Upload file for that category once signed in online. Files stay pending until the service confirms a submission. If another submission already exists, the queue keeps your local copy for review. Keep your originals until you see “Submitted”. Clearing the site's data removes local drafts.
+
+Drafts saved with the old passphrase stay on the device. To send them without the old passphrase, select the original files and save them again.
 
 To check before rollout, save with mobile data disabled, sign out, sign back in as the same agent, then upload from the same category. Verify the receipt and readable attachment on the receiving dashboard.

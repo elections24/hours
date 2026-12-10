@@ -1,0 +1,132 @@
+import {assignmentForSetup,signedIn} from './device-evidence-sync.js';
+import {isPending,draftLabel,uploadDraft,saveEvidence,deviceContext,olderDrafts} from './device-draft-queue.js';
+import {jobsFor,discard} from './device-evidence-store.js';
+import {levelName,slots} from './manual-evidence-types.js';
+const $=id=>document.getElementById(id);
+const size=n=>(n/1048576).toLocaleString(undefined,{maximumFractionDigits:1})+' MiB';
+let active=null,busy=false,entries=[];
+const say=text=>{$('status').textContent=text};
+const selected=()=>slots(active.p.role).find(s=>s.key===$('slot').value);
+const network=()=>{$('connection').textContent=navigator.onLine?'Network available':'Offline';};
+addEventListener('online',network);addEventListener('offline',network);network();
+function errorText(e){
+  if(e.name==='QuotaExceededError')return 'This browser has run out of space for offline evidence. Free space on the phone, keep this site’s data, then try again.';
+  if(e.code==='auth/quota-exceeded'||e.code==='auth/too-many-requests')return 'The sign-in service is temporarily limiting requests. Try again later.';
+  if(e.name==='ConstraintError')return 'This assignment or evidence category is already saved on this device.';
+  if(e.name==='TimeoutError'||e instanceof TypeError&&/fetch|network|import/i.test(e.message))return 'Connection interrupted. Your saved queue is available. Try again with connectivity.';
+  return e.message||'The action could not be completed.';
+}
+async function action(work){
+  if(busy||!active?.isCurrent())return;
+  busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{await work()}catch(e){say(errorText(e))}
+  finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);if(active)await refresh().catch(e=>say(errorText(e)))}
+}
+function closeQueue(){
+  active=null;entries=[];$('pendingCount').textContent='';$('refreshDrafts').hidden=true;
+  $('work').hidden=true;$('gate').hidden=false;$('assignment').textContent='';
+  $('list').replaceChildren();$('file').value='';$('fileHint').textContent='';
+  $('back').href='index.html';$('back').textContent='Back to sign-in';
+}
+async function show(context){
+  active=context;const p=context.p;
+  $('refreshDrafts').hidden=false;$('gate').hidden=true;$('work').hidden=false;
+  $('assignment').textContent=[levelName[p.role]+' agent',p.name,p.pollingUnit||p.ward||p.lga||p.state||p.stateCode,p.electionName||p.electionType].filter(Boolean).join(' · ');
+  $('back').href=({pu:'polling-unit-agent',ward:'ward-collation',lga:'local-government-collation',state:'state-collation'})[p.role]+'-dashboard.html';$('back').textContent='Back to dashboard';
+  $('slot').replaceChildren(...slots(p.role).map(s=>new Option(s.label,s.key)));choose();await refresh();
+}
+function choose(){
+  const s=selected();$('file').accept=s.video?'video/*,.mp4,.webm,.mov':s.pdf?'image/*,application/pdf,.pdf':'image/*';
+  if(s.office)$('file').accept+=',.doc,.docx,.xls,.xlsx,.ods,.odt,.csv';
+  if(s.flexVideo)$('file').accept+=',video/*';
+  $('savedState').textContent=draftLabel(entries.find(j=>j.slot===s.key));
+  $('file').value='';$('compact').checked=false;$('photoChoice').hidden=true;
+  $('fileHint').textContent=s.video?'Large videos are prepared on this device before queuing.':'';
+}
+$('slot').onchange=()=>{choose();paintActions();};
+function paintActions(){
+  const item=entries.find(j=>j.slot===selected()?.key);
+  $('saveDraft').disabled=busy||!!item;
+  $('sync').disabled=busy||!item||!isPending(item);
+  $('file').disabled=!!item;
+}
+$('file').onchange=()=>{const f=$('file').files[0];$('photoChoice').hidden=!/^image\/(jpeg|png|webp)$/i.test(f?.type||'');$('compact').checked=false;$('fileHint').textContent=f?f.name+' · '+size(f.size):'';};
+async function refresh(){
+  const owner=active;const rows=await jobsFor(owner.id);if(active!==owner)return;
+  entries=rows.sort((a,b)=>a.time-b.time);
+  const available=slots(active.p.role),pending=entries.filter(j=>j.status==='Queued on device');
+  $('summary').textContent=pending.length+' queued · '+size(pending.reduce((sum,j)=>sum+j.size-j.offset,0))+' left to transfer';
+  $('pendingCount').textContent=pending.length+' pending '+(pending.length===1?'draft':'drafts');
+  $('savedState').textContent=draftLabel(entries.find(j=>j.slot===selected()?.key));
+  $('list').replaceChildren();
+  for(const j of entries){
+    const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('small');
+    name.textContent=available.find(s=>s.key===j.slot)?.label||j.slot;
+    detail.textContent=draftLabel(j)+' · '+size(j.size)+' · '+new Date(j.time).toLocaleString();
+    li.append(name,detail);
+    if(j.status!=='Submitted'){
+      const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Discard';remove.disabled=busy;
+      remove.onclick=()=>action(async()=>{if(confirm('Remove this queued copy from the device?'))await exclusive(()=>discard(j.id))});li.append(remove);
+    }
+    $('list').append(li);
+  }
+  paintActions();
+  $('capture').querySelector('fieldset').disabled=busy;
+
+}
+async function exclusive(fn){
+  if(!navigator.locks)throw Error('Open this page in a current browser that supports safe offline synchronisation.');
+  return navigator.locks.request('eyes-evidence-'+active.id,{ifAvailable:true},lock=>{
+    if(!lock)throw Error('This assignment is open for saving or synchronising in another tab.');return fn();
+  });
+}
+let preparing;
+function ready(){
+  if(!preparing)preparing=prepareDevice().catch(err=>{preparing=null;throw err;});
+  return preparing;
+}
+const prepareDevice=async()=>{
+  if(!isSecureContext||!navigator.serviceWorker||!indexedDB||!crypto.subtle||!navigator.locks)throw Error('Open the HTTPS dashboard in a browser with offline storage support.');
+  const reg=await navigator.serviceWorker.register('./agent-evidence-sw.js');
+  if(!reg.active){
+    const worker=reg.installing||reg.waiting;
+    if(worker)await new Promise((ok,no)=>{function check(){if(worker.state==='activated')ok();else if(worker.state==='redundant')no(Error('Offline setup was interrupted. Reopen this page online.'))} worker.addEventListener('statechange',check);check();});
+  }
+  await navigator.serviceWorker.ready;
+};
+function sync(){
+  const key=selected()?.key;
+  return action(async()=>{
+    const result=await uploadDraft(active,key,say);
+    say(result==='Submitted'?'Submitted successfully.':'An online submission already exists. Your local copy is available for review.');
+  });
+}
+$('capture').onsubmit=e=>{
+  e.preventDefault();
+  const file=$('file').files[0],slot=selected();
+  action(async()=>{
+    await saveEvidence(active,slot,file,$('compact').checked,say);
+    choose();say('Saved as draft. Tap Upload file when you’re online.');
+  });
+};
+$('sync').onclick=sync;
+$('refreshDrafts').onclick=()=>action(refresh);
+
+addEventListener('focus',()=>{if(active&&!busy)refresh().catch(e=>say(errorText(e)))});
+addEventListener('drafts-changed',()=>{if(active&&!busy)refresh().catch(e=>say(errorText(e)))});
+async function openQueue(){
+  closeQueue();
+  const auth=await signedIn();
+  const {p,stillSignedIn}=await assignmentForSetup();
+  const context=await deviceContext(p);
+  context.isCurrent=()=>active===context&&stillSignedIn();
+  if(!stillSignedIn())throw Error('Sign in with your agent account to open your drafts.');
+  auth.onAuthStateChanged(user=>{
+    if(user?.uid!==p.uid){closeQueue();say('Sign in to open your saved drafts.');}
+  });
+  await show(context);
+  const older=await olderDrafts(context,entries);
+  if(context.isCurrent())say(older.length?'For older drafts, select the original file again and save it.':'');
+}
+openQueue().catch(e=>{closeQueue();say(navigator.onLine?errorText(e):'Open your agent dashboard online first, then return here in the same signed-in browser tab.');});
+ready().catch(()=>{});
