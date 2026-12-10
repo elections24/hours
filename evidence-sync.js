@@ -1,4 +1,3 @@
-import {recentSetup} from './setup-assignment.js';
 import {roles,depth,geoFields,identity,destination,record} from './evidence-types.js';
 import {CHUNK,checkpoint,finishJob,fileFor,seal,unseal,unpackChunk} from './evidence-store.js';
 const project='election-8e790',database='projects/'+project+'/databases/(default)',root='https://firestore.googleapis.com/v1/'+database+'/documents';
@@ -29,22 +28,9 @@ async function request(user,path,body,absent=false){
   if((await signedIn()).currentUser?.uid!==user.uid)throw Error('Sign in with the account that saved this evidence.');
   const response=await fetch(root+path,{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await user.getIdToken(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(35000)});
   if(absent&&response.status===404)return null;
-  if(response.status===429)throw serviceLimit();
   const data=await response.json();
-  if(!response.ok&&data.error?.status==='RESOURCE_EXHAUSTED')throw serviceLimit();
   if(!response.ok)throw Error(data.error?.status==='PERMISSION_DENIED'?'Your account does not have permission for this evidence. It is still on the device.':data.error?.message||'The server could not confirm this request.');
   return data;
-}
-function serviceLimit(){
-  const error=Error('The online service has reached its limit. Try again when the service is available.');
-  error.code='field/service-limit';return error;
-}
-export async function assignmentForSetup(){
-  const auth=await signedIn(),uid=auth.currentUser.uid;
-  const recent=recentSetup(uid);
-  const p=recent||(await verify()).p;
-  if(auth.currentUser?.uid!==uid)throw Error('Your signed-in account changed. Open the dashboard for the agent who is setting up this phone.');
-  return {p,stillSignedIn:()=>auth.currentUser?.uid===uid};
 }
 export async function verify(){
   const auth=await signedIn(),user=auth.currentUser;
@@ -82,7 +68,7 @@ function mediaUrl(m,type){return typeof m?.secure_url==='string'&&m.secure_url.s
 async function transfer(j,meta,key,p,s,onProgress,user){
   const payload=await fileFor(j.id);
   if(!payload)throw Error('The saved evidence file is missing from this browser.');
-  const type=meta.type.startsWith('video/')?'video':'image';
+  const type=s.video?'video':'image';
   while(j.offset<j.size){
     if((await signedIn()).currentUser?.uid!==user.uid)throw Error('The signed-in account changed.');
     const pos=j.offset,next=Math.min(pos+CHUNK,j.size);

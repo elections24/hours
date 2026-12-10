@@ -2,8 +2,6 @@
 export const CHUNK=6*1024*1024;
 const utf8=new TextEncoder();
 let database;
-const changes=typeof window!=='undefined'&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('eyes-field-drafts'):null;
-if(changes)changes.onmessage=()=>window.dispatchEvent(new Event('drafts-changed'));
 export function openStore(){
   if(!database)database=new Promise((resolve,reject)=>{
     const r=indexedDB.open('the-eyes-field-evidence',1);
@@ -24,13 +22,7 @@ async function transaction(names,mode,work){
   return new Promise((resolve,reject)=>{
     const t=db.transaction(names,mode);
     let result;
-    t.oncomplete=()=>{
-      resolve(result?.result);
-      if(mode==='readwrite'&&names.includes('jobs')&&typeof window!=='undefined'){
-        window.dispatchEvent(new Event('drafts-changed'));
-        changes?.postMessage('refresh');
-      }
-    };
+    t.oncomplete=()=>resolve(result?.result);
     t.onabort=()=>reject(t.error||Error('Device storage could not save this change.'));
     try{result=work(t)}catch(e){t.abort();reject(e)}
   });

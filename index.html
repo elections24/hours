@@ -182,7 +182,7 @@
         <button class="login-btn" id="loginButton" type="submit">Sign in securely&nbsp; →</button>
         <div id="status" class="status" role="status" aria-live="polite"></div>
       </form>
-      <a style="display:inline-block;margin-top:1rem;padding:.65rem 0;color:#085138;font-weight:650" href="manual-evidence.html">Open offline drafts</a>
+      <a style="display:inline-block;margin-top:1rem;padding:.65rem 0;color:#085138;font-weight:650" href="offline-evidence.html">Open offline evidence</a>
 
     </section>
   </main>
@@ -471,7 +471,7 @@
         } else {
           const offlineRoles=['polling_unit_agent','ward_collation_agent','ward_collation','local_government_collation_agent','lga_collation_agent','local_government_collation','state_collation_agent','state_collation'];
           const offline=new URLSearchParams(location.search).get('offline')==='1' && offlineRoles.includes(role);
-          window.location.assign(new URL(offline?dashboard+'?offline=1':dashboard,window.location.href).href);
+          window.location.assign(new URL(offline?'offline-evidence.html':dashboard,window.location.href).href);
         }
       } catch (error) {
         if (auth.currentUser) await auth.signOut().catch(() => {});
