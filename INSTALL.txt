@@ -1,18 +1,11 @@
-THE EYES — Offline agent evidence
+THE EYES | Manual evidence drafts
 
-Publishing
-Extract the ZIP. Copy the HTML and JavaScript files together into the existing hours website directory alongside its other dashboards. Serve them over HTTPS with their supplied filenames. The package includes the supplied sign-in page and the four agent dashboards. Existing Firebase and Cloudinary services handle synchronisation.
+Publish all HTML, JS and CSS files from this ZIP together in the same HTTPS directory as the existing site. Keep the existing host and site path for agents using this release. Open the dashboard once online after publishing so the offline page can be cached.
 
-Preparing a phone
-1. Open the published site in the agent's regular browser and sign in online. A polling-unit agent must first open their assigned dashboard to complete phone registration.
-2. Open offline-evidence.html directly in the same browser and select Set up an agent for offline use. Choose a separate offline passphrase. Wait for “Ready for offline evidence.” Bookmark the Offline evidence page. Keep the passphrase safe. It is needed to decrypt saved files, including after restarting the phone.
-3. Before travelling, switch off data and Wi-Fi, reopen the bookmark, unlock it and confirm the assigned area. Private browsing and clearing site storage can remove queued evidence.
+In the polling unit, ward, local government or state evidence screen, choose a file. Tap Submit (or Upload file) to send it directly, or Save as draft to store it on this device. The first local save asks for an offline passphrase. Keep that passphrase for reopening your evidence. Wait for “Saved as draft” before logging out.
 
-Field use
-Choose a category, select a photograph, supported PDF or video and press Save on this device. Keep the original until the server confirms submission. Smaller photo copies are optional. For large videos, the device prepares a smaller copy while the page stays open. Evidence capture covers media attachments. Numerical E-Forms, collation approval and backup requests use their existing online workflows.
+When connected again, sign in with the same agent account in the same browser on the same phone. Open the same evidence category and tap its upload button. Enter your offline passphrase if prompted. The saved file is used without choosing the original again. The header refresh icon checks the pending count. Uploads start only when the agent requests them.
 
-Synchronisation
-When connected, unlock the same queue and tap Synchronise queued evidence. Keep the page open. If the session has expired, use Sign in again to synchronise. The server checks the current assignment. The queue sends one item at a time and checkpoints acknowledged parts of large files. After a connection interruption, press Synchronise again. If a category already has different evidence online, the local copy stays on the device for review. A confirmed item displays Submitted, and its local media copy is released.
+If you reopen the site offline, open the cached offline page and unlock the saved assignment. Choose the evidence category to save a file locally. Use Upload file for that category once signed in online. Files stay pending until the service confirms a submission. If another submission already exists, the queue keeps your local copy for review. Keep your originals until you see “Submitted”. Clearing the site's data removes local drafts.
 
-Deployment check
-Use authorised test assignments for each role. Queue a test file with connectivity disabled, close and reopen the page, reconnect and synchronise. Confirm both the file playback or document readability and the corresponding Firestore record in the receiving dashboard. Test a mobile-data interruption during a video transfer. The site's existing upload preset must allow the file type and chunked uploads; existing Firestore rules must permit the agent's scoped reads and creates.
+To check before rollout, save with mobile data disabled, sign out, sign back in as the same agent, then upload from the same category. Verify the receipt and readable attachment on the receiving dashboard.

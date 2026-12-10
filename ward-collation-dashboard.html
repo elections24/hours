@@ -282,13 +282,13 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 .ec8a-compare-table{font-variant-numeric:tabular-nums}
 @media(max-width:600px){.pu-dashboard-filter select{min-height:44px;font-size:16px}}
 </style>
-</head>
+<link rel="stylesheet" href="./manual-dashboard-drafts.css"></head>
 <body>
 <div id="loginScreen" class="login-wrap hidden" aria-hidden="true"></div>
 <div id="appScreen" class="app hidden"><main class="main"><header class="topbar ward-topbar"><span id="topTitle" hidden>Ward operations</span>
   <div class="top-context"><div class="top-context-line"><strong id="wardTitle">Loading assigned ward…</strong><span id="wardAddress">Loading LGA · State…</span></div><div class="top-agent"><span id="agentName">Ward Agent</span></div></div>
   <div class="top-actions"><button class="ward-back-btn" id="topBackBtn" type="button" disabled aria-label="Go back">Back</button></div>
-</header><div class="content">
+<div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><dialog id="draftUnlock" aria-labelledby="draftPrompt"><form><h2 id="draftPrompt"></h2><p></p><label>Offline passphrase<input name="passphrase" type="password" required maxlength="128"></label><button type="submit">Continue</button> <button type="button" data-cancel>Cancel</button></form></dialog><div class="content">
 <section class="view active" id="view-overview">
 <div class="panel ec8a-compare-panel">
   <div class="panelhead"><h2>Ward Collation Dashboard</h2></div>
@@ -311,6 +311,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
   <button class="home-card primary upload-card" type="button" data-go="upload-menu">
     <span class="home-icon">↑</span><span class="home-copy"><strong>Upload</strong><small>Submit your ward collation evidence after reviewing polling-unit uploads</small></span><span class="home-arrow">›</span>
   </button>
+
     <button class="home-card" type="button" data-go="backup-request">
     <span class="home-icon">⚑</span><span class="home-copy"><strong>Backup Request</strong><small>Request support from your local government collation agent</small></span><span class="home-arrow">›</span>
   </button>
@@ -358,26 +359,26 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <section class="view" id="view-ward-evidence-loss">
   <h1>Successful Ward Collation</h1>
   <div class="ward-tile-grid successful">
-    <button class="ward-tile" type="button" data-go="ward-loss-ec8b-upload">
+    <div class="draft-wrapper"><button class="ward-tile" type="button" data-draft-key="successful/ec8b" data-go="ward-loss-ec8b-upload">
       <span class="tile-mark" aria-hidden="true">↑</span>
       <span class="tile-arrow" aria-hidden="true">›</span>
       <strong>UPLOAD FORM EC8B</strong>
-    </button>
+    </button></div>
     <button class="ward-tile" type="button" data-go="ward-loss-ec8b-eform">
       <span class="tile-mark" aria-hidden="true">✎</span>
       <span class="tile-arrow" aria-hidden="true">›</span>
       <strong>FILL E FORM</strong>
     </button>
-    <button class="ward-tile" type="button" data-go="ward-loss-duplicate">
+    <div class="draft-wrapper"><button class="ward-tile" type="button" data-draft-key="successful/duplicate" data-go="ward-loss-duplicate">
       <span class="tile-mark" aria-hidden="true">⧉</span>
       <span class="tile-arrow" aria-hidden="true">›</span>
       <strong>UPLOAD DUPLICATE COPY</strong>
-    </button>
-    <button class="ward-tile" type="button" data-go="successful-video">
+    </button></div>
+    <div class="draft-wrapper"><button class="ward-tile" type="button" data-draft-key="successful/video" data-go="successful-video">
       <span class="tile-mark" aria-hidden="true">▷</span>
       <span class="tile-arrow" aria-hidden="true">›</span>
       <strong>UPLOAD VIDEO</strong>
-    </button>
+    </button></div>
   </div>
 </section>
 <section class="view" id="view-ward-loss-ec8b-upload">
@@ -391,7 +392,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <div class="field full"><label for="wardEc8bFile">EC8B photograph</label><input id="wardEc8bFile" name="evidence" type="file" accept="image/*,video/*" required><small class="muted">Select a photograph of the completed EC8B form.</small></div>
 </div>
 <div class="file-preview" id="wardEc8bPreview"><div class="file-meta" id="wardEc8bFileMeta"></div><div id="wardEc8bPreviewContent"></div></div>
-<div class="notice" id="wardEc8bTemplateNotice" role="status" aria-live="polite"></div><div class="form-actions"><button class="btn" type="submit">Upload EC8B evidence</button><button class="btn secondary" type="reset">Clear form</button></div>
+<div class="notice" id="wardEc8bTemplateNotice" role="status" aria-live="polite"></div><div class="form-actions"><button class="btn" data-draft-submit data-draft-key="successful/ec8b" type="submit">Upload EC8B evidence</button><button class="btn secondary" type="reset">Clear form</button></div>
 <div class="form-actions"><button class="btn secondary" type="button" data-ward-back>Back</button></div>
 </form>
 </section>
@@ -423,7 +424,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <div class="field full"><label for="wardEc8bDuplicateFile">Duplicate EC8B copy</label><input id="wardEc8bDuplicateFile" name="evidence" type="file" accept="image/*,video/*" required><small class="muted">Select a photograph or PDF of the duplicate EC8B copy.</small></div>
 </div>
 <div class="file-preview" id="wardEc8bDuplicatePreview"><div class="file-meta" id="wardEc8bDuplicateFileMeta"></div><div id="wardEc8bDuplicatePreviewContent"></div></div>
-<div class="notice" id="wardEc8bDuplicateNotice" role="status" aria-live="polite"></div><div class="form-actions"><button class="btn" type="submit">Upload Duplicate EC8B</button><button class="btn secondary" type="reset">Clear form</button></div>
+<div class="notice" id="wardEc8bDuplicateNotice" role="status" aria-live="polite"></div><div class="form-actions"><button class="btn" data-draft-submit data-draft-key="successful/duplicate" type="submit">Upload Duplicate EC8B</button><button class="btn secondary" type="reset">Clear form</button></div>
 <div class="form-actions"><button class="btn secondary" type="button" data-ward-back>Back</button></div>
 </form>
 </section>
@@ -432,7 +433,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <form id="wardEc8bForm" class="panel ward-evidence-form" data-outcome="successful" data-kind="ec8b">
 <div class="field"><label for="file-successful-ec8b">Choose a file</label>
 <input id="file-successful-ec8b" name="evidence" type="file" accept="image/*,.pdf" required></div>
-<button class="btn" type="submit">Upload file</button>
+<button class="btn" data-draft-submit data-draft-variant="ec8b-photo" data-draft-key="successful/ec8b" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 <div id="ec8bPending"></div>
 <a id="ec8bReceiptLink" class="evidence-link" target="_blank" rel="noopener" hidden>Open submitted EC8B</a>
@@ -442,7 +443,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <form class="panel ward-evidence-form" data-outcome="successful" data-kind="duplicate">
 <div class="field"><label for="file-successful-duplicate">Choose a file</label>
 <input id="file-successful-duplicate" name="evidence" type="file" accept="image/*,.pdf" required></div>
-<button class="btn" type="submit">Upload file</button>
+<button class="btn" data-draft-submit data-draft-variant="ward-storage" data-draft-key="successful/duplicate" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 </form></section>
 <section class="view" id="view-successful-video">
@@ -450,27 +451,27 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <form class="panel ward-evidence-form" data-outcome="successful" data-kind="video">
 <div class="field"><label for="file-successful-video">Choose a file</label>
 <input id="file-successful-video" name="evidence" type="file" accept="video/*" required></div>
-<button class="btn" type="submit">Upload file</button>
+<button class="btn" data-draft-submit data-draft-key="successful/video" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 </form></section>
 <section class="view" id="view-violence">
   <h1>Violence</h1>
   <div class="ward-tile-grid violence three">
-    <button class="ward-tile" type="button" data-go="violence-ec40g">
+    <div class="draft-wrapper"><button class="ward-tile" type="button" data-draft-key="violence/ec40g" data-go="violence-ec40g">
       <span class="tile-mark" aria-hidden="true">↑</span>
       <span class="tile-arrow" aria-hidden="true">›</span>
       <strong>UPLOAD FORM EC40G</strong>
-    </button>
-    <button class="ward-tile" type="button" data-go="violence-duplicate">
+    </button></div>
+    <div class="draft-wrapper"><button class="ward-tile" type="button" data-draft-key="violence/duplicate" data-go="violence-duplicate">
       <span class="tile-mark" aria-hidden="true">⧉</span>
       <span class="tile-arrow" aria-hidden="true">›</span>
       <strong>UPLOAD DUPLICATE COPY</strong>
-    </button>
-    <button class="ward-tile" type="button" data-go="violence-video">
+    </button></div>
+    <div class="draft-wrapper"><button class="ward-tile" type="button" data-draft-key="violence/video" data-go="violence-video">
       <span class="tile-mark" aria-hidden="true">▷</span>
       <span class="tile-arrow" aria-hidden="true">›</span>
       <strong>UPLOAD VIDEO</strong>
-    </button>
+    </button></div>
   </div>
 </section>
 <section class="view" id="view-violence-ec40g">
@@ -478,7 +479,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <form class="panel ward-evidence-form" data-outcome="violence" data-kind="ec40g">
 <div class="field"><label for="file-violence-ec40g">Choose a file</label>
 <input id="file-violence-ec40g" name="evidence" type="file" accept="image/*,.pdf" required></div>
-<button class="btn" type="submit">Upload file</button>
+<button class="btn" data-draft-submit data-draft-key="violence/ec40g" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 </form></section>
 <section class="view" id="view-violence-eform">
@@ -486,7 +487,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <form class="panel ward-evidence-form" data-outcome="violence" data-kind="eform">
 <div class="field"><label for="file-violence-eform">Choose a file</label>
 <input id="file-violence-eform" name="evidence" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.csv" required></div>
-<button class="btn" type="submit">Upload file</button>
+<button class="btn" data-draft-submit data-draft-key="violence/eform" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 </form></section>
 <section class="view" id="view-violence-duplicate">
@@ -494,7 +495,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <form class="panel ward-evidence-form" data-outcome="violence" data-kind="duplicate">
 <div class="field"><label for="file-violence-duplicate">Choose a file</label>
 <input id="file-violence-duplicate" name="evidence" type="file" accept="image/*,.pdf" required></div>
-<button class="btn" type="submit">Upload file</button>
+<button class="btn" data-draft-submit data-draft-key="violence/duplicate" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 </form></section>
 <section class="view" id="view-violence-video">
@@ -502,22 +503,22 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <form class="panel ward-evidence-form" data-outcome="violence" data-kind="video">
 <div class="field"><label for="file-violence-video">Choose a file</label>
 <input id="file-violence-video" name="evidence" type="file" accept="video/*" required></div>
-<button class="btn" type="submit">Upload file</button>
+<button class="btn" data-draft-submit data-draft-key="violence/video" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 </form></section>
 <section class="view" id="view-expose">
   <h1>Expose</h1>
   <div class="ward-tile-grid expose">
-    <button class="ward-tile" type="button" data-go="expose-original">
+    <div class="draft-wrapper"><button class="ward-tile" type="button" data-draft-key="expose/original" data-go="expose-original">
       <span class="tile-mark" aria-hidden="true">↑</span>
       <span class="tile-arrow" aria-hidden="true">›</span>
       <strong>UPLOAD ORIGINAL COPY</strong>
-    </button>
-    <button class="ward-tile" type="button" data-go="expose-fake">
+    </button></div>
+    <div class="draft-wrapper"><button class="ward-tile" type="button" data-draft-key="expose/fake" data-go="expose-fake">
       <span class="tile-mark" aria-hidden="true">⧉</span>
       <span class="tile-arrow" aria-hidden="true">›</span>
       <strong>UPLOAD ALTERED/FAKE COPY</strong>
-    </button>
+    </button></div>
   </div>
 </section>
 <section class="view" id="view-expose-fake">
@@ -525,7 +526,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <form class="panel ward-evidence-form" data-outcome="expose" data-kind="fake">
 <div class="field"><label for="file-expose-fake">Choose a file</label>
 <input id="file-expose-fake" name="evidence" type="file" accept="image/*,.pdf" required></div>
-<button class="btn" type="submit">Upload file</button>
+<button class="btn" data-draft-submit data-draft-key="expose/fake" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 </form></section>
 <section class="view" id="view-expose-original">
@@ -533,7 +534,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 <form class="panel ward-evidence-form" data-outcome="expose" data-kind="original">
 <div class="field"><label for="file-expose-original">Choose a file</label>
 <input id="file-expose-original" name="evidence" type="file" accept="image/*,.pdf" required></div>
-<button class="btn" type="submit">Upload file</button>
+<button class="btn" data-draft-submit data-draft-key="expose/original" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 </form></section>
 <section class="view" id="view-submissions"><div class="panel results-list-panel"><div class="panelhead"><h2 id="submissionListTitle">Submitted polling-unit results</h2><div id="submissionSummary" class="muted">Loading polling units…</div></div><div id="backupRequestPanel" class="backup-request-panel" hidden></div><div id="submissionTable" class="pu-register"><div class="empty">Loading polling units…</div></div></div></section>
@@ -542,6 +543,7 @@ pre,code,kbd,samp,option,input::file-selector-button{font-family:var(--app-font)
 </div></main></div>
 <div class="modal" id="detailModal"><div class="modalbox"><div class="modalhead"><h2 id="detailTitle">Submission details</h2><button class="xbtn" id="closeDetail">Close</button></div><div id="detailContent"></div></div></div>
 <script type="module">
+import {startDrafts,resetDrafts,paintDrafts} from "./agent-draft-actions.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,collection,query,where,getDocs,getDocsFromServer,updateDoc,onSnapshot,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -557,7 +559,7 @@ function recName(d){return first(d?.name,d?.stateName,d?.lgaName,d?.wardName,d?.
 async function loadProfile(u){user=u;const [us,ag]=await Promise.all([getDoc(doc(db,'users',u.uid)),getDoc(doc(db,'electionAgents',u.uid))]);if(!us.exists()&&!ag.exists())throw Error('No THE EYES agent profile was found for this account.');profile=us.exists()?us.data():{};agent=ag.exists()?ag.data():profile;const role=String(first(agent.agentRole,profile.agentRole,agent.role,profile.role,'')).toLowerCase();if(!['ward_collation_agent','ward_collation'].includes(role))throw Error('This account is not registered as a Ward Collation Agent.');if(agent.active===false||profile.active===false||agent.status==='disabled'||profile.status==='disabled')throw Error('This account is disabled. Contact the Super Admin.');const stateCode=getVal('stateCode'),lgaCode=getVal('lgaCode'),wardCode=getVal('wardCode');if(!wardCode)throw Error('No wardCode is assigned to this account. Ask the Super Admin to correct the Ward Collation Agent assignment.');const [st,lg,wd]=await Promise.all([readGeo('geographyStates',stateCode),readGeo('geographyLGAs',lgaCode),readGeo('geographyWards',wardCode)]);const geo=agent.geography||profile.geography||{};assignment={stateCode,lgaCode,wardCode,state:first(geo.state,geo.stateName,agent.state,profile.state,recName(st)),lga:first(geo.lga,geo.lgaName,agent.lga,profile.lga,recName(lg)),ward:first(geo.ward,geo.wardName,agent.ward,profile.ward,recName(wd)),electionType:first(agent.electionType,profile.electionType,''),electionName:first(agent.electionName,profile.electionName,electionNames[agent.electionType],electionNames[profile.electionType],'')};
   const wardContext=[assignment.state,assignment.lga,assignment.ward].filter(Boolean).join(' · ') || assignment.wardCode;
   for (const id of ['wardEc8bContext','wardEc8bEFormContext','wardEc8bDuplicateContext']) if($(id)) $(id).textContent=wardContext;
-  for (const id of ['wardEc8bElectionType','wardEc8bEFormElection','wardEc8bDuplicateElection']) if($(id)) $(id).value=assignment.electionName || assignment.electionType || '';$('agentName').textContent=first(profile.fullName,agent.fullName,u.displayName,u.email);if($('welcomeName'))$('welcomeName').textContent=first(profile.fullName,agent.fullName,u.displayName,u.email,'Agent').split(' ')[0];$('wardTitle').textContent=assignment.ward||'Assigned Ward';$('wardAddress').textContent=[assignment.lga,assignment.state].filter(Boolean).join(' · ');$('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');startListeners()}
+  for (const id of ['wardEc8bElectionType','wardEc8bEFormElection','wardEc8bDuplicateElection']) if($(id)) $(id).value=assignment.electionName || assignment.electionType || '';$('agentName').textContent=first(profile.fullName,agent.fullName,u.displayName,u.email);if($('welcomeName'))$('welcomeName').textContent=first(profile.fullName,agent.fullName,u.displayName,u.email,'Agent').split(' ')[0];$('wardTitle').textContent=assignment.ward||'Assigned Ward';$('wardAddress').textContent=[assignment.lga,assignment.state].filter(Boolean).join(' · ');$('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');startListeners();startDrafts({...assignment,...ec8bAssignment(),uid:u.uid,role:'ward',username:profile.username||u.email||u.uid},()=>auth.currentUser?.uid)}
 const extraData={contacts:[],incidentArchive:[]};
 let directoryState='loading';
 const contactsFor=code=>{
@@ -2125,7 +2127,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 $('collationForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('saveCollationBtn');if(btn.disabled || wardFlag('COLLATION'))return;btn.disabled=true;btn.textContent='Saving…';try{if(!user||!assignment.wardCode)throw Error('Your assigned ward is not loaded.');const source=allSubmissions();const sourceIds=source.map(x=>({collection:x._collection,id:x.id}));const payload={recordType:'ward_collation',createdBy:user.uid,createdByName:first(profile.fullName,agent.fullName,user.displayName,user.email),createdAt:serverTimestamp(),collationDate:$('collationDate').value,reviewStatus:$('collationStatus').value,status:'submitted',electionType:assignment.electionType,electionName:assignment.electionName,stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,state:assignment.state,lga:assignment.lga,ward:assignment.ward,sourceCounts:{ec8a:data.ec8a.length,evidence:data.evidence.length,reports:data.reports.length,voteBuyingAlerts:data.alerts.length,backupRequests:data.backups.length,total:source.length},sourceSubmissionIds:sourceIds,wardTotals:{validVotes:$('totalValidVotes').value===''?null:Number($('totalValidVotes').value),rejectedBallots:$('totalRejectedVotes').value===''?null:Number($('totalRejectedVotes').value)},summary:$('collationSummary').value.trim(),discrepancies:$('discrepancies').value.trim(),sourceReviewed:$('sourceReviewed').checked,missingDeclared:$('missingDeclared').checked};payload.candidateId=ec8bAssignment().candidateId;await saveWardRecord(doc(db,'wardCollations',await fixedId([ec8bAssignment(),'COLLATION'])),payload);wardConfirmed('COLLATION');notice('collationNotice','Submitted successfully.');$('collationForm').reset();}catch(err){console.error(err);notice('collationNotice',err.code==='permission-denied'?'Firebase denied this save. Firestore Rules must permit assigned Ward Collation Agents to create wardCollations records scoped to their ward.':`Could not save ward collation: ${err.message||err}`,true)}finally{btn.disabled=Boolean(wardFlag('COLLATION'));paintWardLocks()}});
 
 async function logout(){unsubs.forEach(f=>f());unsubs=[];listenersStarted=false;await signOut(auth);window.location.replace('index.html')} 
-onAuthStateChanged(auth,async u=>{if(u && user && user.uid!==u.uid){$('appScreen').classList.add('hidden');location.reload();return;}
+onAuthStateChanged(auth,async u=>{resetDrafts();if(u && user && user.uid!==u.uid){$('appScreen').classList.add('hidden');location.reload();return;}
 if(!u){$('appScreen').classList.add('hidden');window.location.replace('index.html');return}try{await loadProfile(u)}catch(err){console.error('Ward dashboard startup failed:',err);$('appScreen').classList.remove('hidden');const content=document.querySelector('.content');if(content){content.innerHTML='<div class="panel"><h2>Unable to load Ward Collation Dashboard</h2><p class="sub" id="startupError"></p><button class="btn" id="returnLoginBtn" type="button">Return to login</button></div>';const msg=document.getElementById('startupError');if(msg)msg.textContent=err?.message||'An unexpected startup error occurred.';document.getElementById('returnLoginBtn')?.addEventListener('click',async()=>{await signOut(auth);window.location.replace('index.html')})}}});
 </script></body></html>
 

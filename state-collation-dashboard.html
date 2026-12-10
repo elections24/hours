@@ -91,7 +91,7 @@
 #stateSupportForm input,#stateSupportForm textarea{box-sizing:border-box;width:100%;font-size:16px}
 #stateSupportForm button{min-height:44px}
 #stateSupportStatus:empty{display:none}
-</style></head><body>
+</style><link rel="stylesheet" href="./manual-dashboard-drafts.css"></head><body>
 <div id="sessionLoading" class="session-loading">
   <p role="status">Opening your State Collation dashboard…</p>
   <button id="retryLoading" class="btn hidden" type="button" onclick="location.reload()">Retry loading</button>
@@ -102,10 +102,11 @@
 </script>
 <section id="loginView" class="login-wrap hidden"><form id="loginForm" class="login"><div class="brand">◉ THE EYES <small>Election Monitoring &amp; Reporting System</small></div><h1>State Collation</h1><p class="sub">This dashboard uses the account already signed in through the main THE EYES index page.</p><div id="loginNotice" class="notice"></div><button class="btn" type="button" onclick="location.replace('index.html')" style="width:100%;margin-top:12px">Return to main sign-in</button></form></section>
 <div id="appView" class="app hidden"><aside class="sidebar" id="sidebar"><div class="brand">◉ THE EYES <small>Election Monitoring System</small></div><div class="rolebox"><small>Signed in as</small><strong id="sideName">Loading…</strong><p id="sideScope">Loading assigned State…</p></div><nav class="nav"><button data-view="overview">▦ Overview</button><button class="active" data-view="lgas">▤ LGA Collations</button><button type="button" id="stateUploadMenu" aria-controls="view-uploads">↑ Upload</button><button data-view="backup">LGA Backup Requests</button><button data-view="results">▥ Consolidated Results</button><button data-view="submit">＋ Submit State Collation</button><button data-view="history">◷ Collation History</button><button data-view="profile">♙ My Profile</button></nav><div class="sidefoot">THE EYES · Restricted State access<br>Data is limited to your assigned State and election.</div></aside>
-<main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="menu" id="menuBtn">☰</button><strong id="topTitle">State overview</strong></div><div class="topright"><span class="pill">State Collation Agent Portal</span><span id="topName" class="muted"></span><button class="btn secondary" id="logoutBtn">Log out</button></div></header><div class="content">
+<main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="menu" id="menuBtn">☰</button><strong id="topTitle">State overview</strong></div><div class="topright"><span class="pill">State Collation Agent Portal</span><span id="topName" class="muted"></span><button class="btn secondary" id="logoutBtn">Log out</button></div><div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><dialog id="draftUnlock" aria-labelledby="draftPrompt"><form><h2 id="draftPrompt"></h2><p></p><label>Offline passphrase<input name="passphrase" type="password" required maxlength="128"></label><button type="submit">Continue</button> <button type="button" data-cancel>Cancel</button></form></dialog><div class="content">
 <section class="view" id="view-overview"><div class="eyebrow">Assigned collation area</div><h1 id="welcomeTitle">State Dashboard</h1><p class="sub">Review submitted Local Government collations and prepare the State collation record.</p><div class="assigned"><h2 id="stateTitle">Loading assigned State…</h2><p>State-level election collation</p><div class="geo"><div><small>Election</small><b id="electionTitle">—</b></div><div><small>Candidate</small><b id="candidateTitle">—</b></div><div><small>Assigned State code</small><b id="stateCodeTitle">—</b></div></div></div><div class="stats"><div class="stat"><small>Registered LGAs</small><strong id="statLgas">—</strong></div><div class="stat"><small>LGA collations received</small><strong id="statReceived">—</strong></div><div class="stat"><small>LGAs awaiting collation</small><strong id="statPending">—</strong></div><div class="stat"><small>Reported valid votes</small><strong id="statVotes">—</strong></div></div><div class="panel"><div class="panelhead"><h2>Local Government collation progress</h2><span class="tag">Live</span></div><div id="progressSummary" class="muted">Loading progress…</div><div id="progressTable" class="tablewrap" style="margin-top:12px"></div></div></section>
 <section class="view active" id="view-lgas"><div class="panel"><div class="panelhead"><h2>State Collation Dashboard</h2><div class="filters"><input id="lgaSearch" placeholder="Search Local Government…"><select id="lgaStatus"><option value="">All LGAs</option><option value="expose">Expose</option><option value="violence">Violence</option><option value="successful">Successful</option><option value="ec8c">EC8C received</option><option value="collation">Completed collation</option></select></div></div><div id="lgaCount" class="muted" style="margin:0 0 12px">Loading assigned LGAs…</div><p class="feed-notice" id="feedNotice" role="status"></p><div id="lgaTable" class="tablewrap"><div class="empty">Loading Local Government collation records…</div></div>
 <button type="button" class="btn" id="stateUploadButton" aria-controls="view-uploads" disabled><span>Upload</span><span aria-hidden="true">→</span></button>
+
 <button type="button" class="btn secondary state-support-toggle" id="stateSupportToggle" aria-expanded="false" aria-controls="stateSupportForm" disabled>Backup Request</button>
 <form id="stateSupportForm" hidden>
   <h2>Send a backup request</h2>
@@ -138,6 +139,7 @@
 <section class="view" id="view-profile"><div class="eyebrow">Account information</div><h1>My Profile</h1><div class="panel"><div class="detailgrid" id="profileGrid"></div></div></section><div class="footer">THE EYES · Election Monitoring &amp; Reporting System</div></div></main></div>
 <div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modalbox"><div class="modalhead"><span class="category-badge" id="detailCategory">Collation</span><button class="xbtn" id="closeDetail">Close</button></div><h2 id="detailTitle">LGA collation details</h2><p class="detail-scope" id="detailScope"></p><div id="detailContent"></div></div></div>
 <script type="module">
+import {startDrafts,resetDrafts,paintDrafts} from "./agent-draft-actions.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,collection,query,where,onSnapshot,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -424,7 +426,10 @@ function paintRegional(){
     const target=button.querySelector('span') || button;
     target.dataset.actionLabel ||= target.textContent;
     target.textContent=label?target.dataset.actionLabel+' · '+label:target.dataset.actionLabel;
-    if(label){button.dataset.savedItem='1';button.disabled=true;}
+    const awaiting=button.hasAttribute('data-draft-key')&&label&&label!=='Submitted';
+    if(awaiting)button.dataset.receiptCheck=label;
+    else delete button.dataset.receiptCheck;
+    if(label&&!awaiting){button.dataset.savedItem='1';button.disabled=true;}
     else if(button.dataset.savedItem){delete button.dataset.savedItem;button.disabled=false;}
   };
   for(const tile of uploadPanel.querySelectorAll('[data-action]'))update(tile,regionalState(uploadGroup+'/'+tile.dataset.action));
@@ -454,9 +459,9 @@ function showUploadMenu(group=''){
   $('uploadHeading').textContent=group?uploadGroups[group].label:'Upload';
   $('uploadScope').textContent=[assignment.state,assignment.electionName].filter(Boolean).join(' · ');
   uploadPanel.innerHTML='<div class="upload-grid">'+(group
-    ?Object.entries(uploadGroups[group].actions).map(([k,v])=>uploadTile(k,v)).join('')
+    ?Object.entries(uploadGroups[group].actions).map(([k,v])=>(k==='eform'?uploadTile(k,v):'<div class="draft-wrapper">'+uploadTile(k,v).replace('data-action=', 'data-draft-key="'+group+'/'+k+'" data-action=')+'</div>')).join('')
     :Object.entries(uploadGroups).map(([k,v])=>uploadTile(k,v.label,true)).join(''))+'</div>';
-  paintRegional();$('uploadHeading').focus();
+  paintRegional();paintDrafts();$('uploadHeading').focus();
 }
 function lineInputs(success){
   const txt=(key,label)=>'<label>'+label+'<input data-cell="'+key+'" maxlength="160"></label>';
@@ -490,11 +495,12 @@ function showUploadAction(action){
     '<label>Choose '+(action==='video'?'a video':'a photo or PDF')+'<input type="file" name="file" accept="'+(action==='video'?'video/*':'image/*,application/pdf,.pdf')+'" required></label>';
   uploadPanel.innerHTML='<form class="panel upload-entry"><fieldset class="upload-controls">'+content+
     '<button class="btn" type="submit">'+(eform?'Save '+formName+' E-Form':'Upload file')+'</button></fieldset><p role="status" class="upload-feedback"></p></form>';
+  if(!eform){const button=uploadPanel.querySelector('[type=submit]');button.dataset.draftKey=uploadGroup+'/'+action;button.dataset.draftSubmit='';}
   if(eform) {
     updateLines();
     if (!data.lgas.length) uploadPanel.querySelector('[role=status]').textContent='Waiting for the assigned LGA list. If it stays empty, return to the results table and refresh.';
   }
-  paintRegional();$('uploadHeading').focus();
+  paintRegional();paintDrafts();$('uploadHeading').focus();
 }
 function openStateUploads(){
   if($('stateUploadButton').disabled)return;
@@ -901,14 +907,14 @@ function watchBackupInbox() {
   });
 }
 $('retryBackupInbox').addEventListener('click', watchBackupInbox);
-async function loadProfile(u,session){const userSnap=await getDoc(doc(db,'users',u.uid)),userData=userSnap.exists()?userSnap.data():{};let agentData={};try{const agentSnap=await getDoc(doc(db,'electionAgents',u.uid));if(agentSnap.exists())agentData=agentSnap.data()}catch(err){console.warn('Could not read electionAgents; falling back to users profile.',err)}if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;user=u;const a=Object.keys(agentData).length?agentData:userData;const role=roleName(a)||roleName(userData);if(!['state_collation_agent','state_collation'].includes(role))throw new Error('This signed-in account is not assigned to the State Collation Agent role. Ask the Super Admin to check agentRole in electionAgents/{uid} or users/{uid}.');if(a.active===false||a.status==='disabled'||userData.active===false||userData.status==='disabled')throw new Error('Your account is disabled. Contact the Super Admin.');profile={...userData,...a};loadAssignment(a);supportPhone.value=typeof userData.phone==='string'?userData.phone:'';$('sideName').textContent=first(profile.fullName,u.displayName,u.email,'State Agent');$('sideScope').textContent=assignment.state;$('topName').textContent=first(profile.fullName,u.email,'');$('welcomeTitle').textContent=`${assignment.state} State Collation Dashboard`;$('stateTitle').textContent=assignment.state;$('stateCodeTitle').textContent=assignment.stateCode;$('electionTitle').textContent=assignment.electionName;$('candidateTitle').textContent=assignment.candidateName||'Not specified';$('collationDate').value=new Date().toISOString().slice(0,10);renderProfile();await loadData()}
+async function loadProfile(u,session){const userSnap=await getDoc(doc(db,'users',u.uid)),userData=userSnap.exists()?userSnap.data():{};let agentData={};try{const agentSnap=await getDoc(doc(db,'electionAgents',u.uid));if(agentSnap.exists())agentData=agentSnap.data()}catch(err){console.warn('Could not read electionAgents; falling back to users profile.',err)}if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;user=u;const a=Object.keys(agentData).length?agentData:userData;const role=roleName(a)||roleName(userData);if(!['state_collation_agent','state_collation'].includes(role))throw new Error('This signed-in account is not assigned to the State Collation Agent role. Ask the Super Admin to check agentRole in electionAgents/{uid} or users/{uid}.');if(a.active===false||a.status==='disabled'||userData.active===false||userData.status==='disabled')throw new Error('Your account is disabled. Contact the Super Admin.');profile={...userData,...a};loadAssignment(a);startDrafts({...assignment,uid:u.uid,role:'state',username:profile.username||u.email||u.uid},()=>auth.currentUser?.uid);supportPhone.value=typeof userData.phone==='string'?userData.phone:'';$('sideName').textContent=first(profile.fullName,u.displayName,u.email,'State Agent');$('sideScope').textContent=assignment.state;$('topName').textContent=first(profile.fullName,u.email,'');$('welcomeTitle').textContent=`${assignment.state} State Collation Dashboard`;$('stateTitle').textContent=assignment.state;$('stateCodeTitle').textContent=assignment.stateCode;$('electionTitle').textContent=assignment.electionName;$('candidateTitle').textContent=assignment.candidateName||'Not specified';$('collationDate').value=new Date().toISOString().slice(0,10);renderProfile();await loadData()}
 $('loginForm').addEventListener('submit',e=>e.preventDefault());$('logoutBtn').addEventListener('click',async()=>{unsubs.forEach(f=>f());await signOut(auth);window.location.replace('index.html')});let stateSession=0;
 function showSessionView(id) {
   for (const view of ['sessionLoading', 'loginView', 'appView']) {
     $(view).classList.toggle('hidden', view !== id);
   }
 }
-onAuthStateChanged(auth,async u=>{
+onAuthStateChanged(auth,async u=>{resetDrafts();
   clearBackupInbox(); resetOutgoingSupport();
   stopSavedItems();verifiedUploads=null;verifiedFinal=null;const session=++stateSession;
   uploadGroup=''; uploadAction=''; uploadBusy=false; pendingMedia=null;

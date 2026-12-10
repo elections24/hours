@@ -1,6 +1,6 @@
 // Only temporary routing data is handed to the setup screen. File contents,
 // passphrases and encryption keys stay out of session storage.
-import {depth,geoFields} from './evidence-types.js';
+import {depth,geoFields} from './manual-evidence-types.js';
 const storageKey='the-eyes:offline-setup:v1';
 const validity=10*60*1000;
 
