@@ -5,7 +5,7 @@ Extract the ZIP. Copy the HTML and JavaScript files together into the existing h
 
 Preparing a phone
 1. Open the published site in the agent's regular browser and sign in online. A polling-unit agent must first open their assigned dashboard to complete phone registration.
-2. Select Offline evidence, then Set up an agent for offline use. Choose a separate offline passphrase. Wait for “Ready for offline evidence.” Bookmark the Offline evidence page. Keep the passphrase safe. It is needed to decrypt saved files, including after restarting the phone.
+2. Open offline-evidence.html directly in the same browser and select Set up an agent for offline use. Choose a separate offline passphrase. Wait for “Ready for offline evidence.” Bookmark the Offline evidence page. Keep the passphrase safe. It is needed to decrypt saved files, including after restarting the phone.
 3. Before travelling, switch off data and Wi-Fi, reopen the bookmark, unlock it and confirm the assigned area. Private browsing and clearing site storage can remove queued evidence.
 
 Field use
