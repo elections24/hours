@@ -123,44 +123,38 @@ button.draft-sync:focus-visible{outline:2px solid #087551;outline-offset:2px;bor
 .evidence-actions>.draft-save:disabled{opacity:.6}
 @media(max-width:520px){.evidence-actions>button.btn{flex:1 1 7rem}}
 </style>
-<style>
-header.agent-header{height:auto;min-height:0;display:block!important;box-sizing:border-box;padding:0!important;background:#fff;border-bottom:1px solid #d8e6df;box-shadow:0 2px 10px #15392808;color:#193a2e}
-.agent-header .agent-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1rem;padding:.72rem clamp(.85rem,2.5vw,2rem);box-sizing:border-box}
-.agent-header .agent-identity{flex:1 1 13rem;min-width:0;display:grid;gap:.16rem;border-inline-start:3px solid #087451;padding-inline-start:.7rem}
-.agent-header .dashboard-name{color:#173a2c;font:700 clamp(1.04rem,2.2vw,1.32rem)/1.2 system-ui,sans-serif;letter-spacing:-.025em}
-.agent-header .signed-agent{color:#3b584c;font:550 .9rem/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
-.agent-header .signed-agent:empty,.agent-header .assigned-area:empty{display:none}
-.agent-header .assigned-area{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .45rem;color:#52685e;font:.77rem/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
-.agent-header .agent-controls{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:.3rem .6rem;min-width:0;max-width:100%;margin-inline-start:auto}
-.agent-header .agent-controls button{min-height:44px}
-.agent-header .agent-controls [data-drafts-header]{order:0;margin:0}
-.agent-header .agent-controls .header-brand{font:700 .72rem/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#456356}
-.agent-header.national-header .agent-bar{max-width:1250px;margin-inline:auto}
-.agent-header.national-header button{border:1px solid #b7d2c5;background:#eff7f3;color:#10583d;border-radius:.65rem;padding:.45rem .9rem;font-weight:650}
-@media(max-width:540px){
-  .agent-header .agent-bar{display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;padding:.65rem .85rem .4rem}
-  .agent-header .agent-controls{justify-content:flex-start;width:100%;gap:.3rem .45rem}
-  .agent-header .agent-controls [data-drafts-header]{margin-inline-start:auto}
-  .agent-header .agent-controls .header-brand{margin-inline-end:auto}
-}
-</style>
+
+
+
 
 <style>
-header.agent-header .agent-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.7rem 1rem;padding:.75rem clamp(.85rem,2.5vw,2rem)}
-.agent-header .agent-identity{grid-area:1/1;min-width:0}
-.agent-header .agent-controls{grid-area:1/2;justify-self:end;width:auto;justify-content:flex-end}
-.agent-header .draft-nav{grid-area:2/1/3/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(5rem,.65fr);width:min(100%,22rem);align-items:stretch;gap:.55rem}
-.agent-header .draft-nav [data-drafts-header]{width:100%;min-width:0;order:0;margin:0}
-.agent-header .draft-nav .draft-sync,.agent-header .draft-nav .header-back{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:44px;box-sizing:border-box;margin:0;border-radius:.7rem;font:650 .84rem/1.15 system-ui,sans-serif}
-.agent-header .draft-nav .draft-sync{padding:0;background:transparent;border:0}
-.agent-header .draft-nav .sync-face{width:100%;min-height:44px;justify-content:center;border-radius:.7rem;padding:.45rem .55rem;white-space:normal;text-align:center}
-.agent-header .draft-nav .header-back{gap:.45rem;border:1px solid #aec8bb;background:white;color:#174f3a;cursor:pointer}
-.agent-header .draft-nav .header-back::before{content:'←';font-size:1.05rem}
-.agent-header .draft-nav .header-back:hover:enabled{background:#edf6f0}
-.agent-header .draft-nav .header-back:disabled{color:#65766d;background:#f7faf8;border-color:#dce5df;cursor:default}
-.agent-header .draft-nav button:focus-visible{outline:2px solid #087551;outline-offset:2px}
-.agent-header .assigned-area{grid-column:1/-1}
-@media(max-width:540px){header.agent-header .agent-bar{gap:.5rem;padding:.6rem .85rem}.agent-header .draft-nav{width:100%}.agent-header .agent-controls{max-width:35vw;gap:.2rem}.agent-header .header-brand{display:none}}
+header.agent-header{display:block!important;height:auto;min-height:0;padding:0!important;background:#fff;color:#173b2c;border-bottom:1px solid #d6e3dc;box-shadow:none;box-sizing:border-box}
+.agent-header .agent-bar{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"identity controls" "actions actions";align-items:center;gap:.45rem .8rem;padding:.6rem clamp(.85rem,2.4vw,2rem)}
+.agent-header .agent-identity{grid-area:identity;min-width:0;border-inline-start:3px solid #14694c;padding-inline-start:.7rem;display:grid;gap:.2rem}
+.agent-header .dashboard-name{font:750 clamp(1.03rem,2vw,1.3rem)/1.22 system-ui,sans-serif;letter-spacing:-.025em;color:#193b2e}
+.agent-header .signed-agent{font:600 .92rem/1.28 system-ui,sans-serif;color:#43594f;overflow-wrap:anywhere}
+.agent-header .signed-agent:empty,.agent-header [hidden]{display:none!important}
+.agent-header .agent-controls{grid-area:controls;display:flex;flex-direction:column;align-items:flex-end;gap:.22rem;position:relative}
+.agent-header .agent-controls .header-menu,.agent-header .agent-controls .header-logout,.agent-header .header-back{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.27rem;min-height:44px;line-height:1.2;margin:0;border-radius:.65rem;font:700 .82rem/1.2 system-ui,sans-serif;cursor:pointer}
+.agent-header .agent-controls .header-menu{padding:.4rem .65rem;background:#fff;color:#176345;border:1px solid #d3ded8}
+.agent-header .agent-controls .header-logout{padding:.45rem .88rem;background:#08704e;color:white;border:1px solid #08704e;box-shadow:0 2px 5px #164e3815}
+.agent-header .draft-nav{grid-area:actions;display:grid;grid-template-columns:minmax(0,1.54fr) minmax(0,1fr);width:min(100%,32rem);align-items:stretch;gap:.55rem}
+.agent-header .draft-nav [data-drafts-header]{min-width:0;width:100%;order:0;margin:0}
+.agent-header .draft-nav button{box-sizing:border-box;width:100%;height:auto;min-height:44px;margin:0;border-radius:.7rem;font:650 .86rem/1.2 system-ui,sans-serif}
+.agent-header .draft-nav .draft-sync{padding:0;background:transparent;border:0;box-shadow:none}
+.agent-header .draft-nav .sync-face{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:.48rem;width:100%;min-height:44px;padding:.42rem .5rem;border-radius:.7rem;white-space:normal}
+.agent-header .draft-nav .draft-sync[data-state=empty] .sync-face{border:1px solid #cddbd4;background:#f0f6f2;color:#315243}
+.agent-header .draft-nav .header-back{border:1px solid #becec5;background:#fff;color:#20503c;padding:.45rem .65rem;gap:.48rem}
+.agent-header .header-back::before{content:'←'}
+.agent-header .draft-nav .header-back:disabled{opacity:1;color:#627269;background:#f7f9f8;border-color:#dce3df;cursor:default}
+.agent-header :is(button,summary):focus-visible{outline:2px solid #087451;outline-offset:2px}
+.agent-header summary{list-style:none}.agent-header summary::-webkit-details-marker{display:none}
+.agent-header .header-links{position:absolute;z-index:70;right:0;top:44px;display:grid;min-width:10.5rem;background:white;border:1px solid #cbdcd2;border-radius:.65rem;padding:.25rem;box-shadow:0 .4rem 1rem #16382d20}
+.agent-header .header-links button{font:600 .86rem/1.2 system-ui,sans-serif;color:#20503c;background:white;border:0;border-radius:.4rem;text-align:start;min-height:44px;padding:.5rem .75rem;cursor:pointer}
+.agent-header .header-links button:hover{background:#eef5f0}
+.agent-header.national-header .agent-bar{max-width:1250px;margin-inline:auto}
+@media(max-width:650px){.agent-header .draft-nav{width:100%}}
+@media(min-width:651px){.sidebar.header-collapsed{display:none}}
 </style>
 </head><body>
 <div id="sessionLoading" class="session-loading">
@@ -173,7 +167,7 @@ header.agent-header .agent-bar{display:grid;grid-template-columns:minmax(0,1fr) 
 </script>
 <section id="loginView" class="login-wrap hidden"><form id="loginForm" class="login"><div class="brand">◉ THE EYES <small>Election Monitoring &amp; Reporting System</small></div><h1>State Collation</h1><p class="sub">This dashboard uses the account already signed in through the main THE EYES index page.</p><div id="loginNotice" class="notice"></div><button class="btn" type="button" onclick="location.replace('index.html')" style="width:100%;margin-top:12px">Return to main sign-in</button></form></section>
 <div id="appView" class="app hidden"><aside class="sidebar" id="sidebar"><div class="brand">◉ THE EYES <small>Election Monitoring System</small></div><div class="rolebox"><small>Signed in as</small><strong id="sideName">Loading…</strong><p id="sideScope">Loading assigned State…</p></div><nav class="nav"><button data-view="overview">▦ Overview</button><button class="active" data-view="lgas">▤ LGA Collations</button><button type="button" id="stateUploadMenu" aria-controls="view-uploads">↑ Upload</button><button data-view="backup">LGA Backup Requests</button><button data-view="results">▥ Consolidated Results</button><button data-view="submit">＋ Submit State Collation</button><button data-view="history">◷ Collation History</button><button data-view="profile">♙ My Profile</button></nav><div class="sidefoot">THE EYES · Restricted State access<br>Data is limited to your assigned State and election.</div></aside>
-<main class="main"><header class="agent-header topbar" aria-label="State Dashboard"><div class="agent-bar"><div class="agent-identity"><strong class="dashboard-name">State Dashboard</strong><span class="signed-agent" id="topName"></span><span id="topTitle" hidden></span></div><div class="agent-controls"><button class="menu" id="menuBtn" aria-label="Open menu">☰</button><button class="btn secondary" id="logoutBtn">Log out</button></div><div class="draft-nav" role="group" aria-label="Drafts and navigation"><div data-drafts-header hidden><button class="draft-sync" type="button" data-state="loading" disabled><span class="sync-face"><span class="sync-glyph" aria-hidden="true"></span><span class="sync-label">Checking drafts</span><span class="sync-count" aria-hidden="true" hidden></span></span></button></div><button type="button" class="header-back" id="uploadBack" aria-label="Go back" disabled>Back</button></div></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><div class="content">
+<main class="main"><header class="agent-header topbar" aria-label="State Dashboard"><div class="agent-bar"><div class="agent-identity"><strong class="dashboard-name">State Dashboard</strong><span class="signed-agent" id="topName"></span><span id="topTitle" hidden></span></div><div class="agent-controls"><button class="header-menu" type="button" id="menuBtn" aria-label="Toggle navigation" aria-controls="sidebar"><span aria-hidden="true">☰</span> Menu</button><button class="header-logout" id="logoutBtn">Log out <span aria-hidden="true">↗</span></button></div><div class="draft-nav" role="group" aria-label="Drafts and navigation"><div data-drafts-header hidden><button class="draft-sync" type="button" data-state="loading" disabled><span class="sync-face"><span class="sync-glyph" aria-hidden="true"></span><span class="sync-label">Checking drafts</span><span class="sync-count" aria-hidden="true" hidden></span></span></button></div><button type="button" class="header-back" id="uploadBack" aria-label="Go back" disabled>Back</button></div></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><div class="content">
 <section class="view" id="view-overview"><div class="eyebrow">Assigned collation area</div><h1 id="welcomeTitle">State Dashboard</h1><p class="sub">Review submitted Local Government collations and prepare the State collation record.</p><div class="assigned"><h2 id="stateTitle">Loading assigned State…</h2><p>State-level election collation</p><div class="geo"><div><small>Election</small><b id="electionTitle">—</b></div><div><small>Candidate</small><b id="candidateTitle">—</b></div><div><small>Assigned State code</small><b id="stateCodeTitle">—</b></div></div></div><div class="stats"><div class="stat"><small>Registered LGAs</small><strong id="statLgas">—</strong></div><div class="stat"><small>LGA collations received</small><strong id="statReceived">—</strong></div><div class="stat"><small>LGAs awaiting collation</small><strong id="statPending">—</strong></div><div class="stat"><small>Reported valid votes</small><strong id="statVotes">—</strong></div></div><div class="panel"><div class="panelhead"><h2>Local Government collation progress</h2><span class="tag">Live</span></div><div id="progressSummary" class="muted">Loading progress…</div><div id="progressTable" class="tablewrap" style="margin-top:12px"></div></div></section>
 <section class="view active" id="view-lgas"><div class="panel"><div class="panelhead"><h2>State Collation Dashboard</h2><div class="filters"><input id="lgaSearch" placeholder="Search Local Government…"><select id="lgaStatus"><option value="">All LGAs</option><option value="expose">Expose</option><option value="violence">Violence</option><option value="successful">Successful</option><option value="ec8c">EC8C received</option><option value="collation">Completed collation</option></select></div></div><div id="lgaCount" class="muted" style="margin:0 0 12px">Loading assigned LGAs…</div><p class="feed-notice" id="feedNotice" role="status"></p><div id="lgaTable" class="tablewrap"><div class="empty">Loading Local Government collation records…</div></div>
 <button type="button" class="btn" id="stateUploadButton" aria-controls="view-uploads" disabled><span>Upload</span><span aria-hidden="true">→</span></button>
@@ -1795,7 +1789,7 @@ onAuthStateChanged(auth,async u=>{$('topName').textContent='';resetDrafts();
     showSessionView('loginView');
   }
 });
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.goto)));$('menuBtn').addEventListener('click',()=>$('sidebar').classList.toggle('open'));$('lgaSearch').addEventListener('input',renderLgas);$('lgaStatus').addEventListener('change',renderLgas);$('refreshBtn').addEventListener('click',loadData);$('closeDetail').addEventListener('click',()=>$('detailModal').classList.remove('show'));$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('show')});$('lgaTable').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.category)openEvidence(b.dataset.code,b.dataset.category,b.dataset.start);else if(b.dataset.record)openLga(b.dataset.record)});
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.goto)));$('menuBtn').addEventListener('click',()=>{const mobile=window.matchMedia('(max-width:650px)').matches;$('sidebar').classList.toggle(mobile?'open':'header-collapsed')});$('lgaSearch').addEventListener('input',renderLgas);$('lgaStatus').addEventListener('change',renderLgas);$('refreshBtn').addEventListener('click',loadData);$('closeDetail').addEventListener('click',()=>$('detailModal').classList.remove('show'));$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('show')});$('lgaTable').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.category)openEvidence(b.dataset.code,b.dataset.category,b.dataset.start);else if(b.dataset.record)openLga(b.dataset.record)});
 $('stateForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('saveStateBtn');if(btn.disabled || regionalState('final'))return;btn.disabled=true;btn.textContent='Saving…';try{if(!user||!assignment.stateCode)throw new Error('Your assigned State is not loaded.');const rows=eligibleLgaCollations();if(!rows.length)throw new Error('No eligible LGA collation records are available. Nothing can be submitted yet.');if(!$('confirmLgaReview').checked)throw new Error('Confirm that you have reviewed the Local Government records.');const t=totals();const sourceLgaCollationIds=rows.map(r=>({id:r.id,lgaCode:r.lgaCode,lga:r.lga||r.lgaName||''}));const payload={recordType:'state_collation',createdBy:user.uid,createdByName:first(profile.fullName,user.displayName,user.email),createdAt:serverTimestamp(),collationDate:$('collationDate').value,reviewStatus:$('reviewStatus').value,status:'submitted',electionType:assignment.electionType,electionName:assignment.electionName,candidateId:assignment.candidateId,candidateName:assignment.candidateName,stateCode:assignment.stateCode,state:assignment.state,sourceCounts:{lgas:rows.length,wards:t.wards},sourceLgaCollationIds,stateTotals:{validVotes:t.valid,rejectedBallots:t.rejected},summary:$('stateSummary').value.trim(),discrepancies:$('stateDiscrepancies').value.trim()};const id=await entryHash(new TextEncoder().encode(JSON.stringify([payload.createdBy,payload.stateCode,payload.lgaCode||'',payload.electionType,payload.candidateId,'final'])));
   await setDoc(doc(db,'stateCollations',id),payload);verifiedFinal=true;notice('stateNotice','Submitted successfully.');$('stateForm').reset();$('collationDate').value=new Date().toISOString().slice(0,10);$('validVotes').value=t.valid;$('rejectedVotes').value=t.rejected}catch(err){console.error(err);notice('stateNotice',err.code==='permission-denied'?'Firebase denied this save. Firestore Rules must permit this State Agent to create a stateCollations record for the assigned State.':`Could not save State collation: ${err.message||err}`,true)}finally{btn.disabled=Boolean(regionalState('final'));paintRegional()}});
 </script></body></html>
