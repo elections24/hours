@@ -92,8 +92,9 @@
 #stateSupportForm button{min-height:44px}
 #stateSupportStatus:empty{display:none}
 </style><style>
-[data-drafts-header]{display:inline-flex;align-items:center;gap:.5rem;border:1px solid #a9c6b8;background:#f0f7f3;color:#164e38;border-radius:.6rem;padding:.1rem .15rem .1rem .65rem;font:600 .84rem/1.25 system-ui;white-space:nowrap}
-[data-drafts-header] button{width:44px;min-height:44px;padding:0;border:0;border-radius:.45rem;background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center}
+[data-drafts-header]{display:inline-flex;align-items:center;gap:.5rem;border:1px solid #a9c6b8;background:#f0f7f3;color:#164e38;border-radius:.6rem;padding:0;font:600 .84rem/1.25 system-ui;white-space:nowrap}
+[data-drafts-header] button{width:auto;min-width:44px;min-height:44px;padding:.3rem .7rem;border:0;border-radius:.45rem;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:.65rem;font:inherit}
+[data-drafts-header] button:disabled{cursor:wait;opacity:.75}
 [data-drafts-header] button:focus-visible{outline:2px solid currentColor}
 [data-drafts-header][hidden],.draft-state[hidden],#draftFeedback[hidden]{display:none}
 .draft-state{display:block;font:600 .85rem/1.4 system-ui;color:#23583d;margin:.25rem 0 .55rem;text-align:start}
@@ -116,7 +117,7 @@
 </script>
 <section id="loginView" class="login-wrap hidden"><form id="loginForm" class="login"><div class="brand">◉ THE EYES <small>Election Monitoring &amp; Reporting System</small></div><h1>State Collation</h1><p class="sub">This dashboard uses the account already signed in through the main THE EYES index page.</p><div id="loginNotice" class="notice"></div><button class="btn" type="button" onclick="location.replace('index.html')" style="width:100%;margin-top:12px">Return to main sign-in</button></form></section>
 <div id="appView" class="app hidden"><aside class="sidebar" id="sidebar"><div class="brand">◉ THE EYES <small>Election Monitoring System</small></div><div class="rolebox"><small>Signed in as</small><strong id="sideName">Loading…</strong><p id="sideScope">Loading assigned State…</p></div><nav class="nav"><button data-view="overview">▦ Overview</button><button class="active" data-view="lgas">▤ LGA Collations</button><button type="button" id="stateUploadMenu" aria-controls="view-uploads">↑ Upload</button><button data-view="backup">LGA Backup Requests</button><button data-view="results">▥ Consolidated Results</button><button data-view="submit">＋ Submit State Collation</button><button data-view="history">◷ Collation History</button><button data-view="profile">♙ My Profile</button></nav><div class="sidefoot">THE EYES · Restricted State access<br>Data is limited to your assigned State and election.</div></aside>
-<main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="menu" id="menuBtn">☰</button><strong id="topTitle">State overview</strong></div><div class="topright"><span class="pill">State Collation Agent Portal</span><span id="topName" class="muted"></span><button class="btn secondary" id="logoutBtn">Log out</button></div><div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><div class="content">
+<main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="menu" id="menuBtn">☰</button><strong id="topTitle">State overview</strong></div><div class="topright"><span class="pill">State Collation Agent Portal</span><span id="topName" class="muted"></span><button class="btn secondary" id="logoutBtn">Log out</button></div><div data-drafts-header hidden><button type="button" title="Submit all pending drafts" aria-label="Submit all pending drafts"><output aria-live="polite"></output><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><div class="content">
 <section class="view" id="view-overview"><div class="eyebrow">Assigned collation area</div><h1 id="welcomeTitle">State Dashboard</h1><p class="sub">Review submitted Local Government collations and prepare the State collation record.</p><div class="assigned"><h2 id="stateTitle">Loading assigned State…</h2><p>State-level election collation</p><div class="geo"><div><small>Election</small><b id="electionTitle">—</b></div><div><small>Candidate</small><b id="candidateTitle">—</b></div><div><small>Assigned State code</small><b id="stateCodeTitle">—</b></div></div></div><div class="stats"><div class="stat"><small>Registered LGAs</small><strong id="statLgas">—</strong></div><div class="stat"><small>LGA collations received</small><strong id="statReceived">—</strong></div><div class="stat"><small>LGAs awaiting collation</small><strong id="statPending">—</strong></div><div class="stat"><small>Reported valid votes</small><strong id="statVotes">—</strong></div></div><div class="panel"><div class="panelhead"><h2>Local Government collation progress</h2><span class="tag">Live</span></div><div id="progressSummary" class="muted">Loading progress…</div><div id="progressTable" class="tablewrap" style="margin-top:12px"></div></div></section>
 <section class="view active" id="view-lgas"><div class="panel"><div class="panelhead"><h2>State Collation Dashboard</h2><div class="filters"><input id="lgaSearch" placeholder="Search Local Government…"><select id="lgaStatus"><option value="">All LGAs</option><option value="expose">Expose</option><option value="violence">Violence</option><option value="successful">Successful</option><option value="ec8c">EC8C received</option><option value="collation">Completed collation</option></select></div></div><div id="lgaCount" class="muted" style="margin:0 0 12px">Loading assigned LGAs…</div><p class="feed-notice" id="feedNotice" role="status"></p><div id="lgaTable" class="tablewrap"><div class="empty">Loading Local Government collation records…</div></div>
 <button type="button" class="btn" id="stateUploadButton" aria-controls="view-uploads" disabled><span>Upload</span><span aria-hidden="true">→</span></button>
@@ -636,30 +637,59 @@ function paused(job,role){
 }
 async function uploadDraft(context,slotKey,progress){
   return withQueueLock(context.id,async()=>{
-    if(context.isCurrent&&!context.isCurrent())throw Error('Sign in with the account that saved this evidence.');
     const job=(await jobsFor(context.id)).find(row=>row.slot===slotKey);
     if(!job)throw Error('There is no saved draft in this category.');
-    if(!isPending(job))return job.status;
-    if(!navigator.onLine)throw Error('You’re offline. Your draft is saved on this device.');
-    if(job.retryAt>Date.now())throw paused(job,context.p.role);
-    const slot=slots(context.p.role).find(row=>row.key===slotKey);
-    if(!slot)throw Error('This evidence category is unavailable for the current assignment.');
-    context.key??=await deviceKey(context.id);
-    const {send}=evidenceTransfer;
-    try{
-      await send(job,context.key,context.p,{...slot,template:job.template,storageRoute:slot.storageRoute||job.storageRoute},progress,context.registrationDocuments,context.receiptStatus);
-    }catch(err){
-      if(err.code!=='field/service-limit')throw err;
-      job.limitAttempts=Math.min((job.limitAttempts||0)+1,8);
-      const delay=Math.min(1800000,60000*2**(job.limitAttempts-1))+Math.floor(Math.random()*5000);
-      job.retryAt=Date.now()+Math.max(delay,err.retryAfterMs||0);
-      job.retryReason=err.message;
-      await checkpoint(job);
-      throw paused(job,context.p.role);
-    }
-    return (await jobsFor(context.id)).find(row=>row.id===job.id)?.status;
+    return sendLockedDraft(context,job,progress);
   });
 }
+
+async function sendLockedDraft(context,job,progress){
+  if(context.isCurrent&&!context.isCurrent())throw Error('Sign in with the account that saved this evidence.');
+  if(!isPending(job))return job.status;
+  if(!navigator.onLine)throw Error('You’re offline. Your draft is saved on this device.');
+  if(job.retryAt>Date.now())throw paused(job,context.p.role);
+  const slot=slots(context.p.role).find(row=>row.key===job.slot);
+  if(!slot)throw Error('This evidence category is unavailable for the current assignment.');
+  context.key??=await deviceKey(context.id);
+  const {send}=evidenceTransfer;
+  try{
+    await send(job,context.key,context.p,{...slot,template:job.template,storageRoute:slot.storageRoute||job.storageRoute},progress,context.registrationDocuments,context.receiptStatus);
+  }catch(err){
+    if(err.code!=='field/service-limit')throw err;
+    job.limitAttempts=Math.min((job.limitAttempts||0)+1,8);
+    const delay=Math.min(1800000,60000*2**(job.limitAttempts-1))+Math.floor(Math.random()*5000);
+    job.retryAt=Date.now()+Math.max(delay,err.retryAfterMs||0);
+    job.retryReason=err.message;
+    await checkpoint(job);
+    throw paused(job,context.p.role);
+  }
+  const saved=(await jobsFor(context.id)).find(row=>row.id===job.id);
+  if(!saved || isPending(saved))throw Error('The submission is still awaiting confirmation.');
+  return saved.status;
+}
+
+async function submitPendingDrafts(context,progress){
+  return withQueueLock(context.id,async()=>{
+    const drafts=(await jobsFor(context.id)).filter(isPending).sort((a,b)=>a.time-b.time);
+    if(!drafts.length)return 'There are no pending drafts for this assignment.';
+    if(!navigator.onLine)return 'You’re offline. Your drafts are saved on this device. Tap Pending drafts when you’re connected.';
+    let submitted=0,review=0;
+    for(const [index,job] of drafts.entries()){
+      const label='Draft '+(index+1)+' of '+drafts.length;
+      progress(label+' · Checking submission…');
+      try{
+        const status=await sendLockedDraft(context,job,message=>progress(label+' · '+message));
+        if(status==='Submitted')submitted++;
+        else review++;
+      }catch(error){
+        const remaining=drafts.length-submitted-review;
+        throw Error(submitted+' submitted · '+(review?review+' for review · ':'')+remaining+' pending. '+(error.message||'Upload interrupted. Tap Pending drafts to retry.'));
+      }
+    }
+    return submitted+' '+(submitted===1?'draft submitted.':'drafts submitted.')+(review?' '+review+' already submitted online. Local copies kept for review.':'');
+  });
+}
+
 async function smallerPhoto(f){
   const img=await createImageBitmap(f);
   try{
@@ -695,7 +725,7 @@ async function saveEvidence(context,s,original,compact,say){
     await addJob({id,owner:context.id,slot:s.key,template:s.template||false,storageRoute:!!s.storageRoute,meta,size:file.size,offset:0,time:Date.now(),status:'Queued on device',transferId:crypto.randomUUID()},payload);
   });
 }
-  return {isPending, draftLabel, deviceContext, olderDrafts, withQueueLock, uploadDraft, saveEvidence};
+  return {isPending, draftLabel, deviceContext, olderDrafts, withQueueLock, uploadDraft, submitPendingDrafts, saveEvidence};
 })();
 
 // agent-evidence-actions.js
@@ -703,7 +733,7 @@ const evidenceActions = (() => {
 const {offerSetup,forgetSetup} = deviceAssignment;
 const {jobsFor} = evidenceStore;
 const {slots} = evidenceTypes;
-const {isPending,draftLabel,saveEvidence,uploadDraft,deviceContext,olderDrafts} = evidenceQueue;
+const {isPending,draftLabel,saveEvidence,uploadDraft,submitPendingDrafts,deviceContext,olderDrafts} = evidenceQueue;
 
 let context, records=[], running=false, serial=0, readVersion=0;
 const header=document.querySelector('[data-drafts-header]');
@@ -792,7 +822,7 @@ async function save(control){
     const variant=control.dataset.draftVariant;
     const format=variant?{...slot,template:false,pdf:true,storageRoute:variant==='ward-storage'}:slot;
     await saveEvidence(c,format,file,false,msg=>{if(live(c))report(msg);});
-    if(live(c)){if(input.files?.[0]===file){input.value='';input.dispatchEvent(new Event('change',{bubbles:true}));}await read(c);report('Saved as draft. When you’re online, tap '+(c.p.role==='pu'?'Submit':'the upload button')+' to send it.');}
+    if(live(c)){if(input.files?.[0]===file){input.value='';input.dispatchEvent(new Event('change',{bubbles:true}));}await read(c);report('Saved as draft. When you’re online, tap '+(c.p.role==='pu'?'Submit':'the upload button')+' to send it, or tap Pending drafts to send all.');}
   }catch(e){if(live(c))report(errorText(e));}
   finally{running=false;refreshButton.disabled=false;if(live(c))paintDrafts();}
 }
@@ -826,7 +856,21 @@ function refresh(){
   const c=context;
   if(live(c))read(c).catch(e=>report(errorText(e)));
 }
-refreshButton.onclick=refresh;
+refreshButton.onclick=async()=>{
+  const c=context;
+  if(!live(c)||running)return;
+  running=true;
+  refreshButton.disabled=true;
+  paintDrafts();
+  try{
+    const result=await submitPendingDrafts(c,message=>{if(live(c))report(message);});
+    if(live(c))report(result);
+  }catch(error){if(live(c))report(errorText(error));}
+  finally{
+    running=false;refreshButton.disabled=false;
+    if(live(c))await read(c).catch(error=>report(errorText(error)));
+  }
+};
 for(const name of ['focus','online'])addEventListener(name,refresh);
 addEventListener('drafts-changed',()=>{
   const c=context;if(live(c))read(c).catch(e=>report(errorText(e)));
@@ -852,7 +896,7 @@ async function startDrafts(profile,getUid,registrationDocuments,receiptStatus){
     await read(c);
     if(!live(c))return;
     if(c.legacy?.length)report('Some older drafts need the original file. Choose each original again and tap Save as draft.');
-    else if(records.some(isPending))report('Saved drafts are on this device. Open the evidence category to submit your saved file.');
+    else if(records.some(isPending))report('Saved drafts are on this device. Tap Pending drafts to submit them all.');
     if(navigator.serviceWorker&&navigator.onLine)navigator.serviceWorker.register('./agent-evidence-sw.js').catch(()=>{if(live(c))report('Offline reopening is unavailable. Keep this dashboard open while saving drafts.');});
   }catch(e){if(version===serial){if(context)context.storageUnavailable=true;report('Unable to open drafts on this device. '+errorText(e));}}
 }

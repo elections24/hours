@@ -4,7 +4,7 @@ Publish all HTML, JS and CSS files from this ZIP together in the same HTTPS dire
 
 In the polling unit, ward, local government or state evidence screen, choose a file. Tap Submit (or Upload file) to send it directly, or Save as draft to store it on this device. New files are encrypted using a key stored by this browser for the signed-in assignment. Wait for “Saved as draft” before logging out.
 
-When connected again, sign in with the same agent account in the same browser on the same phone. Open the same evidence category and tap its upload button. The saved file is used without choosing the original again. The header refresh icon checks the pending count. Uploads start only when the agent requests them.
+When connected again, sign in with the same agent account in the same browser on the same phone. Open the same evidence category and tap its upload button. The saved file is used without choosing the original again. Tap the pending-drafts count or its arrow to submit all saved evidence for the current assignment, one file at a time. If the connection drops, tap it again when connected. Uploads start only when the agent requests them.
 
 If you reopen the site offline, open the cached offline page in the same signed-in tab. After logout, sign in online again. Choose the evidence category to save a file locally. Use Upload file for that category once signed in online. Files stay pending until the service confirms a submission. If another submission already exists, the queue keeps your local copy for review. Keep your originals until you see “Submitted”. Clearing the site's data removes local drafts.
 
