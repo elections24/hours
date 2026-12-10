@@ -1136,7 +1136,7 @@ function uploadTile(key,label,group=false){
   return '<button type="button" class="upload-tile" data-'+(group?'group':'action')+'="'+key+'"><span>'+label+'</span><span aria-hidden="true">›</span></button>';
 }
 function showUploadMenu(group=''){
-  uploadGroup=group; uploadAction=''; pendingMedia=null;
+  uploadGroup=group; uploadAction=''; pendingMedia=null;preparedVideo=null;
   switchView('uploads');
   $('uploadHeading').textContent=group?uploadGroups[group].label:'Upload';
   $('uploadScope').textContent=[assignment.lga,assignment.state,assignment.electionName].filter(Boolean).join(' · ');
@@ -1165,7 +1165,7 @@ function updateLines(){
 }
 function showUploadAction(action){
   if(isSubmitted(uploadGroup+'/'+action))return;
-  uploadAction=action; pendingMedia=null;
+  uploadAction=action; pendingMedia=null;preparedVideo=null;
   const eform=action==='eform', successful=uploadGroup==='successful';
   const label=uploadGroups[uploadGroup].actions[action], formName=successful?'EC8C':'EC40G';
   $('uploadHeading').textContent=eform?'Fill '+formName+' E-Form':label;
@@ -1175,7 +1175,7 @@ function showUploadAction(action){
     '<p class="muted">Enter the figures and details recorded on the paper form.</p><datalist id="uploadWardNames">'+data.wards.map(w=>'<option value="'+esc(recordName(w))+'"></option>').join('')+'</datalist>'+
     '<div id="uploadLines">'+lineInputs(successful)+'</div><button class="btn secondary" type="button" data-add>Add ward entry</button>'+
     '<div class="upload-fields"><label>Collation officer’s name<input name="officer" maxlength="160"></label><label>Remarks<textarea name="remarks" rows="2" maxlength="2000"></textarea></label></div>':
-    '<label>Choose '+(action==='video'?'a video':'a photo or PDF')+'<input type="file" name="file" accept="'+(action==='video'?'video/*':'image/*,application/pdf,.pdf')+'" required></label>';
+    '<label>Choose '+(action==='video'?'a video':'a photo or PDF')+'<input type="file" name="file" accept="'+(action==='video'?'video/*,.mp4,.m4v,.mov,.webm,.3gp,.mkv':'image/*,application/pdf,.pdf')+'" required></label>';
   uploadPanel.innerHTML='<form class="panel upload-entry"><fieldset class="upload-controls">'+content+
     '<button class="btn" type="submit">'+(eform?'Save '+formName+' E-Form':'Upload file')+'</button></fieldset><p role="status" class="upload-feedback"></p></form>';
   if(eform)updateLines();
@@ -1214,15 +1214,152 @@ function lgaEntryData(form){
   });
   return {formDate:form.elements.date.value,reference:form.elements.serial.value.trim(),officer:form.elements.officer.value.trim(),remarks:form.elements.remarks.value.trim(),entries};
 }
-async function uploadLgaFile(file,video){
+const evidenceLimit=100*1024*1024;
+let activeTransfer=null, preparedVideo=null;
+function videoType(file){
+  if(file.type.startsWith('video/'))return file.type;
+  if(file.type && file.type!=='application/octet-stream')return '';
+  const ext=file.name.split('.').pop().toLowerCase();
+  return ({mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm','3gp':'video/3gpp',mkv:'video/x-matroska'})[ext]||'';
+}
+function mediaSize(bytes){return (bytes/1024/1024).toLocaleString(undefined,{maximumFractionDigits:1})+' MiB';}
+function preparationError(){return Error('This device could not prepare the video. Export a smaller copy from your video editor (100 MiB or less), then select it here.');}
+uploadPanel.addEventListener('change',event=>{
+  if(event.target.name!=='file')return;
+  preparedVideo=null;pendingMedia=null;
+  const file=event.target.files[0],form=event.target.form;
+  const reduce=uploadAction==='video' && file && file.size>evidenceLimit;
+  form.querySelector('[type="submit"]').textContent=reduce?'Upload smaller video copy':'Upload file';
+  form.querySelector('[role=status]').textContent=file?(mediaSize(file.size)+(reduce?' · A smaller copy will be prepared on this device. Keep this page open. Your original stays on the phone.':'')):'';
+});
+function smallerVideo(file,form,signal,progress){
+  return new Promise((resolve,reject)=>{
+    const source=document.createElement('video'),canvas=document.createElement('canvas');
+    const AudioEngine=window.AudioContext||window.webkitAudioContext;
+    const choices=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp8,opus'];
+    const mime=window.MediaRecorder&&choices.find(type=>MediaRecorder.isTypeSupported(type));
+    if(!mime||!canvas.captureStream||!AudioEngine){reject(preparationError());return;}
+    const parts=[];
+    let audio,destination,stream,recorder,url,frame,watchdog,bytes=0,done=false,ended=false,previousTime=-1,previousPercent=-1,continueButton;
+    function finish(error,output){
+      if(done)return;
+      done=true;clearTimeout(watchdog);cancelAnimationFrame(frame);
+      signal.removeEventListener('abort',cancel);
+      document.removeEventListener('visibilitychange',visibility);
+      continueButton?.remove();source.onloadeddata=source.onerror=source.onended=null;
+      if(recorder&&recorder.state!=='inactive')recorder.stop();
+      source.pause();source.removeAttribute('src');source.load();source.remove();
+      stream?.getTracks().forEach(track=>track.stop());
+      destination?.stream.getTracks().forEach(track=>track.stop());
+      if(audio)audio.close().catch(()=>{});
+      if(url)URL.revokeObjectURL(url);
+      if(error)reject(error);else resolve(output);
+    }
+    function cancel(){finish(Error('Upload cancelled. Your video is still selected.'));}
+    function visibility(){if(document.hidden)finish(Error('Video preparation stopped when the page was hidden. Keep this page open and retry.'));}
+    function resetTimer(){clearTimeout(watchdog);watchdog=setTimeout(()=>finish(Error('Video preparation stalled. Retry with this page open or select a smaller copy.')),30000);}
+    if(signal.aborted){cancel();return;}
+    signal.addEventListener('abort',cancel,{once:true});
+    document.addEventListener('visibilitychange',visibility);
+    source.playsInline=true;source.preload='auto';
+    source.style.cssText='display:block;width:min(100%,20rem);max-height:12rem;margin:.75rem 0';
+    source.setAttribute('aria-label','Video being prepared');
+    form.querySelector('[role=status]').before(source);
+    source.onerror=()=>finish(preparationError());
+    source.onloadeddata=async()=>{
+      try{
+        source.onloadeddata=null;
+        const duration=source.duration;
+        if(!Number.isFinite(duration)||duration<=0||!source.videoWidth)throw preparationError();
+        const audioRate=96000;
+        const bitRate=Math.min(1800000,Math.floor(evidenceLimit*8*.84/duration)-audioRate);
+        if(bitRate<150000){finish(Error('This recording is too long to prepare clearly on this device. Export a copy under 100 MiB and select it here.'));return;}
+        const scale=Math.min(1,(bitRate<450000?640:1280)/Math.max(source.videoWidth,source.videoHeight));
+        canvas.width=Math.max(2,2*Math.round(source.videoWidth*scale/2));
+        canvas.height=Math.max(2,2*Math.round(source.videoHeight*scale/2));
+        const context=canvas.getContext('2d');
+        audio=new AudioEngine();
+        destination=audio.createMediaStreamDestination();
+        audio.createMediaElementSource(source).connect(destination);
+        // Mobile browsers may require a fresh tap after the receipt check has finished.
+        if(audio.state==='suspended'){
+          clearTimeout(watchdog);
+          await new Promise((allow,fail)=>{
+            continueButton=document.createElement('button');
+            continueButton.type='button';continueButton.className='btn secondary';
+            continueButton.textContent='Start smaller copy';
+            form.querySelector('[role=status]').textContent='Tap Start smaller copy to prepare the video with its audio.';
+            form.querySelector('[role=status]').after(continueButton);
+            continueButton.onclick=()=>{
+              continueButton.disabled=true;resetTimer();
+              audio.resume().then(allow,fail);
+            };
+            audio.addEventListener('statechange',()=>{if(audio.state==='running'||done)allow();});
+            signal.addEventListener('abort',allow,{once:true});
+          });
+          if(done)return;
+          continueButton.remove();resetTimer();
+        }
+        stream=canvas.captureStream(24);
+        stream.addTrack(destination.stream.getAudioTracks()[0]);
+        recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitRate,audioBitsPerSecond:audioRate});
+        recorder.ondataavailable=e=>{
+          if(done||!e.data.size)return;
+          bytes+=e.data.size;
+          if(bytes>evidenceLimit){finish(preparationError());return;}
+          parts.push(e.data);
+        };
+        recorder.onerror=()=>finish(preparationError());
+        recorder.onstop=()=>{
+          if(done)return;
+          if(!ended||!bytes){finish(preparationError());return;}
+          const type=mime.split(';')[0],ext=type==='video/mp4'?'mp4':'webm';
+          finish(null,new File(parts,file.name.replace(/\.[^.]*$/,'')+'-upload.'+ext,{type}));
+        };
+        function draw(){
+          if(done||ended)return;
+          context.drawImage(source,0,0,canvas.width,canvas.height);
+          if(source.currentTime>previousTime){
+            previousTime=source.currentTime;resetTimer();
+            const percent=Math.min(99,Math.floor(100*previousTime/duration));
+            if(percent!==previousPercent){previousPercent=percent;progress(percent);}
+          }
+          frame=requestAnimationFrame(draw);
+        }
+        source.onended=()=>{ended=true;recorder.stop();};
+        draw();recorder.start(1000);await source.play();
+      }catch{finish(preparationError());}
+    };
+    try{resetTimer();url=URL.createObjectURL(file);source.src=url;}
+    catch{finish(preparationError());}
+  });
+}
+function uploadLgaFile(file,video,signal,progress){
   const type=video?'video':'image';
-  const body=new FormData();body.append('file',file);body.append('upload_preset','Obaestate');body.append('folder','botas-photo/lga-evidence');
-  const response=await fetch('https://api.cloudinary.com/v1_1/hjdnytcb/'+type+'/upload',{method:'POST',body,signal:AbortSignal.timeout(300000)});
-  const result=await response.json();
-  if(!response.ok || !result.public_id || result.resource_type!==type || !result.secure_url?.startsWith('https://res.cloudinary.com/hjdnytcb/'+type+'/upload/')){
-    throw Error(result.error?.message || 'The file service could not confirm the upload.');
-  }
-  return {cloudinaryUrl:result.secure_url,cloudinaryPublicId:result.public_id,cloudinaryResourceType:type,fileName:file.name,fileSize:file.size,fileType:file.type||'application/pdf'};
+  const body=new FormData();
+  body.append('file',file);body.append('upload_preset','Obaestate');body.append('folder','botas-photo/lga-evidence');
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    let timer;
+    function abort(){xhr.abort();}
+    function resetTimer(){clearTimeout(timer);timer=setTimeout(()=>xhr.abort(),180000);}
+    if(signal.aborted){reject(Error('Upload cancelled.'));return;}
+    xhr.open('POST','https://api.cloudinary.com/v1_1/hjdnytcb/'+type+'/upload');
+    xhr.responseType='json';
+    xhr.upload.onprogress=e=>{resetTimer();if(e.lengthComputable)progress(Math.floor(100*e.loaded/e.total));};
+    xhr.upload.onload=resetTimer;
+    xhr.onload=()=>{
+      const r=xhr.response;
+      if(xhr.status<200||xhr.status>=300||!r?.public_id||r.resource_type!==type||!r.secure_url?.startsWith('https://res.cloudinary.com/hjdnytcb/'+type+'/upload/')){
+        reject(Error(r?.error?.message||'The file service could not confirm the upload. Retry with the selected file.'));return;
+      }
+      resolve({cloudinaryUrl:r.secure_url,cloudinaryPublicId:r.public_id,cloudinaryResourceType:type,fileName:file.name,fileSize:file.size,fileType:video?videoType(file):file.type||'application/pdf'});
+    };
+    xhr.onerror=()=>reject(Error('The file transfer was interrupted. Check your connection and retry.'));
+    xhr.onabort=()=>reject(Error(signal.aborted?'Upload cancelled.':'The transfer stopped making progress. Check your connection and retry.'));
+    xhr.onloadend=()=>{clearTimeout(timer);signal.removeEventListener('abort',abort);};
+    signal.addEventListener('abort',abort,{once:true});resetTimer();xhr.send(body);
+  });
 }
 async function entryHash(bytes){
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -1241,8 +1378,10 @@ uploadPanel.addEventListener('submit',async event=>{
     const {stateCode,lgaCode,electionType,candidateId}=assignment;
     const common={stateCode,lgaCode,electionType,candidateId,createdBy:uid,category:group,action};
     const file=eform?null:form.elements.file.files[0],video=action==='video';
-    if(!eform && (!file?.size || file.size>100*1024*1024))throw Error('Choose a non-empty file up to 100 MB.');
-    if(file && (video?!file.type.startsWith('video/'):!(file.type.startsWith('image/') || file.type==='application/pdf' || (!file.type && /\.pdf$/i.test(file.name)))))throw Error(video?'Choose a video file.':'Choose a photo or PDF.');
+    if(!eform&&!file)throw Error('Select a file to upload.');
+    if(file&&!file.size)throw Error('The selected file is empty. Choose the saved recording or another file.');
+    if(file&&!video&&file.size>evidenceLimit)throw Error('This file is '+mediaSize(file.size)+'. Choose a photo or PDF up to 100 MiB.');
+    if(file && (video?!videoType(file):!(file.type.startsWith('image/') || file.type==='application/pdf' || (!file.type && /\.pdf$/i.test(file.name)))))throw Error(video?'Choose a video file.':'Choose a photo or PDF.');
     feedback.textContent=eform?'Saving E-Form…':'Preparing file…';
     const manual=eform?lgaEntryData(form):null;
     const id=await stableReceiptId(common);
@@ -1255,7 +1394,28 @@ uploadPanel.addEventListener('submit',async event=>{
     if(file){
       feedback.textContent='Uploading file…';
       if(pendingMedia?.id!==id || pendingMedia.file!==file){
-        const media=await uploadLgaFile(file,video);
+        const transfer=new AbortController();
+        activeTransfer=transfer;
+        const cancel=document.createElement('button');
+        cancel.type='button';cancel.className='btn secondary';cancel.textContent='Cancel transfer';
+        cancel.onclick=()=>transfer.abort();feedback.after(cancel);
+        let media;
+        try{
+          let sendFile=file;
+          if(video&&file.size>evidenceLimit){
+            if(preparedVideo?.source!==file){
+              feedback.textContent='Preparing a smaller video copy…';
+              const copy=await smallerVideo(file,form,transfer.signal,p=>{feedback.textContent='Preparing smaller copy · '+p+'%';});
+              if(!sameSession()||transfer.signal.aborted)return;
+              preparedVideo={source:file,copy};
+            }
+            sendFile=preparedVideo.copy;
+          }
+          feedback.textContent='Uploading '+mediaSize(sendFile.size)+'…';
+          media=await uploadLgaFile(sendFile,video,transfer.signal,p=>{
+            feedback.textContent=p<100?'Uploading · '+p+'%':'File transferred. Waiting for confirmation…';
+          });
+        }finally{cancel.remove();if(activeTransfer===transfer)activeTransfer=null;}
         if(!sameSession())return;
         pendingMedia={id,media,file};
       }
@@ -1271,7 +1431,7 @@ uploadPanel.addEventListener('submit',async event=>{
     }
     if(!sameSession())return;
     markSubmitted(group+'/'+action);feedback.textContent='Submitted';
-    pendingMedia=null;saved=true;
+    pendingMedia=null;preparedVideo=null;saved=true;
   }catch(error){
     if(sameSession())feedback.textContent=error.code?'Submission could not be confirmed. Check your connection and account access, then retry.':(error.message || 'Please try again.');
   }finally{
@@ -1337,6 +1497,7 @@ async function logout(){unsubs.forEach(f=>f());unsubs=[];await signOut(auth);win
 $('logoutBtn').addEventListener('click',logout);
 onAuthStateChanged(auth,async u=>{
  completed.clear();$('saveLgaBtn').disabled=false;$('saveLgaBtn').textContent='Save LGA Collation';
+ activeTransfer?.abort();activeTransfer=null;preparedVideo=null;
  uploadSession++; uploadGroup=uploadAction=''; uploadBusy=false; pendingMedia=null;
  uploadPanel.replaceChildren();$('uploadBack').disabled=false;$('lgaUploadButton').disabled=true;
  if($('view-uploads').classList.contains('active'))switchView('wards');
