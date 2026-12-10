@@ -515,7 +515,8 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 </div>
 
 <script type="module">
-import {startDrafts,resetDrafts,paintDrafts} from "./device-draft-actions.js";
+import {startDrafts,resetDrafts,paintDrafts} from "./agent-evidence-actions.js";
+import {registrationFeed} from './pu-registration-feed.js';
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,updateDoc,collection,addDoc,serverTimestamp,onSnapshot,where,query} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -638,13 +639,14 @@ function createInstallationId(){
   const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
   return [...bytes].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-async function verifyOrRegisterThisDevice(user){
+async function verifyOrRegisterThisDevice(user,feed){
   const localKey=deviceStorageKey(user.uid);
   let localDeviceId="";
   try{localDeviceId=localStorage.getItem(localKey)||"";}
   catch(e){throw new Error("This browser cannot securely retain the device registration. Enable site storage and try again.");}
   const bindingRef=doc(db,DEVICE_BINDING_COLLECTION,user.uid);
-  const bindingSnap=await getDoc(bindingRef);
+  const bindingSnap=await feed.watch(DEVICE_BINDING_COLLECTION);
+  if(auth.currentUser!==user||feed!==activeRegistration)throw Error('The agent session changed.');
   if(bindingSnap.exists()){
     const binding=bindingSnap.data();
     if(binding.status!=="active"||!localDeviceId||binding.deviceId!==localDeviceId||binding.uid!==user.uid){
@@ -667,12 +669,16 @@ async function verifyOrRegisterThisDevice(user){
   }
 }
 
+let activeRegistration;
 async function loadAuthenticatedProfile(user){
   currentUser=user;
-  const [userSnap,agentSnap]=await Promise.all([
-    getDoc(doc(db,"users",user.uid)),
-    getDoc(doc(db,"electionAgents",user.uid))
-  ]);
+  const feed=registrationFeed(
+    (name,next,fail)=>onSnapshot(doc(db,name,user.uid),{includeMetadataChanges:true},next,fail),
+    (uid=user.uid)=>auth.currentUser===user&&uid===user.uid&&activeRegistration===feed
+  );
+  activeRegistration=feed;
+  const [userSnap,agentSnap]=await Promise.all([feed.watch('users'),feed.watch('electionAgents')]);
+  if(activeRegistration!==feed||auth.currentUser!==user)return;
   if(!agentSnap.exists())throw new Error("No electionAgents profile was found for this account. Ask the Super Admin to create the agent profile.");
   currentProfile=userSnap.exists()?userSnap.data():{};
   currentAgent=agentSnap.data();
@@ -681,12 +687,12 @@ async function loadAuthenticatedProfile(user){
   if(currentAgent.active===false||String(currentAgent.status||"").toLowerCase()==="disabled")throw new Error("This agent account is disabled. Contact the Super Admin.");
   if(String(currentAgent.agentRole||"").toLowerCase()!=="polling_unit_agent")throw new Error("This account is not assigned as a Polling Unit Agent.");
   if(!currentAgent.candidateId||!currentAgent.electionType)throw new Error("The Super Admin agent profile is missing its candidate or election assignment.");
-  await verifyOrRegisterThisDevice(user);
+  await verifyOrRegisterThisDevice(user,feed);
   await hydrateAssignment();
   if(!assignment.stateCode||!assignment.lgaCode||!assignment.wardCode||!assignment.pollingUnitCode||!assignment.pollingUnit)throw new Error("Your electionAgents profile does not contain a complete State, LGA, Ward and Polling Unit assignment. Contact the Super Admin.");
   displayAssignment();
   if(auth.currentUser?.uid!==user.uid)return;
-  startDrafts({...assignment,uid:user.uid,role:'pu',electionType:currentAgent.electionType,candidateId:agentCandidateId(),username:currentAgent.username||user.email||user.uid},()=>auth.currentUser?.uid);
+  startDrafts({...assignment,uid:user.uid,role:'pu',electionType:currentAgent.electionType,candidateId:agentCandidateId(),username:currentAgent.username||user.email||user.uid},()=>auth.currentUser?.uid,feed.documents,hasCurrentEvidenceReceipt);
   watchElectionStatus(user.uid);
   watchUploads(user.uid);
 }
@@ -841,14 +847,14 @@ function watchElectionStatus(uid) {
     displayStage();
   });
 }
-onAuthStateChanged(auth,async user=>{resetDrafts();
+onAuthStateChanged(auth,async user=>{activeRegistration?.close();activeRegistration=null;resetDrafts();
   stopElectionStatus();
   uploadState?.stops.forEach(stop=>stop());uploadState=null;
   savedStage = "Loading…";
   $("reportForm").reset();
   if(!user){navigationUid = "";window.location.replace("index.html");return}
   try{await loadAuthenticatedProfile(user);if(auth.currentUser?.uid === user.uid)startNavigation(user.uid)}
-  catch(error){console.error("Polling Unit Agent profile error:",error);alert(error.message||"Could not load your assigned profile.");await signOut(auth);window.location.replace("index.html")}
+  catch(error){if(auth.currentUser!==user)return;console.error("Polling Unit Agent profile error:",error);alert(error.message||"Could not load your assigned profile.");await signOut(auth);window.location.replace("index.html")}
 });
 
 
@@ -949,6 +955,14 @@ function paintUploads() {
     sharedEvidenceInput.disabled=sharedEvidenceSubmit.disabled;
   }
 }
+// null means the receipt query must be checked on the server before upload.
+function hasCurrentEvidenceReceipt(scope,key){
+  const state=uploadState;
+  if(!navigator.onLine||!state?.evidenceSnapshot||state.uid!==auth.currentUser?.uid||
+     !Object.entries(scope).every(([field,value])=>state.scope[field]===value))return null;
+  return state.saved.get('evidenceUploads')?.has(key)??null;
+}
+addEventListener('offline',()=>{if(uploadState)uploadState.evidenceSnapshot=false;});
 function watchUploads(uid){
   const scope={agentUid:uid,electionType:currentAgent.electionType,candidateId:agentCandidateId(),stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,pollingUnitCode:assignment.pollingUnitCode};
   const state={uid,scope,stops:[],saved:new Map(),busy:new Set(),errors:new Set(),legacy:new Set()};
@@ -957,12 +971,15 @@ function watchUploads(uid){
   for(const name of ['evidenceUploads','ec8aResults','pollingUnitReports','pollingUnitIncidentReports','backupRequests','voteBuyingAlerts']){
     const legacy=name==='pollingUnitIncidentReports';
     state.stops.push(onSnapshot(query(collection(db,name),...filters),{includeMetadataChanges:true},snapshot=>{
-      if(state!==uploadState || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites)return;
+      if(state!==uploadState)return;
+      if(name==='evidenceUploads')state.evidenceSnapshot=navigator.onLine&&!snapshot.metadata.fromCache&&!snapshot.metadata.hasPendingWrites;
+      if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
       const keys=new Set(snapshot.docs.map(d=>receiptItem(name,d.data())).filter(Boolean));
       if(legacy)state.legacy=keys;else state.saved.set(name,keys);
       state.errors.delete(name);paintUploads();
     },()=>{
       if(state!==uploadState || legacy)return;
+      if(name==='evidenceUploads')state.evidenceSnapshot=false;
       state.errors.add(name);paintUploads();
     }));
   }

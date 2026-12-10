@@ -11,3 +11,5 @@ If you reopen the site offline, open the cached offline page in the same signed-
 Drafts saved with the old passphrase stay on the device. To send them without the old passphrase, select the original files and save them again.
 
 To check before rollout, save with mobile data disabled, sign out, sign back in as the same agent, then upload from the same category. Verify the receipt and readable attachment on the receiving dashboard.
+
+If Firestore temporarily limits a submission, the on-screen time is the earliest retry. Reopen the same category and tap Submit on the polling-unit dashboard. The phone keeps the pending copy until it receives a server confirmation.
