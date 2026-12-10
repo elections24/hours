@@ -2,7 +2,28 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#094d39"><title>Offline evidence · THE EYES</title>
 <style>
 :root{font:100%/1.5 system-ui,sans-serif;color:#182e28;background:#f1f5f3}*{box-sizing:border-box}body{margin:0}header{background:#094d39;color:white;padding:.85rem max(1rem,calc((100% - 42rem)/2));display:flex;align-items:center;justify-content:space-between;gap:1rem}header strong{letter-spacing:.08em}main{max-width:44rem;margin:auto;padding:1rem}h1{font-size:clamp(1.7rem,5vw,2.45rem);margin:.5rem 0}h2{font-size:1.18rem;margin:0 0 .65rem}p{margin:.35rem 0 .85rem}.panel{background:white;border:1px solid #cfdbd5;border-radius:14px;padding:clamp(1rem,3vw,1.5rem);margin:1rem 0}label{display:block;font-weight:650;margin:.8rem 0 .25rem}input,select{width:100%;padding:.7rem;border:1px solid #899f95;border-radius:7px;font:inherit;color:inherit;background:white}input[type=checkbox]{width:auto}button,.link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:8px;background:#096548;color:white;padding:.55rem .95rem;font:inherit;font-weight:650;cursor:pointer;margin:.55rem .3rem 0 0;text-decoration:none}button.secondary,.link{color:#125640;background:#e8f1ed}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #bb7c12;outline-offset:3px}small,.muted{color:#4b6258}ul{list-style:none;padding:0}li{padding:.7rem 0;border-bottom:1px solid #dbe4df;overflow-wrap:anywhere}li strong,li small{display:block}#status{font-weight:600;overflow-wrap:anywhere}[hidden]{display:none!important}fieldset{border:0;padding:0;margin:0}details{margin-top:.75rem}summary{cursor:pointer;color:#125640;font-weight:650}
-</style></head><body><header><strong>THE EYES</strong><button type="button" id="refreshDrafts" hidden aria-label="Submit all pending drafts" title="Submit all pending drafts"><span id="pendingCount"></span> ↻</button><span id="connection"></span></header><main>
+header{flex-wrap:wrap;column-gap:.65rem;row-gap:0}header .draft-sync:focus-visible{outline-color:white}
+[data-drafts-header]{display:inline-flex;align-items:center;max-width:100%;background:transparent;padding:0;border:0}
+button.draft-sync{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;width:auto;min-width:44px;min-height:44px;max-width:100%;margin:0;padding:5px 0;background:transparent;border:0;box-shadow:none;color:#164936;font:600 .82rem/1.2 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.draft-sync .sync-face{display:inline-flex;align-items:center;gap:.48rem;min-height:32px;box-sizing:border-box;border:1px solid #cdded5;border-radius:999px;background:#f1f6f3;color:#315c49;padding:.35rem .75rem}
+.draft-sync .sync-glyph{box-sizing:border-box;display:grid;place-items:center;width:16px;height:16px;flex:none;font:700 15px/1 system-ui}
+.draft-sync .sync-glyph::before{content:'↑'}
+.draft-sync[data-state=empty] .sync-glyph::before{content:'✓'}
+.draft-sync[data-state=offline] .sync-glyph::before{content:'↓'}
+.draft-sync[data-state=unavailable] .sync-glyph::before{content:'!'}
+.draft-sync[data-state=ready] .sync-face{background:#086346;color:white;border-color:#086346}
+.draft-sync[data-state=ready]:enabled:hover .sync-face{background:#064d38}
+.draft-sync[data-state=ready]:active .sync-face{background:#043f2d}
+.draft-sync .sync-count{min-width:1.35rem;box-sizing:border-box;border-radius:999px;padding:.12rem .35rem;text-align:center;background:#dbeae2;color:#154632;font-size:.74rem;font-variant-numeric:tabular-nums}
+.draft-sync[data-state=ready] .sync-count{background:white;color:#07563b}
+.draft-sync[data-state=sending] .sync-glyph,.draft-sync[data-state=loading] .sync-glyph{width:14px;height:14px;border:2px solid #a9cabb;border-top-color:#215b40;border-radius:50%;animation:draft-sync-turn 1s linear infinite}
+.draft-sync:is([data-state=sending],[data-state=loading]) .sync-glyph::before{content:none}
+button.draft-sync:disabled{opacity:1;cursor:default}
+button.draft-sync:focus-visible{outline:2px solid #087551;outline-offset:2px;border-radius:999px}
+.draft-sync .sync-count[hidden]{display:none}
+@keyframes draft-sync-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.draft-sync .sync-glyph{animation:none!important}}
+</style></head><body><header><strong>THE EYES</strong><button id="refreshDrafts" class="draft-sync" hidden type="button" data-state="loading" disabled><span class="sync-face"><span class="sync-glyph" aria-hidden="true"></span><span class="sync-label">Checking drafts</span><span class="sync-count" aria-hidden="true" hidden></span></span></button><span id="connection"></span></header><main>
 <h1>Offline evidence</h1><p id="status" role="status" aria-live="polite">Opening device storage…</p>
 <section id="gate" hidden><a class="link" href="index.html?offline=1">Sign in to your agent account</a></section>
 <section id="work" hidden><p id="assignment"></p><form class="panel" id="capture"><fieldset><h2>Save evidence</h2><label for="slot">Evidence category</label><select id="slot"></select><label for="file">Evidence file</label><input type="file" id="file" required><p id="fileHint" class="muted"></p><label id="photoChoice" hidden><input type="checkbox" id="compact"> Save a smaller photo for transfer</label><button id="saveDraft" type="submit" class="secondary">Save as draft</button> <button id="sync" type="button">Upload file</button><p id="savedState" role="status"></p></fieldset></form>

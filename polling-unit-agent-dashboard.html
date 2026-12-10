@@ -136,10 +136,26 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 .action-card:disabled{opacity:.65;cursor:default}.receipt-label:not(:empty){display:block;color:#465c55;font-weight:700;margin-top:5px}
 </style>
 <style>
-[data-drafts-header]{display:inline-flex;align-items:center;gap:.5rem;border:1px solid #a9c6b8;background:#f0f7f3;color:#164e38;border-radius:.6rem;padding:0;font:600 .84rem/1.25 system-ui;white-space:nowrap}
-[data-drafts-header] button{width:auto;min-width:44px;min-height:44px;padding:.3rem .7rem;border:0;border-radius:.45rem;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:.65rem;font:inherit}
-[data-drafts-header] button:disabled{cursor:wait;opacity:.75}
-[data-drafts-header] button:focus-visible{outline:2px solid currentColor}
+[data-drafts-header]{display:inline-flex;align-items:center;max-width:100%;background:transparent;padding:0;border:0}
+button.draft-sync{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;width:auto;min-width:44px;min-height:44px;max-width:100%;margin:0;padding:5px 0;background:transparent;border:0;box-shadow:none;color:#164936;font:600 .82rem/1.2 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.draft-sync .sync-face{display:inline-flex;align-items:center;gap:.48rem;min-height:32px;box-sizing:border-box;border:1px solid #cdded5;border-radius:999px;background:#f1f6f3;color:#315c49;padding:.35rem .75rem}
+.draft-sync .sync-glyph{box-sizing:border-box;display:grid;place-items:center;width:16px;height:16px;flex:none;font:700 15px/1 system-ui}
+.draft-sync .sync-glyph::before{content:'↑'}
+.draft-sync[data-state=empty] .sync-glyph::before{content:'✓'}
+.draft-sync[data-state=offline] .sync-glyph::before{content:'↓'}
+.draft-sync[data-state=unavailable] .sync-glyph::before{content:'!'}
+.draft-sync[data-state=ready] .sync-face{background:#086346;color:white;border-color:#086346}
+.draft-sync[data-state=ready]:enabled:hover .sync-face{background:#064d38}
+.draft-sync[data-state=ready]:active .sync-face{background:#043f2d}
+.draft-sync .sync-count{min-width:1.35rem;box-sizing:border-box;border-radius:999px;padding:.12rem .35rem;text-align:center;background:#dbeae2;color:#154632;font-size:.74rem;font-variant-numeric:tabular-nums}
+.draft-sync[data-state=ready] .sync-count{background:white;color:#07563b}
+.draft-sync[data-state=sending] .sync-glyph,.draft-sync[data-state=loading] .sync-glyph{width:14px;height:14px;border:2px solid #a9cabb;border-top-color:#215b40;border-radius:50%;animation:draft-sync-turn 1s linear infinite}
+.draft-sync:is([data-state=sending],[data-state=loading]) .sync-glyph::before{content:none}
+button.draft-sync:disabled{opacity:1;cursor:default}
+button.draft-sync:focus-visible{outline:2px solid #087551;outline-offset:2px;border-radius:999px}
+.draft-sync .sync-count[hidden]{display:none}
+@keyframes draft-sync-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.draft-sync .sync-glyph{animation:none!important}}
 [data-drafts-header][hidden],.draft-state[hidden],#draftFeedback[hidden]{display:none}
 .draft-state{display:block;font:600 .85rem/1.4 system-ui;color:#23583d;margin:.25rem 0 .55rem;text-align:start}
 .draft-feedback{font:.9rem/1.5 system-ui;color:#163f2e;background:#edf5ef;padding:.5rem 1rem;margin:0;overflow-wrap:anywhere}
@@ -170,7 +186,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <div class="topbar-title" id="topTitle">Polling Unit Agent</div>
   </div>
   <div class="top-actions"><button class="top-logout" id="topLogoutBtn" type="button">Log out ↗</button></div>
-<div data-drafts-header hidden><button type="button" title="Submit all pending drafts" aria-label="Submit all pending drafts"><output aria-live="polite"></output><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p>
+<div data-drafts-header hidden><button class="draft-sync" type="button" data-state="loading" disabled><span class="sync-face"><span class="sync-glyph" aria-hidden="true"></span><span class="sync-label">Checking drafts</span><span class="sync-count" aria-hidden="true" hidden></span></span></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p>
 <div class="content">
 <section class="view-section active" id="view-dashboard">
   <h1>Welcome, <span id="welcomeName">…</span>.</h1>
@@ -1051,7 +1067,7 @@ async function submitPendingDrafts(context,progress){
   return withQueueLock(context.id,async()=>{
     const drafts=(await jobsFor(context.id)).filter(isPending).sort((a,b)=>a.time-b.time);
     if(!drafts.length)return 'There are no pending drafts for this assignment.';
-    if(!navigator.onLine)return 'You’re offline. Your drafts are saved on this device. Tap Pending drafts when you’re connected.';
+    if(!navigator.onLine)return 'You’re offline. Your drafts are saved on this device. Tap Sync drafts when you’re connected.';
     let submitted=0,review=0;
     for(const [index,job] of drafts.entries()){
       const label='Draft '+(index+1)+' of '+drafts.length;
@@ -1062,7 +1078,7 @@ async function submitPendingDrafts(context,progress){
         else review++;
       }catch(error){
         const remaining=drafts.length-submitted-review;
-        throw Error(submitted+' submitted · '+(review?review+' for review · ':'')+remaining+' pending. '+(error.message||'Upload interrupted. Tap Pending drafts to retry.'));
+        throw Error(submitted+' submitted · '+(review?review+' for review · ':'')+remaining+' pending. '+(error.message||'Upload interrupted. Tap Sync drafts to retry.'));
       }
     }
     return submitted+' '+(submitted===1?'draft submitted.':'drafts submitted.')+(review?' '+review+' already submitted online. Local copies kept for review.':'');
@@ -1114,9 +1130,30 @@ const {jobsFor} = evidenceStore;
 const {slots} = evidenceTypes;
 const {isPending,draftLabel,saveEvidence,uploadDraft,submitPendingDrafts,deviceContext,olderDrafts} = evidenceQueue;
 
+function paintSyncButton(button, pending, {sending=false, busy=false, unavailable=false}={}){
+  const state = unavailable ? 'unavailable' : sending ? 'sending' : pending == null ? 'loading'
+    : pending === 0 ? 'empty' : navigator.onLine ? 'ready' : 'offline';
+  const labels = {ready:'Sync drafts', sending:'Syncing', empty:'No pending drafts',
+    offline:'Saved offline', loading:'Checking drafts', unavailable:'Drafts unavailable'};
+  const label = labels[state];
+  const hasCount = pending > 0;
+  const count = button.querySelector('.sync-count');
+  count.textContent = hasCount ? String(pending) : '';
+  count.hidden = !hasCount;
+  button.querySelector('.sync-label').textContent = label;
+  button.dataset.state = state;
+  button.disabled = state !== 'ready' || busy;
+  button.setAttribute('aria-busy', String(sending));
+  const quantity = pending+' pending '+(pending===1?'draft':'drafts');
+  const description = state==='ready' ? 'Sync drafts. Submit '+quantity
+    : hasCount ? label+'. '+quantity : label;
+  button.setAttribute('aria-label', description);
+  button.title = description;
+}
+
 let context, records=[], running=false, serial=0, readVersion=0;
 const header=document.querySelector('[data-drafts-header]');
-const count=header.querySelector('output');
+let syncing=null;
 const refreshButton=header.querySelector('button');
 const feedback=document.getElementById('draftFeedback');
 let currentUid=()=>null;
@@ -1127,6 +1164,8 @@ const errorText=e=>e.name==='QuotaExceededError'?'Device storage is full. Free s
 
 function paintDrafts(){
   if(!live(context))return;
+  paintSyncButton(refreshButton,context.ready?records.filter(isPending).length:null,
+    {sending:syncing===context,busy:running,unavailable:context.storageUnavailable});
   for(const button of document.querySelectorAll('[data-draft-key]')){
     const key=button.dataset.draftKey;
     const row=records.find(j=>j.slot===key);
@@ -1169,8 +1208,6 @@ async function read(c){
   if(!live(c)||n!==readVersion)return;
   c.legacy=legacy;
   records=rows;c.ready=true;
-  const total=rows.filter(isPending).length;
-  count.textContent=total+' pending '+(total===1?'draft':'drafts');
   paintDrafts();
 }
 function inputFor(button){
@@ -1201,7 +1238,7 @@ async function save(control){
     const variant=control.dataset.draftVariant;
     const format=variant?{...slot,template:false,pdf:true,storageRoute:variant==='ward-storage'}:slot;
     await saveEvidence(c,format,file,false,msg=>{if(live(c))report(msg);});
-    if(live(c)){if(input.files?.[0]===file){input.value='';input.dispatchEvent(new Event('change',{bubbles:true}));}await read(c);report('Saved as draft. When you’re online, tap '+(c.p.role==='pu'?'Submit':'the upload button')+' to send it, or tap Pending drafts to send all.');}
+    if(live(c)){if(input.files?.[0]===file){input.value='';input.dispatchEvent(new Event('change',{bubbles:true}));}await read(c);report('Saved as draft. When you’re online, tap '+(c.p.role==='pu'?'Submit':'the upload button')+' to send it, or tap Sync drafts to send all.');}
   }catch(e){if(live(c))report(errorText(e));}
   finally{running=false;refreshButton.disabled=false;if(live(c))paintDrafts();}
 }
@@ -1239,18 +1276,18 @@ refreshButton.onclick=async()=>{
   const c=context;
   if(!live(c)||running)return;
   running=true;
-  refreshButton.disabled=true;
+  syncing=c;
   paintDrafts();
   try{
     const result=await submitPendingDrafts(c,message=>{if(live(c))report(message);});
     if(live(c))report(result);
   }catch(error){if(live(c))report(errorText(error));}
   finally{
-    running=false;refreshButton.disabled=false;
+    running=false;syncing=null;
     if(live(c))await read(c).catch(error=>report(errorText(error)));
   }
 };
-for(const name of ['focus','online'])addEventListener(name,refresh);
+for(const name of ['focus','online','offline'])addEventListener(name,refresh);
 addEventListener('drafts-changed',()=>{
   const c=context;if(live(c))read(c).catch(e=>report(errorText(e)));
 });
@@ -1271,13 +1308,13 @@ async function startDrafts(profile,getUid,registrationDocuments,receiptStatus){
     if(new URLSearchParams(location.search).get('offline')==='1'){
       location.replace('device-evidence.html');return;
     }
-    header.hidden=false;count.textContent='Checking drafts…';
+    header.hidden=false;paintDrafts();
     await read(c);
     if(!live(c))return;
     if(c.legacy?.length)report('Some older drafts need the original file. Choose each original again and tap Save as draft.');
-    else if(records.some(isPending))report('Saved drafts are on this device. Tap Pending drafts to submit them all.');
+    else if(records.some(isPending))report('Saved drafts are on this device. Tap Sync drafts to submit them all.');
     if(navigator.serviceWorker&&navigator.onLine)navigator.serviceWorker.register('./agent-evidence-sw.js').catch(()=>{if(live(c))report('Offline reopening is unavailable. Keep this dashboard open while saving drafts.');});
-  }catch(e){if(version===serial){if(context)context.storageUnavailable=true;report('Unable to open drafts on this device. '+errorText(e));}}
+  }catch(e){if(version===serial){if(context){context.storageUnavailable=true;paintDrafts();}report('Unable to open drafts on this device. '+errorText(e));}}
 }
   return {paintDrafts, resetDrafts, startDrafts};
 })();
