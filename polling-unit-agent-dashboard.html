@@ -135,7 +135,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 .page-dashboard-action .btn{min-width:190px;}
 .action-card:disabled{opacity:.65;cursor:default}.receipt-label:not(:empty){display:block;color:#465c55;font-weight:700;margin-top:5px}
 </style>
-<link rel="stylesheet" href="./dashboard-drafts.css"></head>
+<link rel="stylesheet" href="./manual-dashboard-drafts.css"></head>
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar">
@@ -155,7 +155,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
     <div class="topbar-title" id="topTitle">Polling Unit Agent</div>
   </div>
   <div class="top-actions"><button class="top-logout" id="topLogoutBtn" type="button">Log out ↗</button></div>
-<div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh and send pending drafts" aria-label="Refresh and send pending drafts"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><dialog id="draftUnlock" aria-labelledby="draftPrompt"><form><h2 id="draftPrompt"></h2><p></p><label>Offline passphrase<input name="passphrase" type="password" required maxlength="128"></label><button type="submit">Continue</button> <button type="button" data-cancel>Cancel</button></form></dialog>
+<div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><dialog id="draftUnlock" aria-labelledby="draftPrompt"><form><h2 id="draftPrompt"></h2><p></p><label>Offline passphrase<input name="passphrase" type="password" required maxlength="128"></label><button type="submit">Continue</button> <button type="button" data-cancel>Cancel</button></form></dialog>
 <div class="content">
 <section class="view-section active" id="view-dashboard">
   <h1>Welcome, <span id="welcomeName">…</span>.</h1>
@@ -179,7 +179,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   </div>
   <div class="cards">
     <button class="action-card primary" data-open="upload"><span class="action-icon">↑</span><span class="action-text"><strong>Upload</strong><small>Submit election results and evidence</small></span><span class="chevron">›</span></button>
-    <a class="action-card" style="text-decoration:none;color:inherit" href="offline-evidence.html"><span class="action-icon" aria-hidden="true">↓</span><span class="action-text"><strong>Offline evidence</strong><small>Save on this phone and synchronise later</small></span><span class="arrow" aria-hidden="true">›</span></a>
+    <a class="action-card" style="text-decoration:none;color:inherit" href="manual-evidence.html"><span class="action-icon" aria-hidden="true">↓</span><span class="action-text"><strong>Offline evidence</strong><small>Save on this phone and synchronise later</small></span><span class="arrow" aria-hidden="true">›</span></a>
     <button class="action-card" data-open="upload-report"><span class="action-icon">▤</span><span class="action-text"><strong>Election Status</strong><small>Update the stage reached at your polling unit</small></span><span class="chevron">›</span></button>
     <button class="action-card" data-open="backup"><span class="action-icon" aria-hidden="true">⚑</span><span class="action-text"><strong>Backup Request</strong><small>Describe the support you need</small></span><span class="chevron">›</span></button>
     <button class="action-card" data-open="vote-alert"><span class="action-icon" aria-hidden="true">!</span><span class="action-text"><strong>Vote Buying Alert</strong><small>Report suspected vote buying at your polling unit</small></span><span class="chevron">›</span></button>
@@ -203,10 +203,10 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
   <div class="evidence-upload-card">
     <label for="sharedEvidenceFileInput">Evidence file</label>
     <input id="sharedEvidenceFileInput" type="file" accept="image/*">
-    <p class="evidence-upload-help" id="sharedEvidenceHelp">Choose a photo or video from your phone gallery. After selecting it, press Submit to upload.</p>
+    <p class="evidence-upload-help" id="sharedEvidenceHelp">Choose a photo or video from your phone gallery. After selecting it, tap Upload file or Save as draft.</p>
     <div id="sharedEvidencePreview"><div id="sharedEvidencePreviewContent"></div><div class="file-meta" id="sharedEvidenceFileMeta"></div></div>
     <div id="sharedEvidenceStatus" aria-live="polite"></div>
-    <button class="btn" type="button" id="sharedEvidenceSubmit" data-draft-submit>Submit evidence</button>
+    <button class="btn" type="button" id="sharedEvidenceSubmit" data-draft-submit>Upload file</button>
   </div>
   <div class="form-actions"></div>
 </section>
@@ -512,7 +512,7 @@ h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line
 </div>
 
 <script type="module">
-import {startDrafts,resetDrafts,paintDrafts} from "./dashboard-drafts.js";
+import {startDrafts,resetDrafts,paintDrafts} from "./manual-dashboard-drafts.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,updateDoc,collection,addDoc,serverTimestamp,onSnapshot,where,query} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -920,14 +920,18 @@ function paintUploads() {
   function apply(el,key,tile=false) {
     if(!el)return;
     const status=itemStatus(key);
-    el.disabled=Boolean(status);
+    const awaitingReceipt=status==='Checking…'||status.startsWith('Unable to verify');
+    const stageable=Object.hasOwn(evidencePageSettings,key)&&awaitingReceipt;
+    el.disabled=Boolean(status)&&!stageable;
+    if(!tile&&stageable)el.dataset.receiptCheck=status;
+    else delete el.dataset.receiptCheck;
     if(tile) {
       let badge=el.querySelector('.receipt-label');
       if(!badge){badge=document.createElement('small');badge.className='receipt-label';el.querySelector('.action-text')?.append(badge);}
       badge.textContent=status;
     }else{
       if(!el.dataset.idleText)el.dataset.idleText=el.textContent;
-      el.textContent=status || el.dataset.idleText;
+      el.textContent=stageable?el.dataset.idleText:status || el.dataset.idleText;
     }
   }
   for(const [key,[,id]] of Object.entries(formItems)){
@@ -939,7 +943,7 @@ function paintUploads() {
   }
   if(activeEvidenceKey){
     apply(sharedEvidenceSubmit,activeEvidenceKey);
-    sharedEvidenceInput.disabled=Boolean(itemStatus(activeEvidenceKey));
+    sharedEvidenceInput.disabled=sharedEvidenceSubmit.disabled;
   }
 }
 function watchUploads(uid){
@@ -1090,7 +1094,7 @@ function configureEvidence(key){
   $("sharedEvidenceFileMeta").textContent="";
   sharedEvidenceStatus.textContent="";
   sharedEvidenceSubmit.disabled=false;
-  sharedEvidenceSubmit.textContent="Submit";
+  sharedEvidenceSubmit.textContent="Upload file";
   text("sharedEvidenceTitle",cfg.title);
   text("sharedEvidenceSubtitle",cfg.subtitle);
   $("sharedEvidenceSubtitle").hidden=!cfg.subtitle;
@@ -1112,11 +1116,18 @@ function previewSharedEvidence(file){
   }
   $("sharedEvidenceFileMeta").textContent=`${file.name} · ${formatFileSize(file.size)} · ${file.type||"File"}`;
   sharedEvidencePreview.classList.add("show");
-  sharedEvidenceStatus.textContent="File selected. Press Submit to upload it.";
+  sharedEvidenceStatus.textContent="File selected. Upload now or save it as a draft.";
 }
 sharedEvidenceInput.addEventListener("change",()=>{
   const file=sharedEvidenceInput.files?.[0];
-  if(!file)return;
+  if(!file){
+    if(evidenceUrls.shared){URL.revokeObjectURL(evidenceUrls.shared);delete evidenceUrls.shared;}
+    sharedEvidencePreview.classList.remove('show');
+    sharedEvidencePreviewContent.replaceChildren();
+    $('sharedEvidenceFileMeta').textContent='';
+    sharedEvidenceStatus.textContent='';
+    return;
+  }
   const cfg=evidencePageSettings[activeEvidenceKey];
   const valid=cfg.resource==="video"?file.type.startsWith("video/"):
     (file.type.startsWith("image/")||(activeEvidenceKey.includes("duplicate")&&(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf"))));

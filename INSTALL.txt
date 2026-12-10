@@ -1,15 +1,11 @@
-THE EYES | Agent document drafts
+THE EYES | Manual evidence drafts
 
-Publish the HTML, CSS and JavaScript files together in the existing HTTPS website directory. Keep their filenames and publish the complete set in the same release.
+Publish all HTML, JS and CSS files from this ZIP together in the same HTTPS directory as the existing site. Keep the existing host and site path for agents using this release. Open the dashboard once online after publishing so the offline page can be cached.
 
-Open the assigned dashboard once online before working without a connection. In that dashboard, choose Offline evidence in the same browser tab to reuse the assignment the dashboard just checked and set up a passphrase before travelling. Agents can also set their passphrase when they save their first document from an open, signed-in dashboard.
+In the polling unit, ward, local government or state evidence screen, choose a file. Tap Upload file to send it directly, or Save as draft to store it on this device. The first local save asks for an offline passphrase. Keep that passphrase for reopening your evidence. Wait for “Saved as draft” before logging out.
 
-Select a supported document or photo in the usual upload screen and press the upload button. “Saved as draft” appears beneath the button once the device has stored the file. The header shows pending drafts for the current assignment on this device. Tap the refresh icon to check and send pending items.
+When connected again, sign in with the same agent account in the same browser on the same phone. Open the same evidence category and tap its upload button. Enter your offline passphrase if prompted. The saved file is used without choosing the original again. The header refresh icon checks the pending count. Uploads start only when the agent requests them.
 
-Keep the page open and unlocked to synchronise automatically when connectivity returns. After closing the page, open the same dashboard and tap refresh to unlock saved drafts. With no connection, open Offline evidence from this device after the first online setup. Keep the original files until you see “Submitted”. Clearing this site's browser data removes its local drafts.
+If you reopen the site offline, use Open offline drafts and unlock the saved assignment. Choose the evidence category to save a file locally. Use Upload file for that category once signed in online. Files stay pending until the service confirms a submission. If another submission already exists, the queue keeps your local copy for review. Keep your originals until you see “Submitted”. Clearing the site's data removes local drafts.
 
-The existing online video uploader is available. To save a video as a draft while connected, use Offline evidence. Numerical E-Forms, backup requests and approvals use their existing flows.
-
-Before deployment to field agents, use a test account at each level. Save a supported document with data disabled, reopen it on the same phone, reconnect and confirm that one receipt and its readable file reach the receiving dashboard.
-
-If synchronisation reports a service limit, keep the pending drafts on the same device and browser. The queue pauses as soon as a service asks it to slow down. It shows which step was affected and the next retry time. Keep the page open, unlocked and online for automatic retry. A manual refresh during that wait leaves the saved files and the retry time intact. If Firestore continues to report a limit, the project administrator can check Firestore Usage and Google Cloud's Firestore API Quotas for this project.
+To check before rollout, save with mobile data disabled, sign out, sign back in as the same agent, then upload from the same category. Verify the receipt and readable attachment on the receiving dashboard.

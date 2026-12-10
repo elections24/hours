@@ -187,7 +187,7 @@
 .upload-entry button[type=submit]{margin-top:14px;min-height:44px}
 .upload-feedback{overflow-wrap:anywhere;color:#304d40}
 @media(max-width:520px){.upload-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.upload-tile{font-size:12px;min-height:88px;padding:12px}}
-</style><link rel="stylesheet" href="./dashboard-drafts.css"></head>
+</style><link rel="stylesheet" href="./manual-dashboard-drafts.css"></head>
 <body>
 <section id="loginView" class="login-wrap">
  <form id="loginForm" class="login">
@@ -215,7 +215,7 @@
   <div class="sidefoot">THE EYES · Restricted Local Government access<br>Data is limited to your assigned LGA and election.</div>
  </aside>
  <main class="main">
-  <header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="menu" id="menuBtn">☰</button><strong id="topTitle">Local Government overview</strong></div><div class="topright"><span class="pill">LGA Collation Agent Portal</span><span id="topName" class="muted"></span><button class="btn secondary" id="logoutBtn">Log out</button></div><div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh and send pending drafts" aria-label="Refresh and send pending drafts"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><dialog id="draftUnlock" aria-labelledby="draftPrompt"><form><h2 id="draftPrompt"></h2><p></p><label>Offline passphrase<input name="passphrase" type="password" required maxlength="128"></label><button type="submit">Continue</button> <button type="button" data-cancel>Cancel</button></form></dialog>
+  <header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="menu" id="menuBtn">☰</button><strong id="topTitle">Local Government overview</strong></div><div class="topright"><span class="pill">LGA Collation Agent Portal</span><span id="topName" class="muted"></span><button class="btn secondary" id="logoutBtn">Log out</button></div><div data-drafts-header hidden><output aria-live="polite"></output><button type="button" title="Refresh pending draft count" aria-label="Refresh pending draft count"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.4 5.7M20 12l-3.4-4"/></svg></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p><dialog id="draftUnlock" aria-labelledby="draftPrompt"><form><h2 id="draftPrompt"></h2><p></p><label>Offline passphrase<input name="passphrase" type="password" required maxlength="128"></label><button type="submit">Continue</button> <button type="button" data-cancel>Cancel</button></form></dialog>
   <div class="content">
    <section class="view" id="view-overview">
     <div class="eyebrow">Assigned collation area</div><h1 id="welcomeTitle">Local Government Dashboard</h1><p class="sub">Review submitted ward collations and prepare the Local Government collation record.</p>
@@ -232,7 +232,7 @@
 <div class="panel"><div class="panelhead"><h2>Local Government Collation Dashboard</h2><div class="filters"><input id="wardSearch" placeholder="Search ward…"><select id="wardStatus"><option value="">All wards</option><option value="expose">Expose</option><option value="violence">Violence</option><option value="successful">Successful</option><option value="collation">Collation or EC8B received</option></select></div></div><div id="wardCount" class="muted" style="margin:0 0 12px">Loading assigned wards…</div><div id="wardTable" class="tablewrap"><div class="empty">Loading ward collation records…</div></div></div>
     <div class="lga-actions">
       <button type="button" class="btn" id="lgaUploadButton" disabled><span class="lga-action-icon" aria-hidden="true">↑</span>Upload</button>
-<a class="btn secondary" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none" href="offline-evidence.html">Offline evidence</a>
+<a class="btn secondary" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none" href="manual-evidence.html">Offline evidence</a>
       <button type="button" class="btn" id="lgaBackupToggle" aria-expanded="false" aria-controls="lgaBackupPanel" disabled><span class="lga-action-icon" aria-hidden="true">?</span>Backup Request</button>
       <button type="button" class="btn" id="wardInboxButton" aria-expanded="false" aria-controls="lgaBackupList" disabled><span class="lga-action-icon" aria-hidden="true">☰</span><span id="wardInboxLabel">View Ward Backup Requests</span></button>
     </div>
@@ -310,7 +310,7 @@
 </div>
 <div class="modal" id="detailModal"><div class="modalbox"><div class="modalhead"><h2 id="detailTitle">Ward collation details</h2><button class="xbtn" id="closeDetail">Close</button></div><div id="detailContent"></div></div></div>
 <script type="module">
-import {startDrafts,resetDrafts,paintDrafts} from "./dashboard-drafts.js";
+import {startDrafts,resetDrafts,paintDrafts} from "./manual-dashboard-drafts.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,doc,getDoc,setDoc,getDocFromServer,collection,query,where,onSnapshot,serverTimestamp,getDocs,getDocsFromServer} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
