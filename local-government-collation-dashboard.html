@@ -218,7 +218,47 @@ button.draft-sync:focus-visible{outline:2px solid #087551;outline-offset:2px;bor
 .evidence-actions>.draft-save{border:1px solid #9dbbad;background:#eff6f2;color:#155039}
 .evidence-actions>.draft-save:disabled{opacity:.6}
 @media(max-width:520px){.evidence-actions>button.btn{flex:1 1 7rem}}
-</style></head>
+</style>
+<style>
+header.agent-header{height:auto;min-height:0;display:block!important;box-sizing:border-box;padding:0!important;background:#fff;border-bottom:1px solid #d8e6df;box-shadow:0 2px 10px #15392808;color:#193a2e}
+.agent-header .agent-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1rem;padding:.72rem clamp(.85rem,2.5vw,2rem);box-sizing:border-box}
+.agent-header .agent-identity{flex:1 1 13rem;min-width:0;display:grid;gap:.16rem;border-inline-start:3px solid #087451;padding-inline-start:.7rem}
+.agent-header .dashboard-name{color:#173a2c;font:700 clamp(1.04rem,2.2vw,1.32rem)/1.2 system-ui,sans-serif;letter-spacing:-.025em}
+.agent-header .signed-agent{color:#3b584c;font:550 .9rem/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+.agent-header .signed-agent:empty,.agent-header .assigned-area:empty{display:none}
+.agent-header .assigned-area{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .45rem;color:#52685e;font:.77rem/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+.agent-header .agent-controls{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:.3rem .6rem;min-width:0;max-width:100%;margin-inline-start:auto}
+.agent-header .agent-controls button{min-height:44px}
+.agent-header .agent-controls [data-drafts-header]{order:0;margin:0}
+.agent-header .agent-controls .header-brand{font:700 .72rem/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#456356}
+.agent-header.national-header .agent-bar{max-width:1250px;margin-inline:auto}
+.agent-header.national-header button{border:1px solid #b7d2c5;background:#eff7f3;color:#10583d;border-radius:.65rem;padding:.45rem .9rem;font-weight:650}
+@media(max-width:540px){
+  .agent-header .agent-bar{display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;padding:.65rem .85rem .4rem}
+  .agent-header .agent-controls{justify-content:flex-start;width:100%;gap:.3rem .45rem}
+  .agent-header .agent-controls [data-drafts-header]{margin-inline-start:auto}
+  .agent-header .agent-controls .header-brand{margin-inline-end:auto}
+}
+</style>
+
+<style>
+header.agent-header .agent-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.7rem 1rem;padding:.75rem clamp(.85rem,2.5vw,2rem)}
+.agent-header .agent-identity{grid-area:1/1;min-width:0}
+.agent-header .agent-controls{grid-area:1/2;justify-self:end;width:auto;justify-content:flex-end}
+.agent-header .draft-nav{grid-area:2/1/3/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(5rem,.65fr);width:min(100%,22rem);align-items:stretch;gap:.55rem}
+.agent-header .draft-nav [data-drafts-header]{width:100%;min-width:0;order:0;margin:0}
+.agent-header .draft-nav .draft-sync,.agent-header .draft-nav .header-back{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:44px;box-sizing:border-box;margin:0;border-radius:.7rem;font:650 .84rem/1.15 system-ui,sans-serif}
+.agent-header .draft-nav .draft-sync{padding:0;background:transparent;border:0}
+.agent-header .draft-nav .sync-face{width:100%;min-height:44px;justify-content:center;border-radius:.7rem;padding:.45rem .55rem;white-space:normal;text-align:center}
+.agent-header .draft-nav .header-back{gap:.45rem;border:1px solid #aec8bb;background:white;color:#174f3a;cursor:pointer}
+.agent-header .draft-nav .header-back::before{content:'←';font-size:1.05rem}
+.agent-header .draft-nav .header-back:hover:enabled{background:#edf6f0}
+.agent-header .draft-nav .header-back:disabled{color:#65766d;background:#f7faf8;border-color:#dce5df;cursor:default}
+.agent-header .draft-nav button:focus-visible{outline:2px solid #087551;outline-offset:2px}
+.agent-header .assigned-area{grid-column:1/-1}
+@media(max-width:540px){header.agent-header .agent-bar{gap:.5rem;padding:.6rem .85rem}.agent-header .draft-nav{width:100%}.agent-header .agent-controls{max-width:35vw;gap:.2rem}.agent-header .header-brand{display:none}}
+</style>
+</head>
 <body>
 <section id="loginView" class="login-wrap">
  <form id="loginForm" class="login">
@@ -246,7 +286,7 @@ button.draft-sync:focus-visible{outline:2px solid #087551;outline-offset:2px;bor
   <div class="sidefoot">THE EYES · Restricted Local Government access<br>Data is limited to your assigned LGA and election.</div>
  </aside>
  <main class="main">
-  <header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="menu" id="menuBtn">☰</button><strong id="topTitle">Local Government overview</strong></div><div class="topright"><span class="pill">LGA Collation Agent Portal</span><span id="topName" class="muted"></span><button class="btn secondary" id="logoutBtn">Log out</button></div><div data-drafts-header hidden><button class="draft-sync" type="button" data-state="loading" disabled><span class="sync-face"><span class="sync-glyph" aria-hidden="true"></span><span class="sync-label">Checking drafts</span><span class="sync-count" aria-hidden="true" hidden></span></span></button></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p>
+  <header class="agent-header topbar" aria-label="LGA Dashboard"><div class="agent-bar"><div class="agent-identity"><strong class="dashboard-name">LGA Dashboard</strong><span class="signed-agent" id="topName"></span><span id="topTitle" hidden></span></div><div class="agent-controls"><button class="menu" id="menuBtn" aria-label="Open menu">☰</button><button class="btn secondary" id="logoutBtn">Log out</button></div><div class="draft-nav" role="group" aria-label="Drafts and navigation"><div data-drafts-header hidden><button class="draft-sync" type="button" data-state="loading" disabled><span class="sync-face"><span class="sync-glyph" aria-hidden="true"></span><span class="sync-label">Checking drafts</span><span class="sync-count" aria-hidden="true" hidden></span></span></button></div><button type="button" class="header-back" id="uploadBack" aria-label="Go back" disabled>Back</button></div></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p>
   <div class="content">
    <section class="view" id="view-overview">
     <div class="eyebrow">Assigned collation area</div><h1 id="welcomeTitle">Local Government Dashboard</h1><p class="sub">Review submitted ward collations and prepare the Local Government collation record.</p>
@@ -288,7 +328,7 @@ button.draft-sync:focus-visible{outline:2px solid #087551;outline-offset:2px;bor
     </div>
    </section>
    <section class="view" id="view-uploads">
-     <button id="uploadBack" type="button" class="btn secondary">Back</button>
+     
      <p id="uploadScope" class="muted"></p>
      <h1 id="uploadHeading" tabindex="-1">Upload</h1>
      <div id="lgaUploadView"></div>
@@ -1443,7 +1483,13 @@ function openWard(id){
  $('detailContent').innerHTML=`<div class="detailgrid">${fields.filter(x=>x[1]!==undefined&&x[1]!==null&&x[1]!=='').map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div><p class="muted">This is a read-only copy of the Ward Agent's submitted collation. The original ward record is not changed here.</p>`;
  $('detailModal').classList.add('show');
 }
-function switchView(v){
+let previousViews=[];
+function switchView(v,returning=false){
+ const oldView=document.querySelector('.view.active')?.id.slice(5);
+ if(!returning&&oldView&&oldView!==v)previousViews.push(oldView);
+ if(v==='wards')previousViews=[];
+ $('uploadBack').disabled=v==='uploads'?uploadBusy:!previousViews.length;
+
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));
  document.querySelectorAll('.nav [data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));
  $('topTitle').textContent=({overview:'Local Government overview',uploads:'Local Government uploads','ward-forms':'Ward EC8B E-Forms',wards:'Local Government Collation Dashboard',results:'Consolidated results',submit:'Submit LGA collation',history:'Collation history',profile:'My profile'})[v]||'Local Government operations';
@@ -1986,6 +2032,10 @@ function showUploadAction(action){
 }
 $('lgaUploadButton').addEventListener('click',()=>{if(uploadBusy){switchView('uploads');return;}if(uploadAction){switchView('uploads');return;}showUploadMenu();});
 $('uploadBack').addEventListener('click',()=>{
+  if(!$('view-uploads').classList.contains('active')){
+    if(previousViews.length)switchView(previousViews.pop(),true);
+    return;
+  }
   if(uploadBusy)return;
   if(uploadAction)showUploadMenu(uploadGroup);
   else if(uploadGroup)showUploadMenu();
@@ -2284,7 +2334,7 @@ async function loadProfile(u){
  loadAssignment(a);startDrafts({...assignment,uid:u.uid,role:'lga',username:profile.username||u.email||u.uid},()=>auth.currentUser?.uid); enableBackupPanel(u.uid,userData.phone); $('lgaUploadButton').disabled=false;
  $('sideName').textContent=first(profile.fullName,u.displayName,u.email,'LGA Agent');
  $('sideScope').textContent=`${assignment.lga} · ${assignment.state}`;
- $('topName').textContent=first(profile.fullName,u.email,'');
+ $('topName').textContent=first(userData.fullName,agentData.fullName,u.displayName,profile.username,u.email,'');
  $('welcomeTitle').textContent=`${assignment.lga} Collation Dashboard`;
  $('lgaTitle').textContent=assignment.lga||'Assigned Local Government';
  $('stateTitle').textContent=assignment.state||'Assigned State';
@@ -2297,11 +2347,11 @@ async function loadProfile(u){
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('loginBtn');b.disabled=true;b.textContent='Signing in…';try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim(),$('loginPassword').value)}catch(err){notice('loginNotice',err.message||'Sign in failed.',true)}finally{b.disabled=false;b.textContent='Sign in securely'}});
 async function logout(){unsubs.forEach(f=>f());unsubs=[];await signOut(auth);window.location.replace('index.html')}
 $('logoutBtn').addEventListener('click',logout);
-onAuthStateChanged(auth,async u=>{resetDrafts();
+onAuthStateChanged(auth,async u=>{$('topName').textContent='';resetDrafts();
  completed.clear();$('saveLgaBtn').disabled=false;$('saveLgaBtn').textContent='Save LGA Collation';
  activeTransfer?.abort();activeTransfer=null;preparedVideo=null;
  uploadSession++; uploadGroup=uploadAction=''; uploadBusy=false; pendingMedia=null;
- uploadPanel.replaceChildren();$('uploadBack').disabled=false;$('lgaUploadButton').disabled=true;
+ uploadPanel.replaceChildren();previousViews=[];$('uploadBack').disabled=true;$('lgaUploadButton').disabled=true;
  if($('view-uploads').classList.contains('active'))switchView('wards');
  feedGeneration++;
  unsubs.forEach(stop=>stop());unsubs=[];

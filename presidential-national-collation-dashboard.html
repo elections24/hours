@@ -5,8 +5,48 @@
 header{background:#104e3e;color:white}.bar,main{max-width:1250px;margin:auto;padding:0 clamp(14px,3vw,40px)}.bar{min-height:59px;display:flex;align-items:center;gap:15px}.brand{letter-spacing:.1em;font-size:13px}.bar .agent{margin-left:auto;font-size:13px}.bar button{background:transparent;color:white;border:1px solid #8baea0;border-radius:8px;padding:6px 12px}main{padding-bottom:40px}h1{font-size:clamp(25px,4vw,40px);line-height:1.14;letter-spacing:-.045em;margin:22px 0 5px}h2{font-size:20px;margin:0}p{margin:8px 0}.muted,small{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.stat,.panel{background:var(--paper);border:1px solid var(--line);border-radius:13px}.stat{padding:14px 18px}.stat span{color:var(--muted);font-size:13px}.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.panel{padding:clamp(12px,2vw,24px);box-shadow:0 6px 24px #153e2608}.tools{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0}.tools label{font-size:12px;font-weight:650;flex:1}.tools input,.tools select{width:100%;display:block;margin-top:3px;background:white;border:1px solid #aabeb2;border-radius:8px;padding:9px 10px;font-size:16px}.notice{color:#784711}.notice:empty{display:none}
 .scroll,.entry-scroll{overflow:auto;border:1px solid var(--line);border-radius:9px}.scroll{max-height:65vh;margin-top:10px}table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:right;white-space:nowrap}thead th,tfoot th,tfoot td{background:#e5f0e9;font-size:12px}thead th{position:sticky;top:0;z-index:3}#results td:first-child,#results th:first-child{position:sticky;left:0;text-align:left;z-index:2;background:white;border-right:1px solid var(--line)}#results thead th:first-child{z-index:4;background:#e5f0e9}#results tfoot th,#results tfoot td{position:sticky;bottom:0;background:#e5f0e9}#results tfoot th:first-child{background:#e5f0e9;z-index:3}.stateName{background:none;border:0;font-weight:740;padding:0}.stateName:hover{text-decoration:underline}.chips{display:flex;gap:4px;margin:5px 0}.chips button,.tiles button{border:0;background:var(--green);color:white;border-radius:7px;padding:6px 8px;font-weight:650;font-size:12px}.chips button[data-group=violence]{background:#a3382e}.chips button:disabled,.tiles button:disabled{background:#e6ebe8;color:#637168;cursor:default}.stateStatus{font-size:11px;color:#765320}.received{color:#096446}dialog{border:0;border-radius:14px;width:min(760px,95vw);max-height:90dvh;padding:20px;color:var(--ink)}dialog::backdrop{background:#09241dbc}.dialogHead{display:flex;align-items:start;justify-content:space-between;gap:12px}.quiet{border:1px solid var(--line);border-radius:8px;background:white;padding:7px 12px}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.tiles button{min-height:44px;font-size:13px}.tiles button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #a5d7bb}.entry-scroll table{width:max-content;min-width:100%}.entry-scroll th,.entry-scroll td{text-align:left}.item{background:#f7faf8;border:1px solid var(--line);padding:12px;border-radius:8px;margin-top:9px;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:700}a{color:var(--green)}.upload-preview{display:block;max-width:100%;max-height:50vh;margin:12px auto}.count{font-size:13px;color:var(--muted)}#gate{margin:35px 0}
 @media(max-width:600px){.bar{gap:8px}.stat{padding:9px}.stat span{font-size:11px}.stat b{font-size:21px}.stats{gap:6px}.tools label{flex:1 1 100%}.chips button{font-size:10px;min-height:29px;padding:4px 6px}th,td{padding:8px}.bar .agent{max-width:37%;overflow-wrap:anywhere}.panel{padding:11px}}
-.state-support-inbox{margin:12px 0}.state-support-inbox summary{cursor:pointer;padding:8px;font-weight:700}.state-support-inbox ul{list-style:none;padding:0}.state-support-inbox li{padding:12px;border-top:1px solid #a5b8ae;overflow-wrap:anywhere}.state-support-inbox small{display:block}.state-support-inbox li p{white-space:pre-wrap}.state-support-inbox a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;background:#e5f4ed;color:#075238;font-weight:650}</style></head><body>
-<header><div class="bar"><strong class="brand">THE EYES</strong><span class="agent" id="agent"></span><button id="logout" hidden>Log out</button></div></header>
+.state-support-inbox{margin:12px 0}.state-support-inbox summary{cursor:pointer;padding:8px;font-weight:700}.state-support-inbox ul{list-style:none;padding:0}.state-support-inbox li{padding:12px;border-top:1px solid #a5b8ae;overflow-wrap:anywhere}.state-support-inbox small{display:block}.state-support-inbox li p{white-space:pre-wrap}.state-support-inbox a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;background:#e5f4ed;color:#075238;font-weight:650}</style>
+<style>
+header.agent-header{height:auto;min-height:0;display:block!important;box-sizing:border-box;padding:0!important;background:#fff;border-bottom:1px solid #d8e6df;box-shadow:0 2px 10px #15392808;color:#193a2e}
+.agent-header .agent-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1rem;padding:.72rem clamp(.85rem,2.5vw,2rem);box-sizing:border-box}
+.agent-header .agent-identity{flex:1 1 13rem;min-width:0;display:grid;gap:.16rem;border-inline-start:3px solid #087451;padding-inline-start:.7rem}
+.agent-header .dashboard-name{color:#173a2c;font:700 clamp(1.04rem,2.2vw,1.32rem)/1.2 system-ui,sans-serif;letter-spacing:-.025em}
+.agent-header .signed-agent{color:#3b584c;font:550 .9rem/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+.agent-header .signed-agent:empty,.agent-header .assigned-area:empty{display:none}
+.agent-header .assigned-area{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .45rem;color:#52685e;font:.77rem/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+.agent-header .agent-controls{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:.3rem .6rem;min-width:0;max-width:100%;margin-inline-start:auto}
+.agent-header .agent-controls button{min-height:44px}
+.agent-header .agent-controls [data-drafts-header]{order:0;margin:0}
+.agent-header .agent-controls .header-brand{font:700 .72rem/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#456356}
+.agent-header.national-header .agent-bar{max-width:1250px;margin-inline:auto}
+.agent-header.national-header button{border:1px solid #b7d2c5;background:#eff7f3;color:#10583d;border-radius:.65rem;padding:.45rem .9rem;font-weight:650}
+@media(max-width:540px){
+  .agent-header .agent-bar{display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;padding:.65rem .85rem .4rem}
+  .agent-header .agent-controls{justify-content:flex-start;width:100%;gap:.3rem .45rem}
+  .agent-header .agent-controls [data-drafts-header]{margin-inline-start:auto}
+  .agent-header .agent-controls .header-brand{margin-inline-end:auto}
+}
+</style>
+
+<style>
+header.agent-header .agent-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.7rem 1rem;padding:.75rem clamp(.85rem,2.5vw,2rem)}
+.agent-header .agent-identity{grid-area:1/1;min-width:0}
+.agent-header .agent-controls{grid-area:1/2;justify-self:end;width:auto;justify-content:flex-end}
+.agent-header .draft-nav{grid-area:2/1/3/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(5rem,.65fr);width:min(100%,22rem);align-items:stretch;gap:.55rem}
+.agent-header .draft-nav [data-drafts-header]{width:100%;min-width:0;order:0;margin:0}
+.agent-header .draft-nav .draft-sync,.agent-header .draft-nav .header-back{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:44px;box-sizing:border-box;margin:0;border-radius:.7rem;font:650 .84rem/1.15 system-ui,sans-serif}
+.agent-header .draft-nav .draft-sync{padding:0;background:transparent;border:0}
+.agent-header .draft-nav .sync-face{width:100%;min-height:44px;justify-content:center;border-radius:.7rem;padding:.45rem .55rem;white-space:normal;text-align:center}
+.agent-header .draft-nav .header-back{gap:.45rem;border:1px solid #aec8bb;background:white;color:#174f3a;cursor:pointer}
+.agent-header .draft-nav .header-back::before{content:'←';font-size:1.05rem}
+.agent-header .draft-nav .header-back:hover:enabled{background:#edf6f0}
+.agent-header .draft-nav .header-back:disabled{color:#65766d;background:#f7faf8;border-color:#dce5df;cursor:default}
+.agent-header .draft-nav button:focus-visible{outline:2px solid #087551;outline-offset:2px}
+.agent-header .assigned-area{grid-column:1/-1}
+@media(max-width:540px){header.agent-header .agent-bar{gap:.5rem;padding:.6rem .85rem}.agent-header .draft-nav{width:100%}.agent-header .agent-controls{max-width:35vw;gap:.2rem}.agent-header .header-brand{display:none}}
+</style>
+<style>.national-header .draft-sync .sync-face{display:flex;align-items:center;box-sizing:border-box;border:1px solid #cdded5;background:#f1f6f3;color:#315c49}.national-header .draft-nav .draft-sync:disabled{opacity:1}</style></head><body>
+<header class="agent-header national-header" aria-label="National Dashboard"><div class="agent-bar"><div class="agent-identity"><strong class="dashboard-name">National Dashboard</strong><span class="signed-agent" id="agent"></span></div><div class="agent-controls"><span class="header-brand">THE EYES</span><button id="logout" hidden>Log out</button></div><div class="draft-nav" role="group" aria-label="Drafts and navigation"><div data-drafts-header><button class="draft-sync" type="button" disabled title="The national dashboard receives state returns"><span class="sync-face">No pending drafts</span></button></div><button type="button" class="header-back" id="headerBack" aria-label="Go back" disabled>Back</button></div></div></header>
 <main><section id="gate"><h1>National collation</h1><p id="authStatus" role="status">Checking your assignment…</p><a href="index.html">Return to sign in</a></section>
 <section id="workspace" hidden><h1>Presidential national collation</h1><p id="scope" class="muted"></p>
 
@@ -110,7 +150,15 @@ function note(key){
   if(health[key]==='cache')return 'Waiting for server confirmation of '+feedNames[key].toLowerCase()+'.';
   return feedNames[key]+' could not be read ('+health[key]+').';
 }
+function updateHeaderBack(){
+  $('headerBack').disabled=!assignment||!($('detail').open||$('search').value||$('filter').value);
+}
+$('headerBack').addEventListener('click',()=>{
+  if($('detail').open){$('detail').close();return;}
+  $('search').value='';$('filter').value='';render();
+});
 function render(){
+  updateHeaderBack();
   const search=normalize($('search').value),filter=$('filter').value,ready=health.uploads==='ready';
   let received=0,shown=0;
   const totals={},rows=[];
@@ -183,15 +231,15 @@ $('results').tHead.innerHTML='<tr><th scope="col">State / FCT</th>'+summaryColum
 $('workspace').addEventListener('click',e=>{
   const b=e.target.closest('button[data-group]');
   if(!b||b.disabled)return;
-  selected={name:b.closest('[data-area]').dataset.area,group:b.dataset.group};lastDetail=null;renderDetail();$('detail').showModal();$('close').focus();
+  selected={name:b.closest('[data-area]').dataset.area,group:b.dataset.group};lastDetail=null;renderDetail();$('detail').showModal();updateHeaderBack();$('close').focus();
 });
 $('detailBody').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(b&&!b.disabled&&selected){selected.action=b.dataset.action;renderDetail();$('detailBody').querySelector('[aria-pressed="true"]')?.focus()}});
 $('close').onclick=()=>$('detail').close();
-$('detail').addEventListener('close',()=>{selected=null;lastDetail=null;$('detailBody').replaceChildren()});
+$('detail').addEventListener('close',()=>{selected=null;lastDetail=null;updateHeaderBack();$('detailBody').replaceChildren()});
 $('filter').onchange=render;$('search').oninput=render;$('refresh').onclick=()=>{if(assignment)start()};
 $('logout').onclick=async()=>{try{await signOut(auth);location.replace('index.html')}catch{const output=$('workspace').hidden?$('authStatus'):$('status');output.textContent='Sign-out failed. Please try again.'}};
 onAuthStateChanged(auth,async user=>{
-  const current=++session;stopStateSupport?.();stop();assignment=null;selected=null;lastDetail=null;
+  const current=++session;stopStateSupport?.();stop();assignment=null;selected=null;lastDetail=null;updateHeaderBack();
   if($('detail').open)$('detail').close();
   $('detailBody').replaceChildren();$('results').tBodies[0].replaceChildren();$('results').tFoot.replaceChildren();$('agent').textContent='';
   for(const key of Object.keys(records))records[key]=[];
@@ -205,7 +253,7 @@ onAuthStateChanged(auth,async user=>{
     const role=String(a.agentRole||a.role||'').toLowerCase().replace(/[ -]+/g,'_');
     if(!roles.includes(role)||a.electionType!=='presidential'||typeof a.candidateId!=='string'||!a.candidateId.trim())throw Error('A presidential national collation role and candidate assignment are required.');
     if(!(a.active===true||a.status==='active')||(a.active??true)!==true||(a.status??'active')!=='active'||(account.active??true)!==true||(account.status??'active')!=='active')throw Error('Your national assignment is inactive.');
-    assignment={candidateId:a.candidateId};$('agent').textContent=a.fullName||account.fullName||user.email||'National agent';
+    assignment={candidateId:a.candidateId};$('agent').textContent=a.fullName||account.fullName||user.displayName||a.username||account.username||user.email||'';
     $('scope').textContent='Presidential election · '+(a.candidateName||a.candidateId);
     $('search').value='';$('filter').value='';$('gate').hidden=true;$('workspace').hidden=false;start();stopStateSupport=watchStateBackupInbox(db,a.candidateId);
   }catch(err){if(current===session)$('authStatus').textContent=err.message||'Your assignment could not be verified.'}
