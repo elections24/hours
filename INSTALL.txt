@@ -11,3 +11,5 @@ Keep the page open and unlocked to synchronise automatically when connectivity r
 The existing online video uploader is available. To save a video as a draft while connected, use Offline evidence. Numerical E-Forms, backup requests and approvals use their existing flows.
 
 Before deployment to field agents, use a test account at each level. Save a supported document with data disabled, reopen it on the same phone, reconnect and confirm that one receipt and its readable file reach the receiving dashboard.
+
+If synchronisation reports a service limit, keep the pending drafts on the same device and browser. The queue pauses as soon as a service asks it to slow down. It shows which step was affected and the next retry time. Keep the page open, unlocked and online for automatic retry. A manual refresh during that wait leaves the saved files and the retry time intact. If Firestore continues to report a limit, the project administrator can check Firestore Usage and Google Cloud's Firestore API Quotas for this project.
