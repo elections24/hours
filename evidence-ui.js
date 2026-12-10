@@ -1,3 +1,4 @@
+import {forgetSetup} from './setup-assignment.js';
 import {isPending,draftLabel,sendPending,saveEvidence} from './draft-queue.js';
 import {profiles,saveProfile,jobsFor,discard,pinKey,bytes,seal,unseal,digest} from './evidence-store.js';
 import {identity,levelName,slots} from './evidence-types.js';
@@ -9,7 +10,8 @@ const selected=()=>slots(active.p.role).find(s=>s.key===$('slot').value);
 const network=()=>{$('connection').textContent=navigator.onLine?'Network available':'Offline';};
 addEventListener('online',network);addEventListener('offline',network);network();
 function errorText(e){
-  if(e.name==='QuotaExceededError')return 'Device storage is full. Free space and save again. Keep the original file.';
+  if(e.name==='QuotaExceededError')return 'This browser has run out of space for offline evidence. Free space on the phone, keep this site’s data, then try again.';
+  if(e.code==='auth/quota-exceeded'||e.code==='auth/too-many-requests')return 'The sign-in service is temporarily limiting requests. Try again later.';
   if(e.name==='ConstraintError')return 'This assignment or evidence category is already saved on this device.';
   if(e.name==='TimeoutError'||e instanceof TypeError&&/fetch|network|import/i.test(e.message))return 'Connection interrupted. Your saved queue is available. Try again with connectivity.';
   return e.message||'The action could not be completed.';
@@ -70,7 +72,12 @@ async function exclusive(fn){
     if(!lock)throw Error('This assignment is open for saving or synchronising in another tab.');return fn();
   });
 }
-const ready=async()=>{
+let preparing;
+function ready(){
+  if(!preparing)preparing=prepareDevice().catch(err=>{preparing=null;throw err;});
+  return preparing;
+}
+const prepareDevice=async()=>{
   if(!isSecureContext||!navigator.serviceWorker||!indexedDB||!crypto.subtle||!navigator.locks)throw Error('Open the HTTPS dashboard in a browser with offline storage support.');
   const reg=await navigator.serviceWorker.register('./agent-evidence-sw.js');
   if(!reg.active){
@@ -81,12 +88,20 @@ const ready=async()=>{
 };
 $('enrol').onsubmit=e=>{e.preventDefault();action(async()=>{
   await ready();say('Checking your agent assignment…');
-  const {verify}=await import('./evidence-sync.js'),{p}=await verify();
+  const {assignmentForSetup}=await import('./evidence-sync.js');
+  let assignment;
+  try{assignment=await assignmentForSetup();}
+  catch(e){
+    if(e.code==='field/service-limit')throw Error('The online service has reached its limit. Open Offline evidence from your signed-in agent dashboard in this tab to use the assignment it already checked. If the dashboard cannot open, try again when service resumes.');
+    throw e;
+  }
+  const {p,stillSignedIn}=assignment;
   const id=await digest(identity(p));if((await profiles()).some(v=>v.id===id))throw Error('This assignment is already set up. Unlock it with your offline passphrase.');
   const salt=bytes(16),key=await pinKey($('newPin').value,salt);
   const encrypted=await seal(key,enc.encode(JSON.stringify(p)),id);
+  if(!stillSignedIn())throw Error('Your account changed. Return to your agent dashboard and open Offline evidence again.');
   await saveProfile({id,salt,encrypted,label:p.username+' · '+levelName[p.role]+' · '+(p.electionName||p.electionType)});
-  $('newPin').value='';let persisted=false;
+  forgetSetup();$('newPin').value='';let persisted=false;
   try{persisted=await navigator.storage?.persist?.()}catch{}
   await show(p,id,key);say('Ready for offline evidence.'+(persisted?'':' Keep your original files until synchronisation is confirmed.'));});};
 $('unlock').onsubmit=e=>{e.preventDefault();action(async()=>{
@@ -120,4 +135,4 @@ $('refreshDrafts').onclick=sync;
 addEventListener('online',scheduleSync);
 addEventListener('focus',()=>{if(active&&!busy)refresh().then(scheduleSync).catch(e=>say(errorText(e)))});
 addEventListener('drafts-changed',()=>{if(active&&!busy)refresh().catch(e=>say(errorText(e)))});
-loadGate().then(async()=>{await ready();say(stored.length?'Unlock your saved assignment to continue.':'Set up this device while you have a connection.');}).catch(e=>say(errorText(e)));
+loadGate().then(async()=>{await ready();if(!busy&&!active)say(stored.length?'Unlock your saved assignment to continue.':'Set up this device while you have a connection.');}).catch(e=>say(errorText(e)));

@@ -2,7 +2,7 @@ THE EYES | Agent document drafts
 
 Publish the HTML, CSS and JavaScript files together in the existing HTTPS website directory. Keep their filenames and publish the complete set in the same release.
 
-Open the assigned dashboard once online before working without a connection. Choose Offline evidence to set up a passphrase before travelling. Agents can also set their passphrase when they save their first document from an open, signed-in dashboard.
+Open the assigned dashboard once online before working without a connection. In that dashboard, choose Offline evidence in the same browser tab to reuse the assignment the dashboard just checked and set up a passphrase before travelling. Agents can also set their passphrase when they save their first document from an open, signed-in dashboard.
 
 Select a supported document or photo in the usual upload screen and press the upload button. “Saved as draft” appears beneath the button once the device has stored the file. The header shows pending drafts for the current assignment on this device. Tap the refresh icon to check and send pending items.
 

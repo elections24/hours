@@ -1,3 +1,4 @@
+import {offerSetup,forgetSetup} from './setup-assignment.js';
 import {digest,profiles,saveProfile,jobsFor,pinKey,seal,unseal,bytes} from './evidence-store.js';
 import {identity,slots,levelName} from './evidence-types.js';
 import {isPending,draftLabel,saveEvidence,sendPending} from './draft-queue.js';
@@ -138,7 +139,11 @@ for(const event of ['focus','online'])addEventListener(event,()=>{
 addEventListener('drafts-changed',()=>{
   const c=context;if(live(c))read(c).catch(e=>report(errorText(e)));
 });
+document.querySelectorAll('a[href="offline-evidence.html"]').forEach(link=>{
+  link.addEventListener('click',()=>{if(live(context))offerSetup(context.p);});
+});
 export function resetDrafts(){
+  forgetSetup();
   serial++;context=null;records=[];clearTimeout(timer);header.hidden=true;
   if(dialog.open)dialog.close();report('');
   document.querySelectorAll('.draft-state').forEach(el=>el.remove());
@@ -149,7 +154,11 @@ export async function startDrafts(profile,getUid){
   try{
     const id=await digest(identity(profile));
     if(version!==serial||getUid()!==profile.uid)return;
-    const c={id,p:profile,key:null};context=c;header.hidden=false;count.textContent='Checking drafts…';
+    const c={id,p:profile,key:null};context=c;
+    if(new URLSearchParams(location.search).get('offline')==='1'){
+      offerSetup(profile);location.replace('offline-evidence.html');return;
+    }
+    header.hidden=false;count.textContent='Checking drafts…';
     await read(c);
     if(!live(c))return;
     if(records.some(isPending))report('Saved drafts are on this device. Tap refresh to unlock and send them.');

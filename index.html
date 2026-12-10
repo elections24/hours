@@ -471,7 +471,7 @@
         } else {
           const offlineRoles=['polling_unit_agent','ward_collation_agent','ward_collation','local_government_collation_agent','lga_collation_agent','local_government_collation','state_collation_agent','state_collation'];
           const offline=new URLSearchParams(location.search).get('offline')==='1' && offlineRoles.includes(role);
-          window.location.assign(new URL(offline?'offline-evidence.html':dashboard,window.location.href).href);
+          window.location.assign(new URL(offline?dashboard+'?offline=1':dashboard,window.location.href).href);
         }
       } catch (error) {
         if (auth.currentUser) await auth.signOut().catch(() => {});
