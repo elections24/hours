@@ -578,16 +578,28 @@ service cloud.firestore {
       );
     }
 
+    // Federal Constituency Agents receive an explicit list of assigned LGA
+    // codes on their electionAgents/{uid} profile. The list is variable-length:
+    // it may contain 1, 2, 3, 4, or more LGAs. No geography-to-constituency
+    // relationship is assumed in the master geography collections.
     function federalAgentLgaCodes() {
       let p = federalAgentProfile();
+      let geography = p.get('geography', {});
+      let assigned = p.get('assignedScope', {});
+      let rootCodes = p.get('lgaCodes', null);
+      let geographyCodes = geography.get('lgaCodes', null);
+      let assignedCodes = assigned.get('lgaCodes', null);
 
-      return p.get(
-        'lgaCodes',
-        p.get('geography', {}).get(
-          'lgaCodes',
-          p.get('assignedScope', {}).get('lgaCodes', [])
-        )
-      );
+      return rootCodes is list
+        ? rootCodes
+        : (geographyCodes is list
+          ? geographyCodes
+          : (assignedCodes is list ? assignedCodes : []));
+    }
+
+    function federalAgentHasAssignedLgas() {
+      return federalAgentLgaCodes() is list
+        && federalAgentLgaCodes().size() > 0;
     }
 
     function federalAgentCandidateId() {
@@ -620,8 +632,10 @@ service cloud.firestore {
 
     function federalAgentCanAccessLga(data) {
       return isActiveFederalConstituencyAgent()
+        && federalAgentHasAssignedLgas()
         && data.stateCode == federalAgentStateCode()
         && data.lgaCode is string
+        && data.lgaCode.size() > 0
         && data.lgaCode in federalAgentLgaCodes()
         && data.candidateId == federalAgentCandidateId()
         && data.electionType == federalAgentElectionType();
