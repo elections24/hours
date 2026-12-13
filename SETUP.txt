@@ -1,152 +1,121 @@
-THE EYES
-Polling Unit Agent self-registration
+THE EYES  |  Firestore location replacement
+Project election-8e790   •   Database (default)
 
-Agents use one link on their phones. The form displays two fixed details.
+This ZIP reads the location directory directly from polling-unit-registration.html.
+Keep the ZIP intact for Google Cloud Shell. Use the Google account authorised
+to manage Firestore in this project. Your account needs list, read, create,
+update and delete permissions. Authorise Google in Cloud Shell when prompted.
 
-Election type     Presidential Election
-Candidate         PRESIDENT BOLA AHMED BOLA TINUBU
+The replacement covers these four top-level collections only.
 
-Each agent selects their state, LGA, ward and polling unit, enters their own
-details and chooses Create Account. Clear keeps both fixed details in place.
-Registration needs an internet connection. Each agent uses their own email
-address. The portal activates the account and saves the ward contact as soon
-as registration succeeds. The agent can then sign in on their assigned phone.
+  geographyStates               37   including FCT
+  geographyLGAs                774   including area councils
+  geographyWards             8,809
+  geographyPollingUnits    176,846
+  Total                    186,466
 
-Anyone with the registration link can create an active polling unit agent
-account for a listed unit. The portal checks the location hierarchy and
-candidate. The agent chooses the unit without a check against a staff roster.
+Before starting
 
-PUBLISH THE CORRECTED PAGE
+• Check that the project and the August 2026 directory are right for this
+  deployment. Check Firestore billing and quotas. A complete replacement can
+  exceed the free daily quotas. Reads, writes, deletes and storage can cost
+  money. A preview reads the current directory and can incur charges too.
+• Schedule a maintenance window. Pause registration, reports, imports and
+  administrative edits across all clients before the first live read. Keep
+  them paused until verification completes. This program uses multiple
+  commits. Readers can see a partial directory during the change.
+• Use one operator and one session. Keep sufficient space in the Cloud Shell
+  home folder for snapshots and the working database. Save a separate copy
+  of the backup and plan before confirming a replacement.
 
-1. Replace polling-unit-registration.html in the hours repository on GitHub.
-   Use the HTML file supplied separately or extract a copy from this ZIP.
-   Publish only that page. Keep this ZIP and its Firebase files off the site.
-2. When GitHub Pages has published the change, refresh
-   https://elections24.github.io/hours/polling-unit-registration.html
-   The sign-in link opens index.html in the same directory.
-3. Once the page finishes loading, select Zamfara, then Bungudu. You should
-   see 11 wards. Select BINGI NORTH to see 29 polling units. Select a unit
-   to see its full name and code. Switching the LGA clears the ward and unit.
-   All four menus work on the loaded page even if Firebase is unavailable.
+From your phone
 
-ACCOUNT CREATION
+1. Open https://shell.cloud.google.com/?project=election-8e790 in Chrome.
+   If the screen is cramped, use Desktop site and turn the phone sideways.
+2. Use the terminal's More menu, then Upload. Choose eyes-firestore.zip and
+   keep the home folder as the destination. Match the filename exactly.
+3. Run this command. It validates the file, saves a backup and shows the
+   proposed changes before asking permission to write.
 
-The page uses the built-in directory for browsing. Create Account needs an
-internet connection and a working registration function. The function must
-have active geography records and the presidential candidate configured.
-The HTML file does not import records into your database. The page looks
-up your existing records before creating a new email account. If names
-differ or a match is ambiguous, use Choose from registered locations to
-select the correct assignment. Use built-in locations restores the local
-menus. If your unit is missing from the registered list, ask the coordinator
-to check Geographical Administration. Keep the form open while retrying.
+   python3 ~/eyes-firestore.zip
 
-PHONE SETUP FOR THE SITE OWNER
+4. Check the project, counts and proposed removals. The program prints the
+   folder under ~/eyes-firestore/ containing changes.jsonl, backup.zip,
+   backup.sha256 and plan.sqlite. Keep the entire folder private. Use the
+   Cloud Shell file explorer to view the report or download a backup.
+   Press Enter without typing anything to stop before the writes.
+5. To approve the displayed plan during the maintenance window, type
 
-Keep the original ZIP intact for this step. With Chrome, open
-https://shell.cloud.google.com/ using the Google account authorised to deploy
-to Firebase project election-8e790. Use Desktop site if needed. The project
-must be on the Blaze plan. Usage can incur charges.
+   APPLY election-8e790
 
-Use More (three dots) in the Cloud Shell toolbar, choose Upload and select
-eyes-locations.zip. Keep the default upload destination. In the terminal run
+6. Keep the terminal open until REPLACED AND VERIFIED appears. The program
+   reads all four collections back and checks the planned document contents.
+   Confirm on the dashboard that existing agents have the right assignments.
+   Test Zamfara, Bungudu, BINGI NORTH, unit 001 on the registration page.
+   Restore normal operations after checking the results.
 
-   python3 ~/eyes-locations.zip
+Matching and review
 
-Type YES to deploy the puRegistration function in us-central1. Authorise
-access if Google asks. Wait for SUCCESS and the number of active state
-records. Refresh the registration page. To check without deploying, run
+A matching record retains its existing Firestore document ID. Matching uses
+the parent and explicit directory code, or a unique normalised name under the
+same parent. Short legacy serial numbers alone cannot establish an identity.
+New records get stable IDs. The inecCode field stores the electoral path.
+Each polling unit exposes its full code for the registration page. Existing
+short unit codes are kept as legacyCode. Fields outside the managed location
+data stay on matched records. Existing profiles and historical report labels
+are not rewritten by this program.
 
-   python3 ~/eyes-locations.zip --check
+A removal means an old geography document has no retained match. The program
+checks common location ID fields in other top-level collections, including
+geography and assignedScope. It stops on a detected link to a removal. Check
+references.jsonl and changes.jsonl. The check does not cover subcollections,
+custom references outside these fields, external systems or unsent drafts.
+Review those before approving removals. A disabled match or conflicting
+parent requires an administrator to review the existing geography first.
 
-If the check reports 404, the function is missing at the expected address.
-If it reports a permissions issue, check Firebase permissions for that
-project. If the candidate is unavailable, see Candidate Management below.
-If the directory is empty, check the geographyStates records. The check verifies
-the service and active states. Test an actual assignment separately.
+For a spelling difference, a coordinator who verified the exact assignment
+can preserve an old ID using a JSON file named mapping.json. Each entry maps
+one full electoral path to the existing document ID at that level. For example,
+replace the illustrative ID below with the verified ID from your own report.
 
-ALTERNATIVE COMPUTER SETUP AND PROJECT CHECKS
+   {"36/05/01/001":"EXISTING_VERIFIED_DOCUMENT_ID"}
 
-1. Extract this ZIP into its own folder. Keep a backup of the current registration
-   page. The page in this package connects to Firebase project election-8e790.
-   Confirm that this is the right project before you deploy.
+Upload that file to the Cloud Shell home folder and run a new review.
 
-2. In Firebase Console, open Authentication, then Sign-in method. Check that
-   Email/Password is enabled. In Geographical Administration, check that the
-   polling units are available. In Candidate Management, confirm that exactly
-   one active Presidential Election record matches the candidate above.
+   python3 ~/eyes-firestore.zip --mapping ~/mapping.json
 
-   The portal keeps the existing candidate ID if the name on the dashboard is
-   Chief Bola Ahmed Tinubu, President Bola Ahmed Tinubu or Bola Ahmed Tinubu.
-   Capitalisation and extra spaces are ignored. If there are no matches or
-   several matches, registration pauses. Check the records with the coordinator
-   before making changes. Avoid creating a duplicate for a different spelling.
+Recovery and checks
 
-3. Cloud Functions deployment requires the Firebase Blaze plan. Check your
-   billing settings before deployment. Install Node.js 22 on the deployment
-   computer. Open the extracted folder containing firebase.json in Windows
-   File Explorer, type cmd in the address bar and press Enter.
+• Check the ZIP without connecting to Firebase.
+  python3 ~/eyes-firestore.zip --validate
+• Generate a read-only plan and exit. A later normal run makes a fresh plan.
+  python3 ~/eyes-firestore.zip --preview
+• After an interruption, return to the same Cloud Shell account. Resume
+  reconciles the latest approved plan with live data. Changes outside the
+  old and planned values stop the run for review.
+  python3 ~/eyes-firestore.zip --resume
+• To roll back that plan, keep writes paused and run
+  python3 ~/eyes-firestore.zip --restore
+  Review the proposed totals. Type RESTORE election-8e790 to proceed.
+  Wait for RESTORED AND VERIFIED. Recovery needs the saved folder and latest
+  pointer. It restores document IDs and fields, while Firestore assigns new
+  system timestamps. Later edits or new assignments can block rollback.
 
-4. Run these commands one at a time. Sign in with the Firebase project owner's
-   or authorised deployer's account when prompted. This step is for deployment
-   only. Agents never need these credentials.
+Registration service
 
-   npm install -g firebase-tools
-   firebase login
-   npm ci --prefix functions
-   firebase deploy --only functions:pu-registration --project election-8e790
+The HTML in this ZIP is the supplied page. It uses the built-in directory
+and contacts puRegistration to validate assignments on submission. A database
+import is separate from deploying that service. Check it separately with
 
-   Deploy this version even if you installed the earlier registration function.
-   Check that Firebase reports a successful deployment of puRegistration in
-   us-central1. The command targets the pu-registration codebase. Keep the
-   existing Firestore access rules for administrator-managed agent records.
+   python3 ~/eyes-firestore.zip --registration --check
 
-5. Publish only polling-unit-registration.html in the root of the hours site's
-   publishing folder, replacing the previous file. Keep the Firebase deployment
-   files off the public website. After GitHub Pages finishes publishing, use
-   the same address as before. The sign-in link opens index.html in that folder.
+See REGISTRATION.txt for the candidate, email sign-in and service setup.
+The optional --registration command deploys the included self-registration
+function only after a separate confirmation. Anyone with the link can create
+an active polling unit agent account for a listed location when that function
+is enabled. Keep the migration archive and all backups off the public site.
 
-   https://elections24.github.io/hours/polling-unit-registration.html
-
-CHECK BEFORE SHARING THE LINK
-
-1. Open the link in a private browser window with no administrator signed in.
-   Confirm that the fixed details match the text above. Check all four location
-   menus and confirm that the polling unit belongs to the selected ward.
-   If the candidate is unavailable, review the project checks above. For
-   connection errors, check the deployment and network before retrying.
-
-2. Use an authorised test account and assignment. Select Create Account.
-   The page should confirm that the account is active for the selected unit.
-   If the connection drops, use Retry registration. If you closed the page,
-   re-enter the same details. For an incomplete account, use the original
-   password and choose Resume registration when prompted.
-
-3. On the assigned phone, select Sign in to THE EYES. Enter the username,
-   email and password used for registration. Confirm the dashboard shows the
-   correct polling unit and completes the existing device registration process.
-
-4. Check that the test agent appears as Active in Registered Agents and that
-   the assigned ward has the correct phone number.
-
-EARLIER REGISTRATIONS
-
-Agents waiting for activation under the previous portal can use the same link.
-Enter the original details, including the same polling unit, and select Create
-Account. When the page recognises the email, enter the original password again
-and select Resume registration. The portal activates matching pending profiles.
-An administrator's decision to disable an account still applies.
-
-Firebase documentation
-https://firebase.google.com/docs/functions/get-started
-https://firebase.google.com/docs/functions/organize-functions
-https://firebase.google.com/docs/auth/web/password-auth
-
-BUILT-IN DIRECTORY
-
-The page contains location names and codes from a 10 August 2026 snapshot
-of https://cvr.inecnigeria.org/pu, compiled by Saidi Adegoke in the
-nigeria-inec-geo 1.0.0 dataset. It covers 36 states and the FCT, 774 LGAs
-and area councils, 8,809 wards and 176,846 polling units. Future directory
-changes require an updated snapshot.
-https://github.com/saidiadegoke/nigeria-inec-geo
+References
+https://firebase.google.com/docs/firestore/quotas
+https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files
+https://firebase.google.com/docs/firestore/reference/rest/v1/projects.databases.documents/commit
