@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 def main():
     if not which("npm") or not which("npx") or not which("node"):
-        raise SystemExit("Open Google Cloud Shell and run python3 eyes-states.zip there.")
+        raise SystemExit("Open Google Cloud Shell and run python3 eyes-locations.zip there.")
     version = run(["node", "--version"], check=True, capture_output=True, text=True)
     runtime = ["node"]
     if int(version.stdout.lstrip("v").split(".")[0]) < 22:

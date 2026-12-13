@@ -16,7 +16,56 @@ Anyone with the registration link can create an active polling unit agent
 account for a listed unit. The portal checks the location hierarchy and
 candidate. The agent chooses the unit without a check against a staff roster.
 
-ONE-TIME SETUP FOR THE SITE OWNER
+PUBLISH THE CORRECTED PAGE
+
+1. Replace polling-unit-registration.html in the hours repository on GitHub.
+   Use the HTML file supplied separately or extract a copy from this ZIP.
+   Publish only that page. Keep this ZIP and its Firebase files off the site.
+2. When GitHub Pages has published the change, refresh
+   https://elections24.github.io/hours/polling-unit-registration.html
+   The sign-in link opens index.html in the same directory.
+3. Once the page finishes loading, select Zamfara, then Bungudu. You should
+   see 11 wards. Select BINGI NORTH to see 29 polling units. Select a unit
+   to see its full name and code. Switching the LGA clears the ward and unit.
+   All four menus work on the loaded page even if Firebase is unavailable.
+
+ACCOUNT CREATION
+
+The page uses the built-in directory for browsing. Create Account needs an
+internet connection and a working registration function. The function must
+have active geography records and the presidential candidate configured.
+The HTML file does not import records into your database. The page looks
+up your existing records before creating a new email account. If names
+differ or a match is ambiguous, use Choose from registered locations to
+select the correct assignment. Use built-in locations restores the local
+menus. If your unit is missing from the registered list, ask the coordinator
+to check Geographical Administration. Keep the form open while retrying.
+
+PHONE SETUP FOR THE SITE OWNER
+
+Keep the original ZIP intact for this step. With Chrome, open
+https://shell.cloud.google.com/ using the Google account authorised to deploy
+to Firebase project election-8e790. Use Desktop site if needed. The project
+must be on the Blaze plan. Usage can incur charges.
+
+Use More (three dots) in the Cloud Shell toolbar, choose Upload and select
+eyes-locations.zip. Keep the default upload destination. In the terminal run
+
+   python3 ~/eyes-locations.zip
+
+Type YES to deploy the puRegistration function in us-central1. Authorise
+access if Google asks. Wait for SUCCESS and the number of active state
+records. Refresh the registration page. To check without deploying, run
+
+   python3 ~/eyes-locations.zip --check
+
+If the check reports 404, the function is missing at the expected address.
+If it reports a permissions issue, check Firebase permissions for that
+project. If the candidate is unavailable, see Candidate Management below.
+If the directory is empty, check the geographyStates records. The check verifies
+the service and active states. Test an actual assignment separately.
+
+ALTERNATIVE COMPUTER SETUP AND PROJECT CHECKS
 
 1. Extract this ZIP into its own folder. Keep a backup of the current registration
    page. The page in this package connects to Firebase project election-8e790.
@@ -62,9 +111,10 @@ ONE-TIME SETUP FOR THE SITE OWNER
 CHECK BEFORE SHARING THE LINK
 
 1. Open the link in a private browser window with no administrator signed in.
-   Confirm that the fixed details match the text above. Check that the state
-   menu loads. If the candidate is unavailable, review step 2. For connection
-   errors, check the function deployment and network, then tap Try again.
+   Confirm that the fixed details match the text above. Check all four location
+   menus and confirm that the polling unit belongs to the selected ward.
+   If the candidate is unavailable, review the project checks above. For
+   connection errors, check the deployment and network before retrying.
 
 2. Use an authorised test account and assignment. Select Create Account.
    The page should confirm that the account is active for the selected unit.
@@ -91,3 +141,12 @@ Firebase documentation
 https://firebase.google.com/docs/functions/get-started
 https://firebase.google.com/docs/functions/organize-functions
 https://firebase.google.com/docs/auth/web/password-auth
+
+BUILT-IN DIRECTORY
+
+The page contains location names and codes from a 10 August 2026 snapshot
+of https://cvr.inecnigeria.org/pu, compiled by Saidi Adegoke in the
+nigeria-inec-geo 1.0.0 dataset. It covers 36 states and the FCT, 774 LGAs
+and area councils, 8,809 wards and 176,846 polling units. Future directory
+changes require an updated snapshot.
+https://github.com/saidiadegoke/nigeria-inec-geo
