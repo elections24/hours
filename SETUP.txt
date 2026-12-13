@@ -1,0 +1,93 @@
+THE EYES
+Polling Unit Agent self-registration
+
+Agents use one link on their phones. The form displays two fixed details.
+
+Election type     Presidential Election
+Candidate         PRESIDENT BOLA AHMED BOLA TINUBU
+
+Each agent selects their state, LGA, ward and polling unit, enters their own
+details and chooses Create Account. Clear keeps both fixed details in place.
+Registration needs an internet connection. Each agent uses their own email
+address. The portal activates the account and saves the ward contact as soon
+as registration succeeds. The agent can then sign in on their assigned phone.
+
+Anyone with the registration link can create an active polling unit agent
+account for a listed unit. The portal checks the location hierarchy and
+candidate. The agent chooses the unit without a check against a staff roster.
+
+ONE-TIME SETUP FOR THE SITE OWNER
+
+1. Extract this ZIP into its own folder. Keep a backup of the current registration
+   page. The page in this package connects to Firebase project election-8e790.
+   Confirm that this is the right project before you deploy.
+
+2. In Firebase Console, open Authentication, then Sign-in method. Check that
+   Email/Password is enabled. In Geographical Administration, check that the
+   polling units are available. In Candidate Management, confirm that exactly
+   one active Presidential Election record matches the candidate above.
+
+   The portal keeps the existing candidate ID if the name on the dashboard is
+   Chief Bola Ahmed Tinubu, President Bola Ahmed Tinubu or Bola Ahmed Tinubu.
+   Capitalisation and extra spaces are ignored. If there are no matches or
+   several matches, registration pauses. Check the records with the coordinator
+   before making changes. Avoid creating a duplicate for a different spelling.
+
+3. Cloud Functions deployment requires the Firebase Blaze plan. Check your
+   billing settings before deployment. Install Node.js 22 on the deployment
+   computer. Open the extracted folder containing firebase.json in Windows
+   File Explorer, type cmd in the address bar and press Enter.
+
+4. Run these commands one at a time. Sign in with the Firebase project owner's
+   or authorised deployer's account when prompted. This step is for deployment
+   only. Agents never need these credentials.
+
+   npm install -g firebase-tools
+   firebase login
+   npm ci --prefix functions
+   firebase deploy --only functions:pu-registration --project election-8e790
+
+   Deploy this version even if you installed the earlier registration function.
+   Check that Firebase reports a successful deployment of puRegistration in
+   us-central1. The command targets the pu-registration codebase. Keep the
+   existing Firestore access rules for administrator-managed agent records.
+
+5. Publish only polling-unit-registration.html in the root of the hours site's
+   publishing folder, replacing the previous file. Keep the Firebase deployment
+   files off the public website. After GitHub Pages finishes publishing, use
+   the same address as before. The sign-in link opens index.html in that folder.
+
+   https://elections24.github.io/hours/polling-unit-registration.html
+
+CHECK BEFORE SHARING THE LINK
+
+1. Open the link in a private browser window with no administrator signed in.
+   Confirm that the fixed details match the text above. Check that the state
+   menu loads. If the candidate is unavailable, review step 2. For connection
+   errors, check the function deployment and network, then tap Try again.
+
+2. Use an authorised test account and assignment. Select Create Account.
+   The page should confirm that the account is active for the selected unit.
+   If the connection drops, use Retry registration. If you closed the page,
+   re-enter the same details. For an incomplete account, use the original
+   password and choose Resume registration when prompted.
+
+3. On the assigned phone, select Sign in to THE EYES. Enter the username,
+   email and password used for registration. Confirm the dashboard shows the
+   correct polling unit and completes the existing device registration process.
+
+4. Check that the test agent appears as Active in Registered Agents and that
+   the assigned ward has the correct phone number.
+
+EARLIER REGISTRATIONS
+
+Agents waiting for activation under the previous portal can use the same link.
+Enter the original details, including the same polling unit, and select Create
+Account. When the page recognises the email, enter the original password again
+and select Resume registration. The portal activates matching pending profiles.
+An administrator's decision to disable an account still applies.
+
+Firebase documentation
+https://firebase.google.com/docs/functions/get-started
+https://firebase.google.com/docs/functions/organize-functions
+https://firebase.google.com/docs/auth/web/password-auth
