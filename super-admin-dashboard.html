@@ -41,6 +41,7 @@
 </section>
 <section class="page hidden" id="registerPage"><div class="pagehead"><div><h1>Register Agent</h1></div></div>
 <form id="agentForm" class="panel">
+<div id="agentNotice" class="notice" role="status" aria-atomic="true"></div>
 <div class="sectionstep">1. Select Election Type</div>
 <div class="grid">
 <div class="field"><label for="electionType">Election Type *</label><select id="electionType" required><option value="">Select Election Type</option><option value="presidential">Presidential Election</option><option value="gubernatorial">Gubernatorial Election</option><option value="senatorial">Senatorial Election</option><option value="house_of_representatives">House of Representatives Election</option></select></div>
@@ -63,12 +64,12 @@
 <div class="field"><label for="username">Username *</label><input id="username" required autocomplete="username"></div>
 <div class="field"><label for="agentEmail">Email Address *</label><input id="agentEmail" type="email" required autocomplete="email"></div>
 <div class="field"><label for="agentPassword">Password *</label><input id="agentPassword" type="password" minlength="6" required autocomplete="new-password"></div>
-<div class="field"><label for="phone">Phone Number</label><input id="phone" type="tel"></div>
-<div class="field"><label for="agentStatus">Account Status</label><select id="agentStatus"><option value="active">Active</option><option value="disabled">Disabled</option></select></div>
-<div class="field full"><label for="notes">Assignment Notes</label><textarea id="notes" rows="2"></textarea></div>
+<div class="field full"><label for="phone">Phone Number</label><input id="phone" type="tel"></div>
 </div>
-<label class="checkboxrow"><input type="checkbox" id="confirmScope" required><span>Confirm Agent Assignment</span></label>
-<div class="actions"><button class="btn primary" id="createAgentBtn">Create Account</button><button class="btn secondary" type="reset">Clear</button></div><div id="agentNotice" class="notice"></div><button id="syncWardContacts" type="button" class="btn secondary">Synchronise registered agent phones</button><button id="syncLgaWardContacts" type="button" class="btn secondary">Synchronise ward agent phones</button><p id="syncLgaWardStatus" role="status"></p><p id="syncWardStatus" role="status"></p>
+<div class="actions">
+  <button class="btn primary" type="submit" id="createAgentBtn">Create Account</button>
+  <button class="btn secondary" type="reset">Clear</button>
+</div>
 </form>
 
 </section>
@@ -206,7 +207,7 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,where,serverTimestamp,updateDoc,deleteDoc,writeBatch,runTransaction,orderBy,documentId,limit,startAfter,getDocsFromServer,getDocFromServer} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,where,serverTimestamp,updateDoc,deleteDoc,writeBatch,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // THE EYES V3 Firebase project config copied from the supplied Super Admin login / agent registration files.
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
@@ -320,7 +321,14 @@ function inecZonesForState(stateName){
 }
 
 
-function notice(id,msg,type='info'){const n=$(id);n.textContent=msg;n.className='notice show '+type}
+function notice(id,msg,type='info'){
+  const n=$(id);
+  n.textContent=msg;
+  n.className='notice show '+type;
+  if (id === 'agentNotice' && type !== 'info' && !$('registerPage').classList.contains('hidden')) {
+    n.scrollIntoView({block:'nearest'});
+  }
+}
 function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(page+'Page').classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('sidebar').classList.remove('open');if(page==='agents'||page==='status'||page==='dashboard')loadAgents();if(page==='geography'){reloadGeoStateOptions().catch(console.warn);initGeoManage().catch(console.warn);initKebbiConstituencyImport().catch(console.warn);loadCandidates().catch(console.warn);}if(page==='geoAgent'){loadGeoAgentAssignments().catch(console.warn);renderGeoAgents().catch(console.warn);}}
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));$('mobileMenu').onclick=()=>$('sidebar').classList.toggle('open');
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim().toLowerCase(),$('loginPassword').value)}catch(err){notice('loginNotice',err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
@@ -409,11 +417,16 @@ function updateGeoVisibility() {
   $('zoneLabel').textContent = 'Senatorial Zone *';
 }
 updateGeoVisibility();
-$('agentForm').addEventListener('reset', () => queueMicrotask(() => {
-  updateRoleOptions();
-  fill($('candidateSelect'), [], 'Select election type first');
-  $('candidateSelect').disabled = true;
-}));
+$('agentForm').addEventListener('reset', () => {
+  const message = $('agentNotice');
+  message.className = 'notice';
+  message.textContent = '';
+  queueMicrotask(() => {
+    updateRoleOptions();
+    fill($('candidateSelect'), [], 'Select election type first');
+    $('candidateSelect').disabled = true;
+  });
+});
 $('stateSelect').addEventListener('change',async()=>{
   const stateCode=$('stateSelect').value;
   resetGeoAfter('state');
@@ -556,9 +569,9 @@ async function refreshAgentCandidateOptions(){
   if(!$('candidateSelect'))return;
   const election=$('electionType').value;
   const list=candidatesCache.filter(c=>c.electionType===election&&c.active!==false);
-  fill($('candidateSelect'),list,election?'Select Candidate':'Select election type first',c=>c.candidateName||c.name||c.id);
+  const placeholder = !election ? 'Select election type first' : list.length ? 'Select Candidate' : 'No candidates available';
+  fill($('candidateSelect'),list,placeholder,c=>c.candidateName||c.name||c.id);
   $('candidateSelect').disabled=!election||!list.length;
-  if(election&&!list.length)notice('agentNotice','No active candidates exist for this election. Create one in Geographical Administration → Candidate Management first.','info');
 }
 async function toggleCandidate(id){
   const c=candidatesCache.find(x=>x.id===id);if(!c)return;
@@ -597,9 +610,10 @@ $('agentForm').addEventListener('submit',async e=>{
  const candidate=candidatesCache.find(c=>c.id===$('candidateSelect').value&&c.electionType===electionType&&c.active!==false);
  if(!candidate){notice('agentNotice','Select an active candidate created for this election.','error');return}
  if(!requiredGeoValid()){notice('agentNotice','Please complete the geographical assignment required for the selected agent role.','error');return}
- const agentRole=$('agentRole').value,geo=getGeo(),status=$('agentStatus').value;
+ const agentRole=$('agentRole').value,geo=getGeo();
  if(agentRole==='polling_unit_agent' && (!$('phone').value.trim() || $('phone').value.trim().length > 64)){
-   notice('agentNotice','Enter the polling-unit agent’s registered phone number (up to 64 characters).','error');$('phone').focus();return;
+   $('phone').focus();
+   notice('agentNotice','Enter the polling-unit agent’s registered phone number (up to 64 characters).','error');return;
  }
  const btn=$('createAgentBtn');btn.disabled=true;btn.textContent='Creating account…';let createdUser=null;
  try{
@@ -615,7 +629,7 @@ $('agentForm').addEventListener('submit',async e=>{
    phone:$('phone').value.trim()||null,role:'agent',agentRole,agentRoleLabel:roleNames[agentRole],
    electionType,electionName:electionNames[electionType],geography:geo,
    assignedScope:{...(geo.scopeLevel ? {scopeLevel: geo.scopeLevel} : {}),stateCode:geo.stateCode,senatorialZoneCode:geo.senatorialZoneCode,federalConstituencyCode:geo.federalConstituencyCode,lgaCode:geo.lgaCode,wardCode:geo.wardCode,pollingUnitCode:geo.pollingUnitCode},
-   active:status==='active',status,assignmentNotes:$('notes').value.trim()||null,
+   active:true,status:'active',assignmentNotes:null,
    createdBy:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
   };
   const registration=writeBatch(db);
@@ -624,13 +638,14 @@ $('agentForm').addEventListener('submit',async e=>{
   if(profile.agentRole==='polling_unit_agent')writeWardContact(registration,createdUser.uid,wardContact(profile));
   if(wardRoles.includes(profile.agentRole))writeWardContact(registration,createdUser.uid,wardContact(profile,{},true),true);
   await registration.commit();
+  $('agentForm').reset();
   notice('agentNotice',`Agent account created successfully.\nCandidate: ${profile.candidateName}\nCandidate ID: ${profile.candidateId}\nName: ${profile.fullName}\nElection: ${profile.electionName}\nRole: ${profile.agentRoleLabel}\nScope: ${scopeText(profile)}\nUID: ${createdUser.uid}\n\nPlease provide the temporary password securely to the agent.`, 'success');
-  $('agentForm').reset();fill($('agentRole'),[],'Select election type first');fill($('candidateSelect'),[],'Select election type first');$('candidateSelect').disabled=true;resetGeoAfter('state');await loadStates();updateGeoVisibility();await loadAgents();
+  await loadStates();updateGeoVisibility();await loadAgents();
  }catch(err){
   console.error(err);let msg=err.message||'Could not create agent.';
   if(createdUser)msg+='\nFirebase Auth user was created (UID '+createdUser.uid+'), but Firestore profile save failed. Check Firestore rules and add the profile manually or retry profile creation.';
   notice('agentNotice',msg,'error');
- }finally{btn.disabled=false;btn.textContent='Create Agent Account'}
+ }finally{btn.disabled=false;btn.textContent='Create Account'}
 });
 async function loadAgents(){try{const snap=await getDocs(collection(db,'electionAgents'));agentsCache=snap.docs.map(d=>({id:d.id,...d.data()}));$('statAgents').textContent=agentsCache.length;$('statActive').textContent=agentsCache.filter(a=>a.active!==false&&a.status!=='disabled').length;$('statDisabled').textContent=agentsCache.filter(a=>a.active===false||a.status==='disabled').length;renderAgents();renderRecent()}catch(e){console.warn(e);$('statAgents').textContent='—';$('recentAgents').innerHTML='<div class="empty">Unable to read electionAgents. Check Firestore rules.</div>';}}
 function renderAgents(){const term=($('agentSearch')?.value||'').toLowerCase(),filter=$('agentFilter')?.value||'';const rows=agentsCache.filter(a=>(!filter||a.electionType===filter)&&JSON.stringify([a.fullName,a.username,a.email,a.electionName,a.geography?.state,a.geography?.lga]).toLowerCase().includes(term));const html=rows.map(a=>`<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.username||'')}</div></td><td>${esc(a.electionName||electionNames[a.electionType]||a.electionType||'—')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||a.agentRole||'—')}</td><td>${esc(scopeText(a))}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td><td><div class="rowactions"><button class="smallbtn" data-toggle="${esc(a.id)}">${a.active===false||a.status==='disabled'?'Enable':'Disable'}</button></div></td></tr>`).join('');$('agentsTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Assigned coverage</th><th>Status</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents match this filter.</div>';document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));$('statusTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Account</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents registered.</div>';document.querySelectorAll('#statusTable [data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));}
@@ -666,118 +681,6 @@ function writeWardContact(batch,uid,data,forLga=false){
   const ref=doc(db,forLga?'lgaWardContacts':'wardPollingContacts',uid);
   if(data)batch.set(ref,data);else batch.delete(ref);
 }
-function sameWardContact(snapshot, next) {
-  if (!snapshot.exists()) return next === null;
-  if (!next) return false;
-  const saved = snapshot.data();
-  return Object.keys(saved).length === Object.keys(next).length &&
-    Object.keys(next).every(key => saved[key] === next[key]);
-}
-
-function syncContactState(agent, account, forLga) {
-  const user = account.data();
-  const registration = agent.data() || {};
-  if (!user || !(forLga ? wardRoles : ['polling_unit_agent']).includes(user.agentRole || registration.agentRole) ||
-      user.active === false || registration.active === false ||
-      (user.status && user.status !== 'active') || (registration.status && registration.status !== 'active')) {
-    return {next:null, outcome:'inactive'};
-  }
-  const next = wardContact(user, registration, forLga);
-  return {next, outcome:next ? 'current' : 'incomplete'};
-}
-
-function syncStepError(stage, cause) {
-  const error = new Error(stage);
-  error.stage = stage;
-  error.code = String(cause?.code || 'unknown').split('/').pop();
-  return error;
-}
-
-async function syncOneContact(id,forLga) {
-  const accountRef = doc(db,'users',id);
-  const agentRef = doc(db,'electionAgents',id);
-  const contactRef = doc(db,forLga?'lgaWardContacts':'wardPollingContacts',id);
-  if (!forLga) {
-    try {
-      const [account, agent, prior] = await Promise.all([accountRef,agentRef,contactRef].map(ref=>getDocFromServer(ref)));
-      const state = syncContactState(agent, account);
-      if (sameWardContact(prior, state.next)) return state.outcome;
-    } catch (error) { throw syncStepError('checking or saving the registered phone',error); }
-  }
-  try {
-    return await runTransaction(db, async tx => {
-      const [account, agent, prior] = await Promise.all([tx.get(accountRef),tx.get(agentRef),tx.get(contactRef)]);
-      const state = syncContactState(agent, account, forLga);
-      if (sameWardContact(prior, state.next)) return state.outcome;
-      writeWardContact(tx, id, state.next,forLga);
-      return state.next ? 'updated' : state.outcome;
-    });
-  } catch (error) { throw syncStepError('checking or saving the registered phone',error); }
-}
-function syncFailureMessage(error) {
-  const stage = error.stage || 'checking registrations';
-  const code = error.code;
-  if (code === 'permission-denied') return 'Access denied while ' + stage + '. Check the published rules for this operation and the signed-in Super Admin account.';
-  if (code === 'unauthenticated') return 'Your sign-in expired. Sign in as the Super Admin and try again.';
-  if (code === 'unavailable' || code === 'deadline-exceeded') return 'Connection interrupted while ' + stage + '. Reconnect and retry.';
-  if (code === 'resource-exhausted') return 'The service limit was reached while ' + stage + '. Retry later.';
-  if (code === 'failed-precondition') return 'The service could not complete a required check while ' + stage + ' (failed-precondition).';
-  const safeCode = /^[a-z-]{1,40}$/.test(code || '') ? code : 'unknown';
-  return 'Could not finish ' + stage + ' (' + safeCode + ').';
-}
-
-async function syncAgentDirectory(forLga) {
-  if (this.disabled) return;
-  this.disabled = true;
-  const status = $(forLga?'syncLgaWardStatus':'syncWardStatus');
-  const counts = {updated:0, current:0, inactive:0, incomplete:0};
-  const summary = () => counts.updated + ' updated, ' + counts.current + ' already current, ' +
-    counts.inactive + ' inactive or unassigned, ' + counts.incomplete + ' incomplete.';
-  status.textContent = forLga ? 'Checking registered ward agent phones…' : 'Checking registered polling-unit agent phones…';
-  try {
-    const uid = auth.currentUser?.uid;
-    if (!uid) throw syncStepError('checking your sign-in', {code:'unauthenticated'});
-    let admin;
-    try { admin = (await getDocFromServer(doc(db, 'users', uid))).data(); }
-    catch (error) { throw syncStepError('checking your administrator profile', error); }
-    if (!admin || admin.role !== 'super_admin' || (admin.active ?? true) !== true ||
-        (admin.status ?? 'active') !== 'active') {
-      status.textContent = 'Phone synchronisation requires an active Super Admin account.';
-      return;
-    }
-    const checked = new Set();
-    const directory = forLga ? 'lgaWardContacts' : 'wardPollingContacts';
-    for (const source of ['users','electionAgents',directory]) {
-      let cursor = null;
-      do {
-        const filters = [limit(100)];
-        if (source !== directory) filters.push(forLga ? where('agentRole','in',wardRoles) : where('agentRole','==','polling_unit_agent'));
-        if (cursor) filters.push(startAfter(cursor));
-        let page;
-        try { page = await getDocsFromServer(query(collection(db, source), ...filters)); }
-        catch (error) { throw syncStepError('listing agent registrations', error); }
-        const ids = page.docs.map(item => item.id).filter(id => !checked.has(id));
-        for (const id of ids) checked.add(id);
-        for (let i = 0; i < ids.length; i += 4) {
-          if (auth.currentUser?.uid !== uid) throw syncStepError('checking your sign-in', {code:'unauthenticated'});
-          const group = await Promise.allSettled(ids.slice(i, i + 4).map(id=>syncOneContact(id,forLga)));
-          for (const result of group) if (result.status === 'fulfilled') counts[result.value]++;
-          const failed = group.find(result => result.status === 'rejected');
-          if (failed) throw failed.reason;
-          status.textContent = 'Checking phones… ' + summary();
-        }
-        cursor = page.size === 100 ? page.docs[page.size - 1] : null;
-      } while (cursor);
-    }
-    status.textContent = 'Phone check complete. ' + summary() +
-      (counts.incomplete ? ' Check the registered name and phone in users and confirm the two assignment records agree.' : '');
-  } catch (error) {
-    status.textContent = syncFailureMessage(error) + ' Completed so far: ' + summary();
-  } finally { this.disabled = false; }
-};
-
-$('syncWardContacts').onclick = function(){return syncAgentDirectory.call(this,false)};
-$('syncLgaWardContacts').onclick = function(){return syncAgentDirectory.call(this,true)};
 async function toggleAgent(uid) {
   const listed = agentsCache.find(a=>a.id===uid);
   if (!listed) return;
