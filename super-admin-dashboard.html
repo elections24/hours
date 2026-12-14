@@ -35,6 +35,10 @@
 <div class="layout"><aside id="sidebar"><div class="nav-label">Administration</div><button class="navbtn active" data-page="dashboard">▦ Dashboard</button><button class="navbtn" data-page="register">＋ Register Agent</button><button class="navbtn" data-page="geoAgent">⌖ Register Geography Agent</button><button class="navbtn" data-page="agents">♙ Registered Agents</button><button class="navbtn" data-page="geography">⌖ Geographical Administration</button><button class="navbtn" data-page="status">◉ Agent Account Status</button><button class="navbtn" data-page="settings">⚙ Firebase &amp; Data Guide</button></aside>
 <main>
 <section class="page" id="dashboardPage"><div class="pagehead"><div><h1>Super Admin Dashboard</h1><p class="sub">Manage election agents, election assignments, and geographical access.</p></div><span class="pill">Super Admin access</span></div>
+<div class="panel" role="status" style="margin-bottom:16px">
+  <span id="wardSyncMessage"></span>
+  <button type="button" class="smallbtn" id="wardSyncRetry" hidden>Retry ward check</button>
+</div>
 <div class="cards"><div class="stat"><div class="label">Registered agents</div><strong id="statAgents">—</strong></div><div class="stat"><div class="label">Active agents</div><strong id="statActive">—</strong></div><div class="stat"><div class="label">Disabled agents</div><strong id="statDisabled">—</strong></div><div class="stat"><div class="label">Election types</div><strong>4</strong></div></div>
 <div class="panel"><h2>Election data isolation</h2><p class="desc">An agent is scoped to the selected election and geographical assignment. Example: Presidential + Zamfara State must not expose Gubernatorial or other-state records.</p><div class="geo-notice">This dashboard stores the election type, role, and assignment on each agent profile. Your Firestore Security Rules must also enforce the same scope on report reads and writes; hiding other elections in the interface alone is not security.</div></div>
 <div class="panel"><h2>Recent agent registrations</h2><div id="recentAgents" class="tablewrap"><div class="empty">Loading registrations…</div></div></div>
@@ -207,7 +211,7 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,deleteUser} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,onSnapshot,doc,getDoc,getDocFromServer,setDoc,collection,addDoc,getDocs,query,where,serverTimestamp,updateDoc,deleteDoc,writeBatch,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,onSnapshot,doc,getDoc,getDocFromServer,setDoc,collection,addDoc,getDocs,getDocsFromServer,startAfter,limit,query,where,serverTimestamp,updateDoc,deleteDoc,writeBatch,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // THE EYES V3 Firebase project config copied from the supplied Super Admin login / agent registration files.
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
@@ -332,7 +336,7 @@ function notice(id,msg,type='info'){
 function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(page+'Page').classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('sidebar').classList.remove('open');if(page==='agents'||page==='status'||page==='dashboard')loadAgents();if(page==='geography'){reloadGeoStateOptions().catch(console.warn);initGeoManage().catch(console.warn);initKebbiConstituencyImport().catch(console.warn);loadCandidates().catch(console.warn);}if(page==='geoAgent'){loadGeoAgentAssignments().catch(console.warn);renderGeoAgents().catch(console.warn);}}
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));$('mobileMenu').onclick=()=>$('sidebar').classList.toggle('open');
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim().toLowerCase(),$('loginPassword').value)}catch(err){notice('loginNotice',err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
-onAuthStateChanged(auth,async user=>{stopAgentUpdates();if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{const snap=await getDoc(doc(db,'users',user.uid)),profile=snap.exists()?snap.data():{};if(profile.role!=='super_admin'||profile.active===false||profile.status==='disabled'){await signOut(auth);notice('loginNotice','Access denied. This account is not an active Super Administrator.','error');return}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');if($('adminEmail'))$('adminEmail').textContent=user.email||'Super Administrator';showPage('dashboard');await loadStates()}catch(err){await signOut(auth);notice('loginNotice','Could not verify Super Admin role. '+(err.message||''),'error')}});
+onAuthStateChanged(auth,async user=>{stopAgentUpdates();if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{const snap=await getDoc(doc(db,'users',user.uid)),profile=snap.exists()?snap.data():{};if(profile.role!=='super_admin'||profile.active===false||profile.status==='disabled'){await signOut(auth);notice('loginNotice','Access denied. This account is not an active Super Administrator.','error');return}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');if($('adminEmail'))$('adminEmail').textContent=user.email||'Super Administrator';showPage('dashboard');initWardIndex();await loadStates()}catch(err){await signOut(auth);notice('loginNotice','Could not verify Super Admin role. '+(err.message||''),'error')}});
 $('logoutBtn').onclick=()=>signOut(auth);
 function recordCode(x){
   // Firestore document ID is the unique parent reference; displayed code remains a simple serial (001, 002...).
@@ -616,6 +620,7 @@ $('agentForm').addEventListener('submit',async e=>{
  if(!candidate){notice('agentNotice','Select an active candidate created for this election.','error');return}
  if(!requiredGeoValid()){notice('agentNotice','Please complete the geographical assignment required for the selected agent role.','error');return}
  const agentRole=$('agentRole').value,geo=getGeo();
+ const isPresidentialWard = wardRoles.includes(agentRole) && electionType === 'presidential';
  if(agentRole==='polling_unit_agent' && (!$('phone').value.trim() || $('phone').value.trim().length > 64)){
    $('phone').focus();
    notice('agentNotice','Enter the polling-unit agent’s registered phone number (up to 64 characters).','error');return;
@@ -628,6 +633,16 @@ $('agentForm').addEventListener('submit',async e=>{
     if (!geo.inecCode) throw Error('The full INEC code could not be verified for this unit.');
     if ((await getDocFromServer(doc(db,'puOccupancy',unitKey(geo.inecCode)))).exists()) {
       throw Error('This polling unit is already registered. ' + geo.inecCode);
+    }
+  }
+  if (isPresidentialWard) {
+    geo.inecCode = await assignedWardCode({geography:geo});
+    if (!geo.inecCode) throw Error('Check the full INEC code for the selected ward.');
+    if ((await getDocFromServer(wardSlot(geo.inecCode))).exists()) {
+      throw Error('This ward is already registered. ' + geo.inecCode);
+    }
+    if ((await getDocFromServer(wardStatusRef)).data()?.version !== 1) {
+      throw Error('Wait for the ward check on the dashboard to finish.');
     }
   }
   if(!secondaryApp){secondaryApp=initializeApp(firebaseConfig,'THE_EYES_AGENT_CREATION');secondaryAuth=getAuth(secondaryApp)}
@@ -650,6 +665,10 @@ $('agentForm').addEventListener('submit',async e=>{
     profile.inecCode = geo.inecCode;
     registration.set(doc(db,'puOccupancy',unitKey(geo.inecCode)),marker(geo.inecCode));
   }
+  if (isPresidentialWard) {
+    profile.inecCode = geo.inecCode;
+    registration.set(wardSlot(geo.inecCode),{code:geo.inecCode});
+  }
   registration.set(doc(db,'users',createdUser.uid),profile);
   registration.set(doc(db,'electionAgents',createdUser.uid),profile);
   if(profile.agentRole==='polling_unit_agent')writeWardContact(registration,createdUser.uid,wardContact(profile));
@@ -662,11 +681,12 @@ $('agentForm').addEventListener('submit',async e=>{
   console.error(err);let msg=err.message||'Could not create agent.';
   if (createdUser && geo.inecCode && err.code === 'permission-denied') {
     try {
-      const occupied = await getDocFromServer(doc(db,'puOccupancy',unitKey(geo.inecCode)));
+      const slot = isPresidentialWard ? wardSlot(geo.inecCode) : doc(db,'puOccupancy',unitKey(geo.inecCode));
+      const occupied = await getDocFromServer(slot);
       if (occupied.exists()) {
         await deleteUser(createdUser);
         createdUser = null;
-        msg = 'This polling unit is already registered. ' + geo.inecCode;
+        msg = (isPresidentialWard ? 'This ward is already registered. ' : 'This polling unit is already registered. ') + geo.inecCode;
       }
     } catch (cleanupError) { console.error(cleanupError); }
   }
@@ -749,6 +769,135 @@ async function resolveUnit(geo, record) {
   }
   return matches.length === 1 ? matches[0] : '';
 }
+
+// Build the presidential ward index once, from server records, before accepting registrations.
+const wardStatusRef = doc(db,'wardRegistration','presidential');
+const wardSlot = code => doc(db,'wardOccupancy',unitKey(code));
+const wardIndex = new Map();
+let indexing = false;
+
+function wardNumber(...values) {
+  for (const value of values) {
+    const code = String(value || '').trim().replace(/^INEC[_-]/i,'').replace(/[_-]/g,'/')
+      .replace(/^(\d{2})(\d{2})(\d{2})$/,'$1/$2/$3');
+    if (/^\d{2}\/\d{2}\/\d{2}$/.test(code)) return code;
+  }
+  return '';
+}
+
+let wardRoster;
+async function readWardRoster() {
+  const response = await fetch('./ward-collation-registration.html',{cache:'no-store'});
+  if (!response.ok) throw Error('Upload the ward registration page alongside this dashboard and retry.');
+  const text = await response.text();
+  const states = [...text.matchAll(/<script type="application\/json" id="geo-[^"]+">(.+?)<\/script>/g)];
+  if (states.length !== 37) throw Error('Check the ward registration file and retry.');
+  return states.map(match => JSON.parse(match[1]));
+}
+
+async function assignedWardCode(profile) {
+  const g = profile.geography || {};
+  const scope = profile.assignedScope || {};
+  const id = g.wardCode || scope.wardCode || profile.wardCode;
+  const code = wardNumber(profile.inecCode,g.inecCode,scope.inecCode,id);
+  if (code) return code;
+  let record = {};
+  if (typeof id === 'string' && id && !id.includes('/') && id !== '.' && id !== '..') {
+    if (!wardIndex.has(id)) {
+      const result = await getDocFromServer(doc(db,'geographyWards',id));
+      wardIndex.set(id,result.data() || {});
+    }
+    record = wardIndex.get(id);
+    const linked = wardNumber(record.inecCode,record.code);
+    if (linked) return linked;
+  }
+
+  // Some older profiles store only the three names. Accept exactly one directory match.
+  const state = stateName(String(g.state || profile.state || profile.stateName || record.stateName || ''));
+  const lga = lgaName(String(g.lga || profile.lga || profile.lgaName || record.lgaName || ''));
+  const ward = wardName(String(g.ward || profile.ward || profile.wardName || record.name || record.wardName || ''));
+  if (!state || !lga || !ward) return '';
+  wardRoster ??= await readWardRoster();
+  const matches = [];
+  for (const area of wardRoster) {
+    if (!sameName(stateName(area.name),state)) continue;
+    for (const local of area.lgas) {
+      if (!sameName(lgaName(local.name),lga)) continue;
+      for (const zone of local.wards) {
+        if (sameName(wardName(zone.name),ward)) matches.push([area.code,local.code,zone.id].join('/'));
+      }
+    }
+  }
+  return matches.length === 1 ? matches[0] : '';
+}
+
+async function reserveOldWards() {
+  const assignments = new Map();
+  const missing = new Map();
+  for (const table of ['electionAgents','users']) {
+    const agents = query(collection(db,table),where('agentRole','in',wardRoles));
+    let cursor;
+    do {
+      const page = await getDocsFromServer(cursor ? query(agents,startAfter(cursor),limit(250)) : query(agents,limit(250)));
+      for (const row of page.docs) {
+        const p = row.data();
+        if (p.electionType && !/^presidential( election)?$/i.test(p.electionType.trim())) continue;
+        const code = await assignedWardCode(p);
+        if (code) {
+          if (assignments.has(row.id) && assignments.get(row.id) !== code) {
+            throw Error('Check the two different ward assignments for '+(p.username || row.id)+'.');
+          }
+          assignments.set(row.id,code);
+        } else {
+          missing.set(row.id,p.username || row.id);
+        }
+      }
+      cursor = page.size === 250 ? page.docs.at(-1) : null;
+    } while (cursor);
+  }
+  for (const id of assignments.keys()) missing.delete(id);
+  if (missing.size) throw Error('Verify the ward codes for these earlier accounts before registration opens. '+[...missing.values()].slice(0,5).join(', '));
+  const codes = [...new Set(assignments.values())];
+  const saved = await getDocsFromServer(collection(db,'wardOccupancy'));
+  const taken = new Set(saved.docs.map(row => row.id));
+  const needed = codes.filter(code => !taken.has(unitKey(code)));
+  for (let offset = 0; offset < needed.length; offset += 200) {
+    const batch = writeBatch(db);
+    for (const code of needed.slice(offset,offset+200)) batch.set(wardSlot(code),{code});
+    await batch.commit();
+  }
+  const confirmed = needed.length ? await getDocsFromServer(collection(db,'wardOccupancy')) : saved;
+  const verified = new Map(confirmed.docs.map(row => [row.id,row.data().code]));
+  if (codes.some(code => verified.get(unitKey(code)) !== code)) throw Error('Check saved ward codes and retry.');
+  await runTransaction(db,async tx => {
+    const status = await tx.get(wardStatusRef);
+    if (!status.exists()) tx.set(wardStatusRef,{version:1});
+    else if (status.data().version !== 1) throw Error('Please check the ward registration version.');
+  });
+  return assignments.size - codes.length;
+}
+
+async function initWardIndex() {
+  if (indexing || !auth.currentUser) return;
+  indexing = true;
+  const label = $('wardSyncMessage');
+  const retry = $('wardSyncRetry');
+  retry.hidden = true;
+  label.textContent = 'Checking existing ward assignments…';
+  try {
+    const status = await getDocFromServer(wardStatusRef);
+    const duplicates = status.data()?.version === 1 ? 0 : await reserveOldWards();
+    label.textContent = 'Ward registration is ready.' + (duplicates ? ' Review '+duplicates+' historical duplicate assignment(s) under Registered Agents.' : '');
+  } catch (error) {
+    label.textContent = error.code === 'permission-denied'
+      ? 'Publish the updated Firestore rules, then retry the ward check.'
+      : 'Ward check incomplete. '+error.message;
+    retry.hidden = false;
+  } finally {
+    indexing = false;
+  }
+}
+$('wardSyncRetry').onclick = initWardIndex;
 
 function loadAgents() {
   const uid = auth.currentUser?.uid;
