@@ -78,9 +78,6 @@ button:disabled { cursor: default; opacity: .62 }
   .actions .primary { flex: 2 }
   .panel { border-radius: 15px }
 }
-#puSelect option:disabled { color: #707873; background: #f2f5f3 }
-#availability:not(:empty) { margin: 12px 0 0; font-size: .9rem; color: #425e52 }
-#retryUnits { margin-top: 10px; padding: 8px 16px }
 </style>
 </head>
 <body>
@@ -160,8 +157,6 @@ button:disabled { cursor: default; opacity: .62 }
             <label>Ward<select id="wardSelect" required disabled><option value="">Select LGA first</option></select></label>
             <label>Polling unit<select id="puSelect" required disabled><option value="">Select ward first</option></select></label>
           </div>
-          <div id="availability" role="status"></div>
-          <button type="button" id="retryUnits" class="secondary" hidden>Check again</button>
           <div id="unitSummary" role="status"></div>
         </section>
         <section class="section">
@@ -209,7 +204,7 @@ function notice(text, kind = 'error') {
 function update() {
   $('details').disabled = busy;
   $('clearBtn').disabled = busy;
-  submit.disabled = busy || !selectedUnit || !confirmed || occupied.has(selectedUnit.code);
+  submit.disabled = busy || !selectedUnit;
   submit.textContent = busy ? 'Registering…' : client?.auth.currentUser
     ? 'Retry registration' : 'Create Account';
 }
@@ -219,104 +214,6 @@ function fill(menu, placeholder, options = []) {
   for (const item of options) menu.add(new Option(item.name, item.id));
   menu.disabled = options.length === 0;
 }
-
-function unitKey(code) {
-  return code.replaceAll('/', '_');
-}
-function marker(code) {
-  return {code, ward:code.slice(0,8)};
-}
-const availability = $('availability');
-const retryUnits = $('retryUnits');
-let wardVersion = 0;
-let stopWatching;
-let confirmed = false;
-let occupied = new Set();
-let availabilityTimer;
-
-function resetSelection() {
-  unit.value = '';
-  selectedUnit = null;
-  $('unitSummary').textContent = '';
-  update();
-}
-
-function showUnits() {
-  if (busy || !selectedWard) return;
-  const prefix = [area.code, district.code, selectedWard.id].join('/');
-  if (selectedUnit && occupied.has(selectedUnit.code)) {
-    const code = selectedUnit.code;
-    resetSelection();
-    notice('Polling unit ' + code + ' has already been registered. Check your assignment with your coordinator.' +
-      (client?.auth.currentUser ? ' You can use the same login to finish registration.' : ''));
-  }
-  let count = 0;
-  for (const option of Array.from(unit.options).slice(1)) {
-    const taken = occupied.has(prefix + '/' + option.value);
-    option.disabled = taken || !confirmed;
-    option.textContent = option.dataset.label + (taken ? ' — Registered' : '');
-    if (taken) count++;
-  }
-  const total = selectedWard.units.length;
-  unit.disabled = !confirmed || count === total;
-  unit.options[0].textContent = !confirmed ? 'Checking availability…' :
-    count === total ? 'All units registered' : 'Select polling unit';
-  if (confirmed) {
-    availability.textContent = count === total ? 'Every polling unit in this ward already has an agent.' :
-      (total - count) + ' of ' + total + ' available' + (count ? ' · Registered units are greyed out.' : '');
-    retryUnits.hidden = true;
-  }
-  update();
-}
-
-async function watchWard() {
-  const version = ++wardVersion;
-  stopWatching?.();
-  clearTimeout(availabilityTimer);
-  occupied = new Set();
-  confirmed = false;
-  availability.textContent = '';
-  retryUnits.hidden = true;
-  fill(unit, selectedWard ? 'Checking availability…' : 'Select ward first');
-  if (!selectedWard) return;
-  const prefix = [area.code, district.code, selectedWard.id].join('/');
-  for (const [id, name] of selectedWard.units) {
-    const option = new Option(id + ' · ' + name, id);
-    option.dataset.label = option.textContent;
-    option.disabled = true;
-    unit.add(option);
-  }
-  function unavailable(message) {
-    if (version !== wardVersion) return;
-    clearTimeout(availabilityTimer);
-    confirmed = false;
-    availability.textContent = message || 'We couldn’t verify available units. Check your connection and try again.';
-    retryUnits.hidden = false;
-    showUnits();
-  }
-  availabilityTimer = setTimeout(unavailable, 10000);
-  try {
-    const {fs, db} = await connect();
-    const config = await read('puRegistrationConfig','availability');
-    if (version !== wardVersion) return;
-    if (!config?.ready) return unavailable('Registration will open once existing assignments have been checked. Please try again shortly.');
-    const byWard = fs.query(fs.collection(db,'puOccupancy'), fs.where('ward','==',prefix));
-    stopWatching = fs.onSnapshot(byWard, {includeMetadataChanges:true}, snapshot => {
-      if (version !== wardVersion || snapshot.metadata.hasPendingWrites) return;
-      if (snapshot.metadata.fromCache) {
-        if (confirmed) unavailable();
-        return;
-      }
-      clearTimeout(availabilityTimer);
-      occupied = new Set(snapshot.docs.map(record => record.data().code));
-      confirmed = true;
-      showUnits();
-    }, () => unavailable());
-  } catch {
-    unavailable();
-  }
-}
-retryUnits.onclick = () => choose(ward);
 
 function choose(changed) {
   if (changed === state) {
@@ -329,10 +226,10 @@ function choose(changed) {
   }
   if (changed !== unit) {
     selectedWard = district?.wards.find(item => item.id === ward.value);
-    watchWard();
+    fill(unit, selectedWard ? 'Select polling unit' : 'Select ward first',
+      selectedWard?.units.map(([id, name]) => ({id, name:id + ' · ' + name})));
   }
-  const row = confirmed && !unit.selectedOptions[0]?.disabled &&
-    selectedWard?.units.find(([id]) => id === unit.value);
+  const row = selectedWard?.units.find(([id]) => id === unit.value);
   selectedUnit = row ? {
     code:[area.code, district.code, selectedWard.id, row[0]].join('/'),
     name:row[1]
@@ -351,7 +248,6 @@ async function connect() {
     import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
     import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
   ]);
-  if (client) return client;
   const app = appSDK.initializeApp(firebaseConfig, 'THE_EYES_PU_REGISTRATION');
   const auth = authSDK.initializeAuth(app, {persistence:authSDK.inMemoryPersistence});
   const db = fs.initializeFirestore(app, {experimentalAutoDetectLongPolling:true});
@@ -546,7 +442,6 @@ async function saveAssignment(user) {
     ...election, inecCode:geo.inecCode, geography:geo, assignedScope:scope
   };
   const batch = fs.writeBatch(db);
-  batch.set(fs.doc(db,'puOccupancy',unitKey(profile.inecCode)), marker(profile.inecCode));
   batch.set(fs.doc(db,'users',uid), proof ? {...profile,directoryProof:proof} : profile);
   batch.set(fs.doc(db,'electionAgents',uid), profile);
   batch.set(fs.doc(db,'wardPollingContacts',uid), {
@@ -556,15 +451,7 @@ async function saveAssignment(user) {
   const delay = setTimeout(() => {
     notice('Waiting for Firebase to confirm your assignment. Keep this page open and check your connection.', 'info');
   }, 10000);
-  try {
-    await batch.commit();
-  } catch (error) {
-    if (error.code === 'permission-denied' &&
-        await read('puOccupancy', unitKey(profile.inecCode))) {
-      occupied.add(profile.inecCode);
-    }
-    throw error;
-  }
+  try { await batch.commit(); }
   finally { clearTimeout(delay); }
 }
 
@@ -595,10 +482,6 @@ form.onsubmit = async event => {
   try {
     if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
     const {auth, authSDK} = await connect();
-    if (await read('puOccupancy', unitKey(selectedUnit.code))) {
-      occupied.add(selectedUnit.code);
-      throw problem('This polling unit already has an agent.');
-    }
     if (!auth.currentUser) {
       const address = email.value.trim().toLowerCase();
       try {
@@ -636,7 +519,6 @@ form.onsubmit = async event => {
     notice(reason + (client?.auth.currentUser ? ' Your login is saved. Retry here with the same account.' : ''));
   } finally {
     busy = false;
-    showUnits();
     update();
     $('agentNotice').scrollIntoView({block:'nearest'});
   }
