@@ -1453,13 +1453,29 @@ async function readGeoDoc(collectionName,id){
   catch(e){console.warn("Could not resolve "+collectionName,e);return null}
 }
 function recordName(record){return first(record?.name,record?.stateName,record?.lgaName,record?.wardName,record?.pollingUnitName,record?.unitName,record?.title,record?.label)}
+let displayUnitCode = "";
+let displayCandidate = "";
 async function hydrateAssignment(){
   const stateCode=geoValue("stateCode","stateCode"),zoneCode=geoValue("senatorialZoneCode","senatorialZoneCode"),constCode=geoValue("federalConstituencyCode","federalConstituencyCode"),lgaCode=geoValue("lgaCode","lgaCode"),wardCode=geoValue("wardCode","wardCode"),puCode=geoValue("pollingUnitCode","pollingUnitCode");
-  const [stateDoc,zoneDoc,constDoc,lgaDoc,wardDoc,puDoc]=await Promise.all([
+  const [stateDoc,zoneDoc,constDoc,lgaDoc,wardDoc,puDoc,candidateDoc]=await Promise.all([
     readGeoDoc("geographyStates",stateCode),readGeoDoc("geographySenatorialZones",zoneCode),readGeoDoc("geographyFederalConstituencies",constCode),
-    readGeoDoc("geographyLGAs",lgaCode),readGeoDoc("geographyWards",wardCode),readGeoDoc("geographyPollingUnits",puCode)
+    readGeoDoc("geographyLGAs",lgaCode),readGeoDoc("geographyWards",wardCode),readGeoDoc("geographyPollingUnits",puCode),
+    readGeoDoc("candidates",currentAgent.registrationCandidateId || agentCandidateId())
   ]);
   const storedGeo=currentAgent?.geography||{};
+  // Only change the displayed code. Reports and drafts use the original document key.
+  const isUnitCode = value => typeof value === "string" && /^\d{2}\/\d{2}\/\d{2}\/\d{3}$/.test(value);
+  const linkedCode = [puDoc?.inecCode, puDoc?.code].find(isUnitCode);
+  const savedCode = [storedGeo.inecCode, currentAgent.inecCode].find(isUnitCode);
+  if (linkedCode && savedCode && linkedCode !== savedCode && currentAgent.registrationSource === "pu_direct_v1") {
+    throw new Error("Your polling unit code has changed. Please ask your coordinator to verify your assignment.");
+  }
+  displayUnitCode = linkedCode || savedCode || "";
+  const matchesCandidate = candidateDoc && candidateDoc.electionType === currentAgent.electionType
+    && (candidateDoc.candidateId ?? candidateDoc.id) === agentCandidateId();
+  displayCandidate = matchesCandidate
+    ? first(candidateDoc.candidateName, candidateDoc.name, agentCandidateName())
+    : agentCandidateName();
   assignment={
     state:first(storedGeo.state,storedGeo.stateName,currentAgent?.state,recordName(stateDoc)),
     stateCode,
@@ -1482,15 +1498,16 @@ function displayAssignment(){
   text("welcomeName",first(currentProfile?.fullName,currentProfile?.name,currentAgent?.fullName,currentUser?.displayName,"Polling Agent").split(/\s+/)[0]);
   text("sideRole",roleText(currentAgent||currentProfile));
   text("sideLocation",[assignment.lga,assignment.state].filter(Boolean).join(" · ")||"Assigned polling unit");
-  text("assignedUnit",assignment.pollingUnit||"Polling unit not found in registration profile");
+  const unitName = assignment.pollingUnit || "Polling unit not found in registration profile";
+  text("assignedUnit",displayUnitCode && !unitName.includes(displayUnitCode) ? displayUnitCode + " · " + unitName : unitName);
   text("assignedAddress",[assignment.ward,assignment.lga,assignment.state].filter(Boolean).join(" · ")||"Location details are not available");
   text("ctxElection",first(currentAgent?.electionName,electionNames[currentAgent?.electionType]));
-  text("ctxCandidate",first(currentAgent?.candidateName,"Not assigned"));
+  text("ctxCandidate",first(displayCandidate,"Not assigned"));
   text("ctxState",assignment.state);
   text("ctxDistrict",district);
   text("ctxLga",assignment.lga);
   text("ctxWard",assignment.ward);
-  text("ctxPuCode",assignment.pollingUnitCode);
+  text("ctxPuCode",displayUnitCode || assignment.pollingUnitCode);
   text("ctxStatus",normalStatus(currentAgent||currentProfile));
   text("profileName",first(currentProfile?.fullName,currentAgent?.fullName,currentUser?.displayName));
   text("profileUsername",first(currentProfile?.username,currentAgent?.username,currentUser?.email?.split("@")[0]));
@@ -1498,13 +1515,13 @@ function displayAssignment(){
   text("profilePhone",first(currentProfile?.phone,currentAgent?.phone));
   text("profileRole",roleText(currentAgent||currentProfile));
   text("profileElection",first(currentAgent?.electionName,electionNames[currentAgent?.electionType]));
-  text("profileCandidate",first(currentAgent?.candidateName,"Not assigned"));
+  text("profileCandidate",first(displayCandidate,"Not assigned"));
   text("profileState",assignment.state);
   text("profileDistrict",district);
   text("profileLga",assignment.lga);
   text("profileWard",assignment.ward);
   text("profilePollingUnit",assignment.pollingUnit);
-  text("profilePollingUnitCode",assignment.pollingUnitCode);
+  text("profilePollingUnitCode",displayUnitCode || assignment.pollingUnitCode);
   text("profileStatus",normalStatus(currentAgent||currentProfile));
 }
 const DEVICE_BINDING_COLLECTION="agentDeviceBindings";
