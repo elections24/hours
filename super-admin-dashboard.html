@@ -105,7 +105,7 @@
   <div class="geo-modal-actions"><button type="button" class="btn secondary" id="geoAgentEditCancel">Cancel</button><button type="button" class="btn primary" id="geoAgentEditSave">Save New Assignment</button></div>
  </div>
 </div>
-<section class="page hidden" id="agentsPage"><div class="pagehead"><div><h1>Registered Agents</h1><p class="sub">Search, inspect, and manage election-specific agent assignments.</p></div><button class="btn primary" data-goto="register">＋ Register Agent</button></div><div class="panel"><div class="grid"><div class="field"><label>Search agents</label><input id="agentSearch" placeholder="Name, username, email, state, election…"></div><div class="field"><label>Filter election</label><select id="agentFilter"><option value="">All elections</option><option value="presidential">Presidential</option><option value="gubernatorial">Gubernatorial</option><option value="senatorial">Senatorial</option><option value="house_of_representatives">House of Representatives</option></select></div></div><div id="agentsTable" class="tablewrap" style="margin-top:15px"><div class="empty">Loading agents…</div></div></div></section>
+<section class="page hidden" id="agentsPage"><div class="pagehead"><div><h1>Registered Agents</h1><p class="sub">Search, inspect, and manage election-specific agent assignments.</p></div><button class="btn primary" data-goto="register">＋ Register Agent</button></div><div class="panel"><div class="grid"><div class="field"><label>Search agents</label><input id="agentSearch" placeholder="Name, email, location or polling unit code…"></div><div class="field"><label>Filter election</label><select id="agentFilter"><option value="">All elections</option><option value="presidential">Presidential</option><option value="gubernatorial">Gubernatorial</option><option value="senatorial">Senatorial</option><option value="house_of_representatives">House of Representatives</option></select></div></div><div id="agentsTable" class="tablewrap" style="margin-top:15px"><div class="empty">Loading agents…</div></div></div></section>
 <section class="page hidden" id="geographyPage">
 <div class="pagehead"><div><h1>Geographical Administration</h1><p class="sub">Create States, LGAs, Wards, and Polling Units in four separate sections.</p></div><span class="pill">Super Admin only</span></div>
 
@@ -207,7 +207,7 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,where,serverTimestamp,updateDoc,deleteDoc,writeBatch,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,onSnapshot,doc,getDoc,setDoc,collection,addDoc,getDocs,query,where,serverTimestamp,updateDoc,deleteDoc,writeBatch,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // THE EYES V3 Firebase project config copied from the supplied Super Admin login / agent registration files.
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
@@ -332,7 +332,7 @@ function notice(id,msg,type='info'){
 function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(page+'Page').classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('sidebar').classList.remove('open');if(page==='agents'||page==='status'||page==='dashboard')loadAgents();if(page==='geography'){reloadGeoStateOptions().catch(console.warn);initGeoManage().catch(console.warn);initKebbiConstituencyImport().catch(console.warn);loadCandidates().catch(console.warn);}if(page==='geoAgent'){loadGeoAgentAssignments().catch(console.warn);renderGeoAgents().catch(console.warn);}}
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));$('mobileMenu').onclick=()=>$('sidebar').classList.toggle('open');
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim().toLowerCase(),$('loginPassword').value)}catch(err){notice('loginNotice',err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
-onAuthStateChanged(auth,async user=>{if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{const snap=await getDoc(doc(db,'users',user.uid)),profile=snap.exists()?snap.data():{};if(profile.role!=='super_admin'||profile.active===false||profile.status==='disabled'){await signOut(auth);notice('loginNotice','Access denied. This account is not an active Super Administrator.','error');return}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');if($('adminEmail'))$('adminEmail').textContent=user.email||'Super Administrator';await loadStates();showPage('dashboard')}catch(err){await signOut(auth);notice('loginNotice','Could not verify Super Admin role. '+(err.message||''),'error')}});
+onAuthStateChanged(auth,async user=>{stopAgentUpdates();if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{const snap=await getDoc(doc(db,'users',user.uid)),profile=snap.exists()?snap.data():{};if(profile.role!=='super_admin'||profile.active===false||profile.status==='disabled'){await signOut(auth);notice('loginNotice','Access denied. This account is not an active Super Administrator.','error');return}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');if($('adminEmail'))$('adminEmail').textContent=user.email||'Super Administrator';showPage('dashboard');await loadStates()}catch(err){await signOut(auth);notice('loginNotice','Could not verify Super Admin role. '+(err.message||''),'error')}});
 $('logoutBtn').onclick=()=>signOut(auth);
 function recordCode(x){
   // Firestore document ID is the unique parent reference; displayed code remains a simple serial (001, 002...).
@@ -647,11 +647,43 @@ $('agentForm').addEventListener('submit',async e=>{
   notice('agentNotice',msg,'error');
  }finally{btn.disabled=false;btn.textContent='Create Account'}
 });
-async function loadAgents(){try{const snap=await getDocs(collection(db,'electionAgents'));agentsCache=snap.docs.map(d=>({id:d.id,...d.data()}));$('statAgents').textContent=agentsCache.length;$('statActive').textContent=agentsCache.filter(a=>a.active!==false&&a.status!=='disabled').length;$('statDisabled').textContent=agentsCache.filter(a=>a.active===false||a.status==='disabled').length;renderAgents();renderRecent()}catch(e){console.warn(e);$('statAgents').textContent='—';$('recentAgents').innerHTML='<div class="empty">Unable to read electionAgents. Check Firestore rules.</div>';}}
-function renderAgents(){const term=($('agentSearch')?.value||'').toLowerCase(),filter=$('agentFilter')?.value||'';const rows=agentsCache.filter(a=>(!filter||a.electionType===filter)&&JSON.stringify([a.fullName,a.username,a.email,a.electionName,a.geography?.state,a.geography?.lga]).toLowerCase().includes(term));const html=rows.map(a=>`<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.username||'')}</div></td><td>${esc(a.electionName||electionNames[a.electionType]||a.electionType||'—')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||a.agentRole||'—')}</td><td>${esc(scopeText(a))}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td><td><div class="rowactions"><button class="smallbtn" data-toggle="${esc(a.id)}">${a.active===false||a.status==='disabled'?'Enable':'Disable'}</button></div></td></tr>`).join('');$('agentsTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Assigned coverage</th><th>Status</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents match this filter.</div>';document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));$('statusTable').innerHTML=rows?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Account</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents registered.</div>';document.querySelectorAll('#statusTable [data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));}
+let unsubscribeAgents = null;
+let listeningAdmin = null;
+function stopAgentUpdates() {
+  unsubscribeAgents?.();
+  unsubscribeAgents = null;
+  listeningAdmin = null;
+  agentsCache = [];
+  for (const id of ['agentsTable','statusTable','recentAgents']) $(id).replaceChildren();
+  for (const id of ['statAgents','statActive','statDisabled']) $(id).textContent = '—';
+}
+function loadAgents() {
+  const uid = auth.currentUser?.uid;
+  if (!uid || listeningAdmin === uid) return;
+  stopAgentUpdates();
+  listeningAdmin = uid;
+  unsubscribeAgents = onSnapshot(collection(db,'electionAgents'),snapshot => {
+    if (listeningAdmin !== uid || auth.currentUser?.uid !== uid) return;
+    agentsCache = snapshot.docs.map(record => ({...record.data(),id:record.id}));
+    agentsCache.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    const disabled = agentsCache.filter(a => a.active === false || a.status === 'disabled').length;
+    $('statAgents').textContent = agentsCache.length;
+    $('statActive').textContent = agentsCache.length - disabled;
+    $('statDisabled').textContent = disabled;
+    renderAgents();
+    renderRecent();
+  }, () => {
+    if (listeningAdmin !== uid) return;
+    stopAgentUpdates();
+    for (const id of ['agentsTable','statusTable','recentAgents']) {
+      $(id).textContent = 'Unable to load agents. Check your connection and access, then reopen Registered Agents.';
+    }
+  });
+}
+function renderAgents(){const term=($('agentSearch')?.value||'').toLowerCase(),filter=$('agentFilter')?.value||'';const rows=agentsCache.filter(a=>(!filter||a.electionType===filter)&&JSON.stringify([a.fullName,a.username,a.email,a.electionName,a.geography?.state,a.geography?.lga,a.geography?.ward,a.geography?.pollingUnit,a.geography?.inecCode,a.inecCode,a.candidateName]).toLowerCase().includes(term));const html=rows.map(a=>`<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.username||'')}</div></td><td>${esc(a.electionName||electionNames[a.electionType]||a.electionType||'—')}<div class="helper">${esc(a.candidateName||'')}</div></td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||a.agentRole||'—')}</td><td>${esc(scopeText(a))}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td><td><div class="rowactions"><button class="smallbtn" data-toggle="${esc(a.id)}">${a.active===false||a.status==='disabled'?'Enable':'Disable'}</button></div></td></tr>`).join('');$('agentsTable').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Assigned coverage</th><th>Status</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents match this filter.</div>';document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));$('statusTable').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Account</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents registered.</div>';document.querySelectorAll('#statusTable [data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));}
 
-function scopeText(a){if(nationalRoleIds.has(a.agentRole))return 'Nigeria · All 36 states and the FCT';const g=a.geography||{};return [g.state,g.senatorialZone,g.federalConstituency,g.lga,g.ward,g.pollingUnit].filter(Boolean).join(' → ')||'—'}
-function renderRecent(){const rows=[...agentsCache].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).slice(0,5);$('recentAgents').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${esc(a.fullName||a.email||a.id)}</td><td>${esc(a.electionName||electionNames[a.electionType]||'')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||'')}</td><td>${esc(scopeText(a))}</td><td>${a.active===false?'Disabled':'Active'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No agent records yet.</div>'}
+function scopeText(a){if(nationalRoleIds.has(a.agentRole))return 'Nigeria · All 36 states and the FCT';const g=a.geography||{};return [g.state,g.senatorialZone,g.federalConstituency,g.lga,g.ward,g.pollingUnit,g.inecCode||a.inecCode].filter(Boolean).join(' → ')||'—'}
+function renderRecent(){const rows=agentsCache.slice(0,5);$('recentAgents').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${esc(a.fullName||a.email||a.id)}</td><td>${esc(a.electionName||electionNames[a.electionType]||'')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||'')}</td><td>${esc(scopeText(a))}</td><td>${a.active===false?'Disabled':'Active'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No agent records yet.</div>'}
 const wardRoles = ['ward_collation_agent','ward_collation'];
 function wardContact(account, registration = {}, forLga = false) {
   const text = value => typeof value === 'string' ? value.trim() : '';
