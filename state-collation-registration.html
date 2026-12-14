@@ -283,28 +283,32 @@ function sameName(a, b) {
   return normal(a) === normal(b);
 }
 
-// Prefer the geography ID used by existing LGAs. Directory-only accounts
-// use the same INEC reference as the local government registration portal.
+// Match the LGA portal's official-code lookup and retain older name-only records.
 async function locate({code, name}) {
-  const {db,fs} = client;
   const directoryId = 'INEC_' + code;
-  const snapshot = await fs.getDocsFromServer(fs.collection(db,'geographyStates'));
-  const matches = snapshot.docs.filter(doc => {
-    const row = doc.data();
-    const label = stateName(String(row.name ?? row.stateName ?? '').trim());
-    return doc.id === directoryId || row.inecCode === code || sameName(label,name);
-  });
-  if (!matches.length) {
-    return {state:name, stateCode:directoryId, inecCode:code};
+  const [official, legacy, directory] = await Promise.all([
+    search('geographyStates', 'inecCode', code),
+    search('geographyStates', 'code', code),
+    read('geographyStates', directoryId)
+  ]);
+  const matches = new Map([...official, ...legacy].map(row => [row.id, row]));
+  if (directory) matches.set(directoryId, directory);
+  const label = row => stateName(String(row.name ?? row.stateName ?? '').trim());
+  if (!matches.size) {
+    const {db, fs} = client;
+    const snapshot = await fs.getDocsFromServer(fs.collection(db, 'geographyStates'));
+    for (const doc of snapshot.docs) {
+      const row = doc.data();
+      if (sameName(label(row), name)) matches.set(doc.id, row);
+    }
   }
-  if (matches.length !== 1) throw problem('More than one state record matches your selection. Your details are still here.');
-  const doc = matches[0];
-  const row = doc.data();
-  const label = stateName(String(row.name ?? row.stateName ?? '').trim());
-  if (!active(row) || (row.inecCode ?? code) !== code || !sameName(label,name)) {
-    throw problem('The state record does not match your selection. Check the state code and try again.');
+  if (!matches.size) return {state:name, stateCode:directoryId, inecCode:code};
+  if (matches.size !== 1) throw problem('More than one state record matches your selection. Your details are still here.');
+  const [stateCode, row] = matches.entries().next().value;
+  if (!active(row) || (row.inecCode ?? code) !== code || !sameName(label(row),name)) {
+    throw problem('The saved state details differ from your selection. Check the state code and try again.');
   }
-  return {state:name, stateCode:doc.id, inecCode:code};
+  return {state:name, stateCode, inecCode:code};
 }
 
 function alreadyRegistered(code) {
@@ -313,9 +317,13 @@ function alreadyRegistered(code) {
   });
 }
 
-async function checkState(code) {
-  const reservation = await read('stateOccupancy', code);
-  if (reservation) throw alreadyRegistered(code);
+async function stateReservation(code) {
+  try {
+    return await read('stateOccupancy', code);
+  } catch (error) {
+    if (error.code !== 'permission-denied') throw error;
+    throw problem('We couldn’t check whether this state or the FCT is available. Your entries are still here. Please try again shortly. (ST-01)');
+  }
 }
 
 function showDuplicate(code) {
@@ -349,7 +357,6 @@ async function saveAssignment(user) {
     await client.authSDK.signOut(client.auth);
     email.readOnly = false;
     password.disabled = false;
-
     throw problem('This email already has an assignment. Sign in with the account you already have.');
   }
   const [geo, election] = await Promise.all([locate(selectedState), candidate()]);
@@ -376,7 +383,10 @@ async function saveAssignment(user) {
   } catch (error) {
     if (['permission-denied','already-exists','aborted'].includes(error.code)) {
       // Distinguish another completed registration from a general permission error.
-      await checkState(code);
+      if (await stateReservation(code)) throw alreadyRegistered(code);
+      if (error.code === 'permission-denied') {
+        throw problem('We couldn’t save the state assignment. Your entries are still here. (ST-03)');
+      }
     }
     throw error;
   } finally {
@@ -386,7 +396,6 @@ async function saveAssignment(user) {
 
 async function clear() {
   if (client?.auth.currentUser) await client.authSDK.signOut(client.auth);
-
   email.readOnly = false;
   password.disabled = false;
   form.reset();
@@ -407,12 +416,12 @@ form.onsubmit = async event => {
   if (busy || submit.disabled || !selectedState) return;
   busy = true;
   update();
-  notice('Checking your account and assignment…','info');
+  notice('Checking your account and state…','info');
   try {
     if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
     const {auth, authSDK} = await connect();
     // Check the full official code before creating a Firebase login.
-    const reservation = await read('stateOccupancy',selectedState.code);
+    const reservation = await stateReservation(selectedState.code);
     if (reservation) {
       // A retry after an interrupted response may already own this reservation.
       const current = auth.currentUser;
@@ -453,12 +462,12 @@ form.onsubmit = async event => {
       'auth/invalid-credential':'Check the email and original password you entered.',
       'auth/wrong-password':'Check your original password.',
       'auth/too-many-requests':'Please wait a few minutes before trying again.',
-      'permission-denied':'Registration could not be saved. Your details are still here.',
+      'permission-denied':'We couldn’t verify your account or assignment details. Your entries are still here. (ST-02)',
       'resource-exhausted':'Firebase is busy. Please try again later.'
     };
     const reason = error.code === 'portal/assignment' ? error.message :
       errors[error.code] || 'We could not confirm registration. Check your connection and try again.';
-    notice(reason + (client?.auth.currentUser ? ' Your login is saved. Retry here with the same account.' : ''));
+    notice(reason + (client?.auth.currentUser ? ' Use the same account to retry.' : ''));
   } finally {
     busy = false;
     update();

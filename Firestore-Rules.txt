@@ -1210,7 +1210,8 @@ service cloud.firestore {
     }
 
     match /stateOccupancy/{key} {
-      allow get: if true;
+      // Check a single official code before signup, as in the LGA portal.
+      allow get: if stateDirectoryName(key) != '';
       allow list: if wardRegistrar();
       allow create: if signedIn() && stateDirectoryName(key) != ''
         && request.resource.data == {'code':key}
