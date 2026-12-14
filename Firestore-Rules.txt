@@ -1084,6 +1084,103 @@ service cloud.firestore {
         && wardContactPair(getAfter(agentPath(uid)).data,request.resource.data);
     }
 
+
+    // Presidential Local Government Collation Agent registration.
+    function presidentialLga(p) {
+      return p.get('agentRole','') in ['local_government_collation_agent','lga_collation_agent','local_government_collation']
+        && p.get('electionType','presidential') == 'presidential';
+    }
+
+    function lgaKey(code) {
+      return code[0:2] + '_' + code[3:5];
+    }
+
+    function lgaClaim(code) {
+      let key = lgaKey(code);
+      let ref = /databases/$(database)/documents/lgaOccupancy/$(key);
+      return code.matches('[0-9]{2}/[0-9]{2}')
+        && !exists(ref) && getAfter(ref).data.code == code;
+    }
+
+    match /lgaOccupancy/{key} {
+      allow get: if true;
+      allow list: if wardRegistrar();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['code'])
+        && request.resource.data.code.matches('[0-9]{2}/[0-9]{2}')
+        && key == lgaKey(request.resource.data.code)
+        && (wardRegistrar() || (puNewOwner(request.auth.uid)
+          && presidentialLga(getAfter(agentPath(request.auth.uid)).data)
+          && getAfter(agentPath(request.auth.uid)).data.inecCode == request.resource.data.code));
+    }
+
+    function lgaDirectoryProof(g,proof) {
+      let leaf = hashing.sha256('L' + g.inecCode + '~' + g.state + '~' + g.lga).toHexString().lower();
+      let a = puStep(leaf,proof[0],proof[1]);
+      let b = puStep(a,proof[2],proof[3]);
+      let c = puStep(b,proof[4],proof[5]);
+      return puStep(c,proof[6],proof[7]) == 'e8471cad203b1e456bf615ffebd54cfe02fed7d74b9963b7056398505e45fa59';
+    }
+
+    function lgaDirectoryLocation(g) {
+      let id = 'INEC_' + lgaKey(g.inecCode);
+      return g.lgaCode == id && g.stateCode == id[0:7]
+        && !exists(/databases/$(database)/documents/geographyLGAs/$(id));
+    }
+
+    function lgaLinkedLocation(g) {
+      let s = get(/databases/$(database)/documents/geographyStates/$(g.stateCode)).data;
+      let l = get(/databases/$(database)/documents/geographyLGAs/$(g.lgaCode)).data;
+      return puActive(s) && puActive(l)
+        && s.get('inecCode',g.inecCode[0:2]) == g.inecCode[0:2]
+        && l.get('inecCode',g.inecCode) == g.inecCode
+        && (g.lgaCode == 'INEC_' + lgaKey(g.inecCode) || l.get('inecCode',l.get('code','')) == g.inecCode)
+        && l.get('stateCode',l.get('parentCode','')) == g.stateCode
+        && l.get('parentCode',g.stateCode) == g.stateCode
+        && g.state == s.get('name',s.get('stateName',''))
+        && g.lga == l.get('name',l.get('lgaName',''));
+    }
+
+    function lgaAccountPair(p,u) {
+      return p.registrationSource == 'lga_directory_v1'
+        ? u.diff(p).affectedKeys().hasOnly(['directoryProof'])
+          && u.directoryProof is list && u.directoryProof.size() == 8
+        : u == p;
+    }
+
+    function lgaRegistrationValid(uid,p) {
+      let g = p.geography;
+      let scope = p.assignedScope;
+      return p.keys().hasOnly(['uid','email','username','fullName','phone','role','agentRole',
+          'agentRoleLabel','active','status','createdAt','createdBy','updatedAt',
+          'registrationSource','registrationCandidateId','electionType','electionName',
+          'candidateName','candidateId','geography','assignedScope','inecCode'])
+        && p.uid == uid && p.createdBy == uid && p.email == request.auth.token.email
+        && puField(p.username,80) && puField(p.phone,64) && puField(p.fullName,150)
+        && p.role == 'agent' && p.agentRole == 'local_government_collation_agent'
+        && p.agentRoleLabel == 'Local Government Collation Agent' && p.electionType == 'presidential'
+        && p.active == true && p.status == 'active'
+        && p.createdAt == request.time && p.updatedAt == request.time
+        && p.registrationSource in ['lga_linked_v1','lga_directory_v1']
+        && puId(p.registrationCandidateId) && puId(p.candidateId)
+        && g.keys().hasOnly(['state','stateCode','lga','lgaCode','inecCode'])
+        && puId(g.stateCode) && puId(g.lgaCode) && g.inecCode == p.inecCode
+        && scope == {'stateCode':g.stateCode, 'lgaCode':g.lgaCode}
+        && lgaAccountPair(p,getAfter(userPath(uid)).data)
+        && (p.registrationSource == 'lga_directory_v1' ? lgaDirectoryLocation(g) : lgaLinkedLocation(g));
+    }
+
+    match /users/{uid} {
+      allow create: if puNewOwner(uid) && request.resource.data.agentRole == 'local_government_collation_agent'
+        && lgaAccountPair(getAfter(agentPath(uid)).data,request.resource.data)
+        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data))
+        && (request.resource.data.registrationSource != 'lga_directory_v1'
+          || lgaDirectoryProof(request.resource.data.geography, request.resource.data.directoryProof));
+    }
+    match /electionAgents/{uid} {
+      allow create: if puNewOwner(uid) && request.resource.data.agentRole == 'local_government_collation_agent'
+        && lgaClaim(request.resource.data.inecCode)
+        && lgaRegistrationValid(uid,request.resource.data);
+    }
     // End THE EYES public registration.
 
     match /users/{uid} {
@@ -1097,13 +1194,18 @@ service cloud.firestore {
       allow read: if isSuperAdmin()
         || (signedIn() && request.auth.uid == uid);
 
-      allow create: if isSuperAdmin() && (!presidentialWard(request.resource.data)
+      allow create: if isSuperAdmin() && (!presidentialLga(request.resource.data)
+        || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
+          && lgaClaim(request.resource.data.inecCode))) && (!presidentialWard(request.resource.data)
         || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
           && wardClaim(request.resource.data.inecCode))) && (
         request.resource.data.get('agentRole','') != 'polling_unit_agent' ||
         (request.resource.data.geography.inecCode == request.resource.data.inecCode
           && puClaim(request.resource.data.inecCode)));
       allow update: if isSuperAdmin() && (
+        (!presidentialLga(resource.data) && !presidentialLga(request.resource.data)) ||
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['agentRole','electionType','geography','assignedScope','inecCode','lgaCode'])) && (
         (!presidentialWard(resource.data) && !presidentialWard(request.resource.data)) ||
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['agentRole','electionType','geography','assignedScope','inecCode','wardCode'])) && (
