@@ -648,15 +648,6 @@ $('agentForm').addEventListener('submit',async e=>{
     if ((await getDocFromServer(wardSlot(geo.inecCode))).exists()) {
       throw Error('This ward is already registered. ' + geo.inecCode);
     }
-    if ((await getDocFromServer(wardStatusRef)).data()?.version !== 1) {
-      await initWardIndex();
-      if ((await getDocFromServer(wardStatusRef)).data()?.version !== 1) {
-        throw Error('Complete the ward check on the dashboard before registering this agent.');
-      }
-      if ((await getDocFromServer(wardSlot(geo.inecCode))).exists()) {
-        throw Error('This ward is already registered. ' + geo.inecCode);
-      }
-    }
   }
   if(!secondaryApp){secondaryApp=initializeApp(firebaseConfig,'THE_EYES_AGENT_CREATION');secondaryAuth=getAuth(secondaryApp)}
   const email=$('agentEmail').value.trim().toLowerCase();
@@ -785,8 +776,8 @@ async function resolveUnit(geo, record) {
   return matches.length === 1 ? matches[0] : '';
 }
 
-// Use the same local directory as the registration form, even during a partial site update.
-const wardStatusRef = doc(db,'wardRegistration','presidential');
+// Older profiles may need their full ward code resolved from the directory.
+const wardImportRef = doc(db,'wardRegistration','presidential');
 const wardSlot = code => doc(db,'wardOccupancy',unitKey(code));
 const wardRecords = new Map();
 let wardDirectory;
@@ -852,7 +843,7 @@ async function assignedWardCode(profile) {
   return wardNumber(embedded?.[0]);
 }
 
-// Reserve verified historical wards before allowing the first public registration.
+// Import historical reservations independently of new registrations.
 const verifiedChoices = new Map();
 
 function reviewWardCodes(unresolved) {
@@ -933,13 +924,6 @@ async function reserveOldWards() {
   for (const [uid,code] of verifiedChoices) {
     if (missing.delete(uid)) codes.add(code);
   }
-  if (missing.size) {
-    reviewWardCodes(missing);
-    label.textContent = missing.size === 1
-      ? 'Confirm one earlier ward assignment to finish setup.'
-      : 'Confirm '+missing.size+' earlier ward assignments to finish setup.';
-    return;
-  }
   const saved = await getDocsFromServer(collection(db,'wardOccupancy'));
   const taken = new Set(saved.docs.map(row => row.id));
   const needed = [...codes].filter(code => !taken.has(unitKey(code)));
@@ -962,10 +946,17 @@ async function reserveOldWards() {
   for (const code of codes) {
     if (verified.get(unitKey(code)) !== code) throw Error('Check the saved reservation for '+code+'.');
   }
+  if (missing.size) {
+    reviewWardCodes(missing);
+    label.textContent = missing.size === 1
+      ? 'Confirm one earlier ward assignment to reserve its code.'
+      : 'Confirm '+missing.size+' earlier ward assignments to reserve their codes.';
+    return;
+  }
   await runTransaction(db,async tx => {
-    const current = await tx.get(wardStatusRef);
+    const current = await tx.get(wardImportRef);
     if (current.data()?.version === 1) return;
-    tx.set(wardStatusRef,{version:1});
+    tx.set(wardImportRef,{version:1});
   });
   return conflicts.size;
 }
@@ -980,10 +971,10 @@ async function initWardIndex() {
   wardRecords.clear();
   label.textContent = 'Checking existing ward assignments…';
   try {
-    const status = await getDocFromServer(wardStatusRef);
+    const status = await getDocFromServer(wardImportRef);
     const duplicates = status.data()?.version === 1 ? 0 : await reserveOldWards();
     if (duplicates === undefined) return;
-    label.textContent = 'Ward registration is ready.';
+    label.textContent = 'Earlier ward assignments checked.';
     if (duplicates) label.textContent += ' Review earlier duplicates in Registered Agents.';
     verifiedChoices.clear();
   } catch (error) {

@@ -974,10 +974,10 @@ service cloud.firestore {
       let key = wardKey(code);
       let ref = /databases/$(database)/documents/wardOccupancy/$(key);
       return code.matches('[0-9]{2}/[0-9]{2}/[0-9]{2}')
-        && !exists(ref) && getAfter(ref).data.code == code
-        && get(/databases/$(database)/documents/wardRegistration/presidential).data.version == 1;
+        && !exists(ref) && getAfter(ref).data.code == code;
     }
 
+    // Legacy import progress only. Registration never depends on this document.
     match /wardRegistration/presidential {
       allow get: if true;
       allow create: if wardRegistrar() && request.resource.data == {'version':1};

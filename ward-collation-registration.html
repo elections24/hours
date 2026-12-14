@@ -64,7 +64,6 @@ button:disabled { cursor: default; opacity: .62 }
 .notice.info { background: #eef4f8; color: #2c5066 }
 #wardSummary:not(:empty) { margin-top: 14px; font-size: .9rem; color: var(--green);
   font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
- .wide { grid-column: 1 / -1 }
 #wardSelect[aria-invalid="true"] { border-color: #a34329 }
 .notice.error div { margin-top: 4px; font-size: .88rem; font-variant-numeric: tabular-nums }
 .notice.error a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-weight: 700 }
@@ -96,8 +95,7 @@ button:disabled { cursor: default; opacity: .62 }
   </header>
   <main>
     <h1>Ward Collation Agent Registration</h1>
-    <p>Choose your assigned ward and enter your details. If you started earlier, use the same email and password to finish.</p>
-    <div id="opening" class="notice info" role="status" hidden>Earlier ward assignments need to be checked before registration opens. This page will update automatically. You can keep your entries here.</div>
+    <p>Select your assigned ward and enter your details. If you started earlier, use the same email and password to finish.</p>
     <noscript>Enable JavaScript to register agents.</noscript>
     <form id="agentForm" class="panel" autocomplete="off">
       <fieldset id="details">
@@ -159,8 +157,7 @@ button:disabled { cursor: default; opacity: .62 }
               </select>
             </label>
             <label>Local government area<select id="lgaSelect" required disabled><option value="">Select state first</option></select></label>
-            <label class="wide">Ward<select id="wardSelect" required disabled><option value="">Select LGA first</option></select></label>
-            
+            <label>Ward<select id="wardSelect" required disabled><option value="">Select LGA first</option></select></label>
           </div>
           <div id="wardSummary" role="status"></div>
         </section>
@@ -171,7 +168,7 @@ button:disabled { cursor: default; opacity: .62 }
             <label>Username<input id="username" maxlength="80" required pattern=".*\S.*" autocapitalize="none" spellcheck="false"></label>
             <label>Email address<input type="email" id="agentEmail" required autocomplete="email"></label>
             <label>Password<input type="password" id="agentPassword" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
-            <label class="wide">Phone number<input type="tel" id="phone" required maxlength="64" pattern=".*\S.*" autocomplete="tel"></label>
+            <label>Phone number<input type="tel" id="phone" required maxlength="64" pattern=".*\S.*" autocomplete="tel"></label>
           </div>
         </section>
       </fieldset>
@@ -199,43 +196,6 @@ const controls = [state, lga, ward];
 let area, district, selectedWard;
 let busy = false;
 let client;
-let connecting;
-// Keep the form usable while the directory loads. A server-confirmed setup event
-// enables submission in the open tab without sending the form on the agent's behalf.
-let watching = false;
-let waitingForSetup = false;
-async function watchOpening() {
-  if (watching || !navigator.onLine) return;
-  watching = true;
-  const banner = $('opening');
-  try {
-    const {fs,db} = await connect();
-    const stop = fs.onSnapshot(fs.doc(db,'wardRegistration','presidential'),
-      {includeMetadataChanges:true}, snapshot => {
-        if (snapshot.metadata.fromCache) return;
-        const wasWaiting = waitingForSetup;
-        waitingForSetup = snapshot.data()?.version !== 1;
-        if (waitingForSetup) {
-          banner.hidden = false;
-        } else {
-          banner.hidden = true;
-          stop();
-          if (wasWaiting) notice('Registration is open. You can now tap Create Account.','info');
-        }
-        update();
-      }, error => {
-        watching = false;
-        if (error.code === 'permission-denied') {
-          banner.textContent = 'The registration settings could not be read. Refresh this page after the site update.';
-          banner.hidden = false;
-        }
-      });
-  } catch {
-    watching = false;
-  }
-}
-window.addEventListener('online',watchOpening);
-
 
 function notice(text, kind = 'error') {
   $('agentNotice').className = 'notice ' + kind;
@@ -245,8 +205,8 @@ function notice(text, kind = 'error') {
 function update() {
   $('details').disabled = busy;
   $('clearBtn').disabled = busy;
-  submit.disabled = busy || waitingForSetup || !selectedWard;
-  submit.textContent = busy ? 'Registering…' : waitingForSetup ? 'Waiting for setup' : client?.auth.currentUser
+  submit.disabled = busy || !selectedWard;
+  submit.textContent = busy ? 'Registering…' : client?.auth.currentUser
     ? 'Retry registration' : 'Create Account';
 }
 
@@ -276,15 +236,8 @@ function choose(changed) {
 
 for (const menu of controls) menu.onchange = () => choose(menu);
 
-function connect() {
-  connecting ??= openFirebase().catch(error => {
-    connecting = undefined;
-    throw error;
-  });
-  return connecting;
-}
-
-async function openFirebase() {
+async function connect() {
+  if (client) return client;
   const [appSDK, authSDK, fs] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
     import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
@@ -447,13 +400,6 @@ function alreadyRegistered(code) {
 async function checkWard(code) {
   const reservation = await read('wardOccupancy', wardKey(code));
   if (reservation) throw alreadyRegistered(code);
-  const status = await read('wardRegistration', 'presidential');
-  if (status?.version !== 1) {
-    waitingForSetup = true;
-    $('opening').hidden = false;
-    watchOpening();
-    throw problem('Your details are still here. This page will update when the ward check is complete.');
-  }
 }
 
 function showDuplicate(code) {
@@ -572,7 +518,7 @@ form.onsubmit = async event => {
     const selected = selectedWard.code + ' · ' + selectedWard.name;
     await saveAssignment(auth.currentUser);
     await clear();
-    notice('Your Ward Collation Agent account is active for ' + selected + '.', 'success');
+    notice('Your account is active for ' + selected + '.', 'success');
     const link = document.createElement('a');
     link.href = './index.html';
     link.textContent = 'Sign in to THE EYES';
@@ -603,7 +549,6 @@ form.onsubmit = async event => {
 };
 form.reset();
 choose(state);
-watchOpening();
 </script>
 <!-- Ward names and codes from the supplied THE EYES polling unit directory. -->
 <script type="application/json" id="geo-Abia">{"name":"Abia","code":"01","lgas":[{"id":"Aba North","name":"Aba North","code":"01","wards":[{"id":"09","name":"ARIARIA MARKET"},{"id":"01","name":"EZIAMA"},{"id":"02","name":"INDUSTRIAL AREA"},{"id":"10","name":"OGBOR I"},{"id":"11","name":"OGBOR II"},{"id":"07","name":"OLD ABA GRA"},{"id":"03","name":"OSUSU I"},{"id":"04","name":"OSUSU II"},{"id":"05","name":"ST.EUGENES BY OKIGWE RD."},{"id":"12","name":"UMUOGOR"},{"id":"08","name":"UMUOLA"},{"id":"06","name":"URATTA"}]},{"id":"Aba South","name":"Aba South","code":"02","wards":[{"id":"11","name":"ABA RIVER"},{"id":"12","name":"ABA TOWN HALL"},{"id":"02","name":"ASA"},{"id":"08","name":"EKEOHA"},{"id":"03","name":"ENYIMBA"},{"id":"01","name":"EZIUKWU"},{"id":"09","name":"GLOUCESTER"},{"id":"07","name":"IGWEBUIKE"},{"id":"10","name":"MOSQUE"},{"id":"04","name":"NGWA"},{"id":"05","name":"OHAZU I"},{"id":"06","name":"OHAZU II"}]},{"id":"Arochukwu","name":"Arochukwu","code":"03","wards":[{"id":"05","name":"AROCHUKWU I"},{"id":"06","name":"AROCHUKWU II"},{"id":"11","name":"AROCHUKWU III"},{"id":"08","name":"ELEOHA IHECHIOWA"},{"id":"07","name":"IKWUN IHECHIOWA"},{"id":"10","name":"ISU"},{"id":"02","name":"OHAEKE"},{"id":"03","name":"OHAFOR I"},{"id":"04","name":"OHAFOR II"},{"id":"01","name":"OVUKWU"},{"id":"09","name":"UTUTU"}]},{"id":"Bende","name":"Bende","code":"04","wards":[{"id":"01","name":"AMANKALU/AKOLIUFU"},{"id":"02","name":"BENDE"},{"id":"04","name":"IGBERE 'A'"},{"id":"05","name":"IGBERE 'B'"},{"id":"06","name":"ITEM A"},{"id":"07","name":"ITEM B"},{"id":"08","name":"ITEM C"},{"id":"09","name":"ITUMBAUZO"},{"id":"10","name":"OZUITEM"},{"id":"03","name":"UGWUEKE/EZEUKWU"},{"id":"12","name":"UMU - IMENYI"},{"id":"11","name":"UMUHU / EZECHI"},{"id":"13","name":"UZUAKOLI"}]},{"id":"Ikwuano","name":"Ikwuano","code":"05","wards":[{"id":"09","name":"ARIAM"},{"id":"03","name":"IBERE I"},{"id":"04","name":"IBERE II"},{"id":"05","name":"OBORO I"},{"id":"06","name":"OBORO II"},{"id":"07","name":"OBORO III"},{"id":"08","name":"OBORO IV"},{"id":"01","name":"OLOKO I"},{"id":"02","name":"OLOKO II"},{"id":"10","name":"USAKA"}]},{"id":"Isiala Ngwa North","name":"Isiala Ngwa North","code":"06","wards":[{"id":"08","name":"AMAPU NTIGHA"},{"id":"01","name":"AMASAA NSULU"},{"id":"07","name":"AMASAA NTIGHA"},{"id":"06","name":"IHIE"},{"id":"03","name":"ISIALA NSULU"},{"id":"10","name":"MBAWSI / UMUOMAINTA"},{"id":"04","name":"NGWA UKWU I"},{"id":"05","name":"NGWA UKWU II"},{"id":"02","name":"UMUNNA NSULU"},{"id":"09","name":"UMUOHA"}]},{"id":"Isiala Ngwa South","name":"Isiala Ngwa South","code":"07","wards":[{"id":"06","name":"AKUNEKPU EZIAMA NA OBUBA"},{"id":"01","name":"AMAISE / AMAISE ANABA"},{"id":"05","name":"EHINA GURU OSOKWA"},{"id":"04","name":"MBUTU NGWA"},{"id":"03","name":"MBUTU UKWU"},{"id":"02","name":"NGWAOBI"},{"id":"10","name":"OKPORO AHABA"},{"id":"07","name":"OMOBA"},{"id":"08","name":"OVUNGWU"},{"id":"09","name":"OVUOKWU"}]},{"id":"Isuikwuato","name":"Isuikwuato","code":"08","wards":[{"id":"07","name":"ACHARA / MGBUGWU"},{"id":"02","name":"EZERE"},{"id":"08","name":"IKEAGHA I"},{"id":"09","name":"IKEAGHA II"},{"id":"01","name":"IMENYI"},{"id":"03","name":"ISIALA AMAWU"},{"id":"04","name":"ISU AMAWU"},{"id":"05","name":"OGUNDUASA"},{"id":"10","name":"UMUANYI / ABSU"},{"id":"06","name":"UMUNNEKWU"}]},{"id":"Obingwa","name":"Obingwa","code":"09","wards":[{"id":"01","name":"ABAYI I"},{"id":"02","name":"ABAYI II"},{"id":"05","name":"AHIABA"},{"id":"08","name":"AKUMAIMO"},{"id":"07","name":"ALAUKWU OHANZE"},{"id":"11","name":"IBEME"},{"id":"06","name":"MABOKO AMAIRI"},{"id":"04","name":"MGBOKO ITUNGWA"},{"id":"03","name":"MGBOKO UMUANUNU"},{"id":"09","name":"NDIAKATA / AMAIRINABUA"},{"id":"10","name":"NTIGHAUZO AMAIRI"}]},{"id":"Ohafia","name":"Ohafia","code":"10","wards":[{"id":"07","name":"AGBOJI ABIRIBA"},{"id":"05","name":"AMAEKE ABIRIBA"},{"id":"06","name":"AMAOGUDU ABIRIBA"},{"id":"10","name":"ANIA OHAFIA"},{"id":"02","name":"EBEM OHAFIA"},{"id":"01","name":"ISIAMA OHAFIA"},{"id":"11","name":"NDI AGBO NKPORO"},{"id":"03","name":"NDI ELU NKPORO"},{"id":"04","name":"NDI ETITI NKPORO"},{"id":"08","name":"OHAFOR OHAFIA"},{"id":"09","name":"OKAMU OHAFIA"}]},{"id":"Osisioma","name":"Osisioma","code":"11","wards":[{"id":"05","name":"AMA - ASAA"},{"id":"02","name":"AMAITOLU MBUTU UMUOJIMA"},{"id":"03","name":"AMASATOR"},{"id":"08","name":"AMATOR"},{"id":"01","name":"AMAVO"},{"id":"04","name":"ARO - NGWA"},{"id":"10","name":"OKPOR - UMUOBO"},{"id":"06","name":"OSO - OKWA"},{"id":"09","name":"UMUNNEISE"},{"id":"07","name":"URTTA"}]},{"id":"Ugwunagbo","name":"Ugwunagbo","code":"12","wards":[{"id":"08","name":"WARD EIGHT"},{"id":"05","name":"WARD FIVE"},{"id":"04","name":"WARD FOUR"},{"id":"09","name":"WARD NINE"},{"id":"01","name":"WARD ONE"},{"id":"07","name":"WARD SEVEN"},{"id":"06","name":"WARD SIX"},{"id":"10","name":"WARD TEN"},{"id":"03","name":"WARD THREE"},{"id":"02","name":"WARD TWO"}]},{"id":"Ukwa East","name":"Ukwa East","code":"13","wards":[{"id":"05","name":"AKWETE"},{"id":"03","name":"AZUMINI"},{"id":"07","name":"IKWUEKE EAST"},{"id":"08","name":"IKWUEKE WEST"},{"id":"10","name":"IKWUORIE"},{"id":"01","name":"IKWURIATOR EAST"},{"id":"02","name":"IKWURIATOR WEST"},{"id":"09","name":"NKPOROBE/OHURU"},{"id":"06","name":"OBOHIA"},{"id":"04","name":"UMUIGUBE ACHARA"}]},{"id":"Ukwa West","name":"Ukwa West","code":"14","wards":[{"id":"01","name":"ASA NORTH"},{"id":"04","name":"ASA SOUTH"},{"id":"07","name":"IPU EAST"},{"id":"08","name":"IPU SOUTH"},{"id":"06","name":"IPU WEST"},{"id":"02","name":"OBOKWE"},{"id":"05","name":"OBUZOR"},{"id":"03","name":"OGWE"},{"id":"09","name":"OZAA UKWU"},{"id":"10","name":"OZAA WEST"}]},{"id":"Umu - Nneochi","name":"Umu - Nneochi","code":"17","wards":[{"id":"01","name":"AMUDA"},{"id":"07","name":"EZIAMA - AGBO"},{"id":"06","name":"EZIAMA - UGWU"},{"id":"04","name":"EZINGODO"},{"id":"03","name":"MBALA/ACHARA"},{"id":"05","name":"NDIAWA/UMUELEM/I"},{"id":"12","name":"OBINOLU/OBIAGU/LA"},{"id":"08","name":"UBAHU/AKAWA/AROKPA"},{"id":"02","name":"UMUAKU"},{"id":"09","name":"UMUCHIEZE I"},{"id":"10","name":"UMUCHIEZE II"},{"id":"11","name":"UMUCHIEZE III"}]},{"id":"Umuahia North","name":"Umuahia North","code":"15","wards":[{"id":"10","name":"AFUGIRI"},{"id":"01","name":"IBEKU EAST I"},{"id":"02","name":"IBEKU EAST II"},{"id":"04","name":"IBEKU WEST"},{"id":"12","name":"ISINGWU"},{"id":"03","name":"NDUME"},{"id":"08","name":"NKWOACHARA"},{"id":"09","name":"NKWOEGWU"},{"id":"05","name":"UMUAHIA URBAN I"},{"id":"06","name":"UMUAHIA URBAN II"},{"id":"07","name":"UMUAHIA URBAN III"},{"id":"11","name":"UMUHU"}]},{"id":"Umuahia South","name":"Umuahia South","code":"16","wards":[{"id":"04","name":"AHIAUKWU I"},{"id":"05","name":"AHIAUKWU II"},{"id":"07","name":"AMAKAMA"},{"id":"01","name":"EZELEKE/OGBODIUKWU"},{"id":"09","name":"NSIRIMO"},{"id":"03","name":"OHIAOCHA"},{"id":"06","name":"OLD UMUAHIA"},{"id":"02","name":"OMAEGWU"},{"id":"08","name":"UBAKALA 'A'"},{"id":"10","name":"UBAKALA 'B'"}]}]}</script>
