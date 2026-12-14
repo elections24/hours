@@ -769,6 +769,42 @@ service cloud.firestore {
 
     // THE EYES | Public presidential polling unit registration.
     // Only a new email/password identity may create its own matching records.
+    // A public marker contains only the official unit and ward codes.
+    // The first admin sync reserves assignments made before this rule existed.
+    function puReady() {
+      return get(/databases/$(database)/documents/puRegistrationConfig/availability).data.ready == true;
+    }
+    function puKey(code) {
+      return code[0:2] + '_' + code[3:5] + '_' + code[6:8] + '_' + code[9:12];
+    }
+    function puClaim(code) {
+      let key = puKey(code);
+      let path = /databases/$(database)/documents/puOccupancy/$(key);
+      return !exists(path) && getAfter(path).data.code == code;
+    }
+    function puOwnerCreatesMarker(code) {
+      let path = agentPath(request.auth.uid);
+      return puReady() && !exists(path)
+        && getAfter(path).data.agentRole == 'polling_unit_agent'
+        && getAfter(path).data.inecCode == code;
+    }
+    function puSetupAdmin() {
+      return isSuperAdmin() && puActive(userData(request.auth.uid));
+    }
+    match /puRegistrationConfig/availability {
+      allow get: if true;
+      allow create: if puSetupAdmin() && request.resource.data == {'ready': true};
+    }
+    match /puOccupancy/{key} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['code','ward'])
+        && request.resource.data.code.matches('[0-9]{2}/[0-9]{2}/[0-9]{2}/[0-9]{3}')
+        && request.resource.data.ward == request.resource.data.code[0:8]
+        && key == puKey(request.resource.data.code)
+        && (puSetupAdmin() || puOwnerCreatesMarker(request.resource.data.code));
+    }
+
     function puNewOwner(uid) {
       return signedIn() && uid == request.auth.uid
         && request.auth.token.firebase.sign_in_provider == 'password'
@@ -922,7 +958,9 @@ service cloud.firestore {
           || puVerifiedPath(request.resource.data.geography, request.resource.data.directoryProof));
     }
     match /electionAgents/{uid} {
-      allow create: if puNewOwner(uid) && puRegistrationValid(uid,request.resource.data);
+      allow create: if puNewOwner(uid)
+        && puClaim(request.resource.data.inecCode)
+        && puRegistrationValid(uid,request.resource.data);
     }
     match /wardPollingContacts/{uid} {
       allow create: if puNewOwner(uid)
@@ -941,7 +979,16 @@ service cloud.firestore {
       allow read: if isSuperAdmin()
         || (signedIn() && request.auth.uid == uid);
 
-      allow create, update, delete: if isSuperAdmin();
+      allow create: if isSuperAdmin() && (
+        request.resource.data.get('agentRole','') != 'polling_unit_agent' ||
+        (puReady() && request.resource.data.geography.inecCode == request.resource.data.inecCode
+          && puClaim(request.resource.data.inecCode)));
+      allow update: if isSuperAdmin() && (
+        (resource.data.get('agentRole','') != 'polling_unit_agent'
+          && request.resource.data.get('agentRole','') != 'polling_unit_agent') ||
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['agentRole','geography','assignedScope','inecCode','pollingUnitCode']));
+      allow delete: if isSuperAdmin();
     }
 
     // ONE POLLING UNIT AGENT PER REGISTERED INSTALLATION
