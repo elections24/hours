@@ -34,6 +34,7 @@
 <header class="topbar"><button class="mobile-menu" id="mobileMenu">☰ Menu</button><div class="brand">◉ THE EYES <small>Election Monitoring &amp; Reporting System</small></div><div class="top-right"><button id="logoutBtn">Sign out</button></div></header>
 <div class="layout"><aside id="sidebar"><div class="nav-label">Administration</div><button class="navbtn active" data-page="dashboard">▦ Dashboard</button><button class="navbtn" data-page="register">＋ Register Agent</button><button class="navbtn" data-page="geoAgent">⌖ Register Geography Agent</button><button class="navbtn" data-page="agents">♙ Registered Agents</button><button class="navbtn" data-page="geography">⌖ Geographical Administration</button><button class="navbtn" data-page="status">◉ Agent Account Status</button><button class="navbtn" data-page="settings">⚙ Firebase &amp; Data Guide</button></aside>
 <main>
+<div id="unitSync" class="notice" role="status"></div>
 <section class="page" id="dashboardPage"><div class="pagehead"><div><h1>Super Admin Dashboard</h1><p class="sub">Manage election agents, election assignments, and geographical access.</p></div><span class="pill">Super Admin access</span></div>
 <div class="cards"><div class="stat"><div class="label">Registered agents</div><strong id="statAgents">—</strong></div><div class="stat"><div class="label">Active agents</div><strong id="statActive">—</strong></div><div class="stat"><div class="label">Disabled agents</div><strong id="statDisabled">—</strong></div><div class="stat"><div class="label">Election types</div><strong>4</strong></div></div>
 <div class="panel"><h2>Election data isolation</h2><p class="desc">An agent is scoped to the selected election and geographical assignment. Example: Presidential + Zamfara State must not expose Gubernatorial or other-state records.</p><div class="geo-notice">This dashboard stores the election type, role, and assignment on each agent profile. Your Firestore Security Rules must also enforce the same scope on report reads and writes; hiding other elections in the interface alone is not security.</div></div>
@@ -206,8 +207,8 @@
 </main></div></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,onSnapshot,doc,getDoc,setDoc,collection,addDoc,getDocs,query,where,serverTimestamp,updateDoc,deleteDoc,writeBatch,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,deleteUser} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,onSnapshot,doc,getDoc,getDocFromServer,getDocsFromServer,setDoc,collection,addDoc,getDocs,query,where,serverTimestamp,updateDoc,deleteDoc,writeBatch,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // THE EYES V3 Firebase project config copied from the supplied Super Admin login / agent registration files.
 const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
@@ -538,10 +539,13 @@ $('lgaSelect').addEventListener('change',async()=>{
 $('wardSelect').addEventListener('change',async()=>{
   fill($('puSelect'),[],'Loading polling units…');
   const wardCode=$('wardSelect').value;if(!wardCode)return;
+  const request = wardRequest;
   try{
     const units=await fetchCollection('geographyPollingUnits');
     const p=units.filter(x=>String(x.wardCode??x.parentCode??'').trim()===wardCode);
-    fill($('puSelect'),p,'Select Polling Unit',recordName);
+    if (request !== wardRequest) return;
+    if (p.length) await showAdminUnits(p, request);
+    else fill($('puSelect'),[],'No units found');
     if(!p.length)notice('agentNotice','No individual polling units are available for this ward yet. Add actual polling-unit records; expected PU counts alone cannot populate this dropdown.','info');
   }catch(e){notice('agentNotice','Could not load polling units: '+e.message,'error');console.error(e)}
 });
@@ -617,6 +621,17 @@ $('agentForm').addEventListener('submit',async e=>{
  }
  const btn=$('createAgentBtn');btn.disabled=true;btn.textContent='Creating account…';let createdUser=null;
  try{
+  if (agentRole === 'polling_unit_agent') {
+    const option = $('puSelect').selectedOptions[0];
+    geo.inecCode = option?.dataset.inec;
+    if (!(await getDocFromServer(readyRef)).data()?.ready) {
+      throw Error('Complete the initial sync of existing agent assignments before registering an agent.');
+    }
+    if (!geo.inecCode || option.disabled ||
+        (await getDocFromServer(doc(db,'puOccupancy',unitKey(geo.inecCode)))).exists()) {
+      throw Error('This polling unit is unavailable. Check the assignment before continuing.');
+    }
+  }
   if(!secondaryApp){secondaryApp=initializeApp(firebaseConfig,'THE_EYES_AGENT_CREATION');secondaryAuth=getAuth(secondaryApp)}
   const email=$('agentEmail').value.trim().toLowerCase();
   const cred=await createUserWithEmailAndPassword(secondaryAuth,email,$('agentPassword').value);
@@ -633,6 +648,10 @@ $('agentForm').addEventListener('submit',async e=>{
    createdBy:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
   };
   const registration=writeBatch(db);
+  if (agentRole === 'polling_unit_agent') {
+    profile.inecCode = geo.inecCode;
+    registration.set(doc(db,'puOccupancy',unitKey(geo.inecCode)),marker(geo.inecCode));
+  }
   registration.set(doc(db,'users',createdUser.uid),profile);
   registration.set(doc(db,'electionAgents',createdUser.uid),profile);
   if(profile.agentRole==='polling_unit_agent')writeWardContact(registration,createdUser.uid,wardContact(profile));
@@ -643,6 +662,16 @@ $('agentForm').addEventListener('submit',async e=>{
   await loadStates();updateGeoVisibility();await loadAgents();
  }catch(err){
   console.error(err);let msg=err.message||'Could not create agent.';
+  if (createdUser && geo.inecCode && err.code === 'permission-denied') {
+    try {
+      const occupied = await getDocFromServer(doc(db,'puOccupancy',unitKey(geo.inecCode)));
+      if (occupied.exists()) {
+        await deleteUser(createdUser);
+        createdUser = null;
+        msg = 'Another agent has registered for this polling unit. Check the assignment before continuing.';
+      }
+    } catch (cleanupError) { console.error(cleanupError); }
+  }
   if(createdUser)msg+='\nFirebase Auth user was created (UID '+createdUser.uid+'), but Firestore profile save failed. Check Firestore rules and add the profile manually or retry profile creation.';
   notice('agentNotice',msg,'error');
  }finally{btn.disabled=false;btn.textContent='Create Account'}
@@ -650,6 +679,9 @@ $('agentForm').addEventListener('submit',async e=>{
 let unsubscribeAgents = null;
 let listeningAdmin = null;
 function stopAgentUpdates() {
+  setupStarted = false;
+  closeAdminWard();
+  $('unitSync').className = 'notice';
   unsubscribeAgents?.();
   unsubscribeAgents = null;
   listeningAdmin = null;
@@ -657,14 +689,190 @@ function stopAgentUpdates() {
   for (const id of ['agentsTable','statusTable','recentAgents']) $(id).replaceChildren();
   for (const id of ['statAgents','statActive','statDisabled']) $(id).textContent = '—';
 }
+function unitKey(code) {
+  return code.replaceAll('/', '_');
+}
+function marker(code) {
+  return {code, ward:code.slice(0,8)};
+}
+function stateName(name) {
+  const short = name.replace(/\s+state$/i,'');
+  return /^(abuja|fct|abuja fct|fct abuja|federal capital territory( \(?fct\)?| abuja)?)$/i.test(short) ? 'FCT' : short;
+}
+function lgaName(name) {
+  return name.replace(/\s+(lga|local government area)$/i,'');
+}
+function wardName(name) {
+  return name.replace(/\s+ward$/i,'');
+}
+function sameName(a, b) {
+  const normal = name => String(name).normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return normal(a) === normal(b);
+}
+
+const readyRef = doc(db,'puRegistrationConfig','availability');
+let setupStarted = false;
+let directoryPromise;
+let stopAdminWard;
+let wardRequest = 0;
+
+function unitCode(...values) {
+  for (const value of values) {
+    const code = String(value || '').trim().replace(/^INEC_/i,'').replace(/[_-]/g,'/');
+    if (/^\d{2}\/\d{2}\/\d{2}\/\d{3}$/.test(code)) return code;
+  }
+  return '';
+}
+
+// Older records can use an opaque Firestore key and a local serial number.
+// Match these against the same directory used on the registration page.
+async function loadDirectory() {
+  const res = await fetch('./polling-unit-registration.html');
+  if (!res.ok) throw Error('Could not load the polling unit directory.');
+  const html = await res.text();
+  const states = [...html.matchAll(/<script type="application\/json" id="geo-[^"]+">(.+?)<\/script>/g)];
+  if (states.length !== 37) throw Error('Check the registration page in the same folder.');
+  return states.map(match => JSON.parse(match[1]));
+}
+
+async function resolveUnit(geo, record) {
+  const code = unitCode(geo.inecCode,geo.pollingUnitCode,record?.inecCode,record?.code,record?.id);
+  if (code) return code;
+  const name = String(geo.pollingUnit || record?.name || record?.pollingUnitName || '').trim();
+  const embedded = name.match(/\b\d{2}\/\d{2}\/\d{2}\/\d{3}\b/);
+  if (embedded) return embedded[0];
+  if (!name || !geo.state || !geo.lga || !geo.ward) return '';
+  directoryPromise ??= loadDirectory();
+  const states = await directoryPromise;
+  const matches = [];
+  for (const state of states.filter(s => sameName(s.name,stateName(geo.state)))) {
+    for (const lga of state.lgas.filter(l => sameName(lgaName(l.name),lgaName(geo.lga)))) {
+      for (const ward of lga.wards.filter(w => sameName(wardName(w.name),wardName(geo.ward)))) {
+        for (const [id,label] of ward.units) {
+          if (sameName(label,name) || sameName(label,name.replace(new RegExp('^'+id+'[ .·:/–-]+'),''))) {
+            matches.push([state.code,lga.code,ward.id,id].join('/'));
+          }
+        }
+      }
+    }
+  }
+  return matches.length === 1 ? matches[0] : '';
+}
+
+async function previousCode(agent) {
+  const geo = agent.geography || {};
+  const id = geo.pollingUnitCode || agent.assignedScope?.pollingUnitCode || agent.pollingUnitCode;
+  const direct = unitCode(agent.inecCode,geo.inecCode,id);
+  if (direct) return direct;
+  const record = id && !String(id).includes('/') ?
+    (await getDocFromServer(doc(db,'geographyPollingUnits',String(id)))).data() : null;
+  return resolveUnit(geo,record);
+}
+
+async function prepareAvailability(uid, agents) {
+  const current = () => auth.currentUser?.uid === uid && listeningAdmin === uid;
+  const status = (text,kind='info') => {
+    if (current()) notice('unitSync',text,kind);
+  };
+  try {
+    if ((await getDocFromServer(readyRef)).data()?.ready) {
+      status('Polling unit availability is ready.','success');
+      return;
+    }
+    status('Checking existing polling unit assignments. Keep this page open.');
+    const previous = agents.filter(a => a.agentRole === 'polling_unit_agent');
+    const codes = new Set();
+    const duplicates = new Set();
+    const unresolved = [];
+    for (let i = 0; i < previous.length; i += 20) {
+      if (!current()) return;
+      const rows = previous.slice(i,i+20);
+      const group = await Promise.all(rows.map(previousCode));
+      group.forEach((code,index) => {
+        if (!code) unresolved.push(rows[index].username || rows[index].id);
+        else if (codes.has(code)) duplicates.add(code);
+        else codes.add(code);
+      });
+    }
+    if (unresolved.length) {
+      status('Registration paused. Check the full INEC code in the geography records for ' +
+        unresolved.slice(0,5).join(', ') + (unresolved.length > 5 ? ' and others' : '') +
+        ', then reload this dashboard.','error');
+      return;
+    }
+    // Resume a partially completed migration without overwriting reservations.
+    const existing = await getDocsFromServer(collection(db,'puOccupancy'));
+    existing.forEach(row => codes.delete(row.data().code));
+    const missing = [...codes];
+    for (let i = 0; i < missing.length; i += 300) {
+      if (!current()) return;
+      const batch = writeBatch(db);
+      for (const code of missing.slice(i,i+300)) {
+        batch.set(doc(db,'puOccupancy',unitKey(code)),marker(code));
+      }
+      await batch.commit();
+      status('Reserving existing polling units… ' + Math.min(i+300,missing.length) + ' of ' + missing.length);
+    }
+    if (!current()) return;
+    await setDoc(readyRef,{ready:true});
+    status('Polling unit availability is ready.' + (duplicates.size ?
+      ' Multiple existing agents share these reserved units: ' + [...duplicates].join(', ') + '. Review their records in Registered Agents.' : ''),
+      duplicates.size ? 'info' : 'success');
+  } catch (error) {
+    console.error(error);
+    status('Could not confirm polling unit availability. Check your connection and the updated Firestore rules, then reload this page to resume.','error');
+  }
+}
+
+function closeAdminWard() {
+  wardRequest++;
+  stopAdminWard?.();
+  stopAdminWard = null;
+}
+async function showAdminUnits(units, request) {
+  const menu = $('puSelect');
+  fill(menu,units,'Select Polling Unit',recordName);
+  for (const option of menu.options) option.disabled = Boolean(option.value);
+  const geo = getGeo();
+  const codes = await Promise.all(units.map(u => resolveUnit({...geo,pollingUnit:u.name,pollingUnitCode:u.id},u)));
+  if (request !== wardRequest) return;
+  const wards = [...new Set(codes.filter(Boolean).map(c => c.slice(0,8)))];
+  if (wards.length !== 1) {
+    fill(menu,[],'Check ward and polling unit codes');
+    return;
+  }
+  const byWard = query(collection(db,'puOccupancy'),where('ward','==',wards[0]));
+  stopAdminWard = onSnapshot(byWard,{includeMetadataChanges:true},snapshot => {
+    if (request !== wardRequest || snapshot.metadata.hasPendingWrites) return;
+    if (snapshot.metadata.fromCache) return;
+    const taken = new Set(snapshot.docs.map(row => row.data().code));
+    codes.forEach((code,index) => {
+      const option = menu.options[index+1];
+      option.dataset.inec = code;
+      option.disabled = !code || taken.has(code);
+      if (option.selected && option.disabled) menu.value = '';
+    });
+  }, () => {
+    if (request === wardRequest) fill(menu,[],'Re-select ward to check availability');
+  });
+}
+for (const id of ['stateSelect','lgaSelect','wardSelect','zoneSelect','constituencySelect']) {
+  $(id).addEventListener('change', closeAdminWard, true);
+}
+$('agentForm').addEventListener('reset',closeAdminWard);
+
 function loadAgents() {
   const uid = auth.currentUser?.uid;
   if (!uid || listeningAdmin === uid) return;
   stopAgentUpdates();
   listeningAdmin = uid;
-  unsubscribeAgents = onSnapshot(collection(db,'electionAgents'),snapshot => {
+  unsubscribeAgents = onSnapshot(collection(db,'electionAgents'),{includeMetadataChanges:true},snapshot => {
     if (listeningAdmin !== uid || auth.currentUser?.uid !== uid) return;
     agentsCache = snapshot.docs.map(record => ({...record.data(),id:record.id}));
+    if (!setupStarted && !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
+      setupStarted = true;
+      prepareAvailability(uid, agentsCache);
+    }
     agentsCache.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     const disabled = agentsCache.filter(a => a.active === false || a.status === 'disabled').length;
     $('statAgents').textContent = agentsCache.length;
