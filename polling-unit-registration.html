@@ -64,6 +64,9 @@ button:disabled { cursor: default; opacity: .62 }
 .notice.info { background: #eef4f8; color: #2c5066 }
 #unitSummary:not(:empty) { margin-top: 14px; font-size: .9rem; color: var(--green);
   font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+#puSelect[aria-invalid="true"] { border-color: #a34329 }
+.notice.error div { margin-top: 4px; font-size: .88rem; font-variant-numeric: tabular-nums }
+.notice.error a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-weight: 700 }
 #agentPassword::placeholder { font-size: .9rem }
 @media (max-width: 620px) {
   main,.bar { padding-inline: 14px }
@@ -216,6 +219,8 @@ function fill(menu, placeholder, options = []) {
 }
 
 function choose(changed) {
+  unit.removeAttribute('aria-invalid');
+  unit.removeAttribute('aria-describedby');
   if (changed === state) {
     area = state.value ? JSON.parse($('geo-' + state.value).textContent) : null;
     fill(lga, area ? 'Select LGA' : 'Select state first', area?.lgas);
@@ -268,7 +273,7 @@ function safeId(value) {
 }
 
 async function read(table, key) {
-  if (!safeId(key)) throw problem('This assignment is missing a valid reference. Please contact your coordinator.');
+  if (!safeId(key)) throw problem('This assignment is missing a valid reference.');
   const {db, fs} = client;
   return (await fs.getDocFromServer(fs.doc(db, table, key))).data();
 }
@@ -293,7 +298,7 @@ async function candidate() {
       electionType:'presidential',electionName:'Presidential Election'};
   }
   const matches = known.filter(active);
-  if (matches.length !== 1) throw problem('Your coordinator needs to confirm one active presidential candidate in Firebase.');
+  if (matches.length !== 1) throw problem('The active presidential candidate could not be identified.');
   const c = matches[0];
   return {candidateId:c.candidateId ?? c.id, candidateName:c.candidateName ?? c.name,
     registrationCandidateId:c.id, electionType:'presidential', electionName:'Presidential Election'};
@@ -386,7 +391,7 @@ async function locate(code) {
   const results = await Promise.all(['inecCode','code'].map(key => search('geographyPollingUnits', key, code)));
   const rows = new Map(results.flat().map(r => [r.id, r]));
   if (rows.size === 0) return directoryAssignment(code);
-  if (rows.size > 1) throw problem('Two records share this polling unit code. Please report the duplicate to your coordinator.');
+  if (rows.size > 1) throw problem('Two records share this polling unit code.');
   const pu = rows.values().next().value;
   const wardCode = pu.wardCode ?? pu.parentCode;
   const w = await read('geographyWards', wardCode);
@@ -410,9 +415,43 @@ async function locate(code) {
       (pu.parentCode ?? wardCode) !== wardCode || (w.parentCode ?? lgaCode) !== lgaCode ||
       (l.parentCode ?? stateCode) !== stateCode || (pu.stateCode ?? stateCode) !== stateCode || (pu.lgaCode ?? lgaCode) !== lgaCode ||
       (w.stateCode ?? stateCode) !== stateCode) {
-    throw problem('The registered location for ' + code + ' differs from your selection. Please contact your coordinator.');
+    throw problem('The registered location for ' + code + ' differs from your selection.');
   }
   return {geo};
+}
+
+function unitKey(code) {
+  return code.replaceAll('/', '_');
+}
+
+function alreadyRegistered(code) {
+  return Object.assign(new Error('This polling unit is already registered.'), {
+    code:'portal/unit-taken', unitCode:code
+  });
+}
+
+async function checkUnit(code) {
+  const reservation = await read('puOccupancy', unitKey(code));
+  if (reservation) throw alreadyRegistered(code);
+}
+
+function showDuplicate(code) {
+  unit.setAttribute('aria-invalid', 'true');
+  unit.setAttribute('aria-describedby', 'agentNotice');
+  notice('This polling unit is already registered.');
+  const info = document.createElement('div');
+  info.textContent = code + ' · ' + selectedUnit.name;
+  $('agentNotice').append(info);
+  const edit = document.createElement('a');
+  edit.href = '#puSelect';
+  edit.textContent = 'Change polling unit';
+  edit.onclick = event => {
+    event.preventDefault();
+    unit.focus({preventScroll:true});
+    unit.scrollIntoView({block:'center'});
+  };
+  $('agentNotice').append(edit);
+  $('agentNotice').scrollIntoView({block:'nearest'});
 }
 
 async function saveAssignment(user) {
@@ -428,7 +467,7 @@ async function saveAssignment(user) {
     email.readOnly = false;
     password.disabled = false;
 
-    throw problem('This email already has an assignment. Use the sign-in page or contact your coordinator.');
+    throw problem('This email already has an assignment. Sign in with the account you already have.');
   }
   const [{geo, proof}, election] = await Promise.all([locate(selectedUnit.code), candidate()]);
   const scope = {stateCode:geo.stateCode, lgaCode:geo.lgaCode,
@@ -441,7 +480,10 @@ async function saveAssignment(user) {
     createdBy:uid, createdAt:fs.serverTimestamp(), updatedAt:fs.serverTimestamp(),
     ...election, inecCode:geo.inecCode, geography:geo, assignedScope:scope
   };
+  // The reservation and the assignment must commit together, even on a simultaneous submission.
   const batch = fs.writeBatch(db);
+  const code = profile.inecCode;
+  batch.set(fs.doc(db,'puOccupancy',unitKey(code)), {code, ward:code.slice(0,8)});
   batch.set(fs.doc(db,'users',uid), proof ? {...profile,directoryProof:proof} : profile);
   batch.set(fs.doc(db,'electionAgents',uid), profile);
   batch.set(fs.doc(db,'wardPollingContacts',uid), {
@@ -451,8 +493,17 @@ async function saveAssignment(user) {
   const delay = setTimeout(() => {
     notice('Waiting for Firebase to confirm your assignment. Keep this page open and check your connection.', 'info');
   }, 10000);
-  try { await batch.commit(); }
-  finally { clearTimeout(delay); }
+  try {
+    await batch.commit();
+  } catch (error) {
+    if (['permission-denied','already-exists','aborted'].includes(error.code)) {
+      // Distinguish another completed registration from a general permission error.
+      await checkUnit(code);
+    }
+    throw error;
+  } finally {
+    clearTimeout(delay);
+  }
 }
 
 async function clear() {
@@ -482,6 +533,8 @@ form.onsubmit = async event => {
   try {
     if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
     const {auth, authSDK} = await connect();
+    // Check the full official code before creating a Firebase login.
+    await checkUnit(selectedUnit.code);
     if (!auth.currentUser) {
       const address = email.value.trim().toLowerCase();
       try {
@@ -504,14 +557,18 @@ form.onsubmit = async event => {
     link.textContent = 'Sign in to THE EYES';
     $('agentNotice').append(link);
   } catch (error) {
+    if (error.code === 'portal/unit-taken') {
+      showDuplicate(error.unitCode);
+      return;
+    }
     const errors = {
       'auth/invalid-email':'Check your email address.',
-      'auth/operation-not-allowed':'Please ask your coordinator to enable email and password sign-in.',
+      'auth/operation-not-allowed':'Email and password registration is unavailable.',
       'auth/weak-password':'Choose a stronger password.',
       'auth/invalid-credential':'Check the email and original password you entered.',
       'auth/wrong-password':'Check your original password.',
       'auth/too-many-requests':'Please wait a few minutes before trying again.',
-      'permission-denied':'Firebase declined this assignment. Ask your coordinator to check the registration rules.',
+      'permission-denied':'Registration could not be saved. Your details are still here.',
       'resource-exhausted':'Firebase is busy. Please try again later.'
     };
     const reason = error.code === 'portal/assignment' ? error.message :
