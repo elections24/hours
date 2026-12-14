@@ -1181,6 +1181,92 @@ service cloud.firestore {
         && lgaClaim(request.resource.data.inecCode)
         && lgaRegistrationValid(uid,request.resource.data);
     }
+
+    // Presidential State Collation Agent registration.
+    function stateDirectoryName(code) {
+      let names = {
+        '01':'Abia', '02':'Adamawa', '03':'Akwa Ibom', '04':'Anambra',
+        '05':'Bauchi', '06':'Bayelsa', '07':'Benue', '08':'Borno',
+        '09':'Cross River', '10':'Delta', '11':'Ebonyi', '12':'Edo',
+        '13':'Ekiti', '14':'Enugu', '15':'Gombe', '16':'Imo',
+        '17':'Jigawa', '18':'Kaduna', '19':'Kano', '20':'Katsina',
+        '21':'Kebbi', '22':'Kogi', '23':'Kwara', '24':'Lagos',
+        '25':'Nasarawa', '26':'Niger', '27':'Ogun', '28':'Ondo',
+        '29':'Osun', '30':'Oyo', '31':'Plateau', '32':'Rivers',
+        '33':'Sokoto', '34':'Taraba', '35':'Yobe', '36':'Zamfara',
+        '37':'FCT'
+      };
+      return names.get(code,'');
+    }
+
+    function presidentialState(p) {
+      return p.get('agentRole','') in ['state_collation_agent','state_collation']
+        && p.get('electionType','presidential') == 'presidential';
+    }
+
+    function stateClaim(code) {
+      let ref = /databases/$(database)/documents/stateOccupancy/$(code);
+      return stateDirectoryName(code) != '' && !exists(ref) && getAfter(ref).data.code == code;
+    }
+
+    match /stateOccupancy/{key} {
+      allow get: if true;
+      allow list: if wardRegistrar();
+      allow create: if signedIn() && stateDirectoryName(key) != ''
+        && request.resource.data == {'code':key}
+        && (wardRegistrar() || (puNewOwner(request.auth.uid)
+          && presidentialState(getAfter(agentPath(request.auth.uid)).data)
+          && getAfter(agentPath(request.auth.uid)).data.inecCode == key));
+    }
+
+    function stateRecordMatches(g) {
+      let row = get(/databases/$(database)/documents/geographyStates/$(g.stateCode)).data;
+      let name = row.get('name',row.get('stateName','')).upper()
+        .replace('[[:space:]]+STATE[[:space:]]*$','').replace('[^A-Z]','');
+      return puActive(row) && row.get('inecCode',g.inecCode) == g.inecCode
+        && (name == g.state.upper().replace('[^A-Z]','') ||
+          (g.inecCode == '37' && name in ['ABUJA','ABUJAFCT','FCTABUJA',
+            'FEDERALCAPITALTERRITORY','FEDERALCAPITALTERRITORYFCT','FEDERALCAPITALTERRITORYABUJA']));
+    }
+
+    function stateLocation(g) {
+      return g.state == stateDirectoryName(g.inecCode)
+        && ((g.stateCode == 'INEC_' + g.inecCode
+           && !exists(/databases/$(database)/documents/geographyStates/$(g.stateCode)))
+          || stateRecordMatches(g));
+    }
+
+    function stateRegistrationValid(uid,p) {
+      let g = p.geography;
+      let scope = p.assignedScope;
+      return p.keys().hasOnly(['uid','email','username','fullName','phone','role','agentRole',
+          'agentRoleLabel','active','status','createdAt','createdBy','updatedAt',
+          'registrationSource','registrationCandidateId','electionType','electionName',
+          'candidateName','candidateId','geography','assignedScope','inecCode'])
+        && p.uid == uid && p.createdBy == uid && p.email == request.auth.token.email
+        && puField(p.username,80) && puField(p.phone,64) && puField(p.fullName,150)
+        && p.role == 'agent' && p.agentRole == 'state_collation_agent'
+        && p.agentRoleLabel == 'State Collation Agent' && p.electionType == 'presidential'
+        && p.active == true && p.status == 'active'
+        && p.createdAt == request.time && p.updatedAt == request.time
+        && p.registrationSource == 'state_direct_v1'
+        && puId(p.registrationCandidateId) && puId(p.candidateId)
+        && g.keys().hasOnly(['state','stateCode','inecCode'])
+        && puId(g.stateCode) && g.inecCode == p.inecCode
+        && scope == {'stateCode':g.stateCode}
+        && p == getAfter(userPath(uid)).data && stateLocation(g);
+    }
+
+    match /users/{uid} {
+      allow create: if puNewOwner(uid) && request.resource.data.agentRole == 'state_collation_agent'
+        && request.resource.data == getAfter(agentPath(uid)).data
+        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data));
+    }
+    match /electionAgents/{uid} {
+      allow create: if puNewOwner(uid) && request.resource.data.agentRole == 'state_collation_agent'
+        && stateClaim(request.resource.data.inecCode)
+        && stateRegistrationValid(uid,request.resource.data);
+    }
     // End THE EYES public registration.
 
     match /users/{uid} {
@@ -1194,7 +1280,9 @@ service cloud.firestore {
       allow read: if isSuperAdmin()
         || (signedIn() && request.auth.uid == uid);
 
-      allow create: if isSuperAdmin() && (!presidentialLga(request.resource.data)
+      allow create: if isSuperAdmin() && (!presidentialState(request.resource.data)
+        || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
+          && stateClaim(request.resource.data.inecCode))) && (!presidentialLga(request.resource.data)
         || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
           && lgaClaim(request.resource.data.inecCode))) && (!presidentialWard(request.resource.data)
         || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
@@ -1203,6 +1291,9 @@ service cloud.firestore {
         (request.resource.data.geography.inecCode == request.resource.data.inecCode
           && puClaim(request.resource.data.inecCode)));
       allow update: if isSuperAdmin() && (
+        (!presidentialState(resource.data) && !presidentialState(request.resource.data)) ||
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['agentRole','electionType','geography','assignedScope','inecCode','stateCode'])) && (
         (!presidentialLga(resource.data) && !presidentialLga(request.resource.data)) ||
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['agentRole','electionType','geography','assignedScope','inecCode','lgaCode'])) && (
@@ -1894,7 +1985,7 @@ service cloud.firestore {
     // 15. LOCAL GOVERNMENT COLLATION RECORDS
     // ==========================================
 
-    function stateFeedAssignmentMatches(d, uid) {
+    function stateFeedAssignmentMatches(d, uid, lgaFeed) {
       let account = hasUserDoc(uid) ? userData(uid) : {};
       let a = hasAgentDoc(uid) ? agentData(uid) : account;
       let role = a.get('agentRole', '') != ''
@@ -1914,10 +2005,12 @@ service cloud.firestore {
         && a.get('status', 'active') == 'active'
         && account.get('active', true) == true
         && account.get('status', 'active') == 'active'
-        && wardEvidenceFieldMatches(
-          d.stateCode,
-          wardEvidenceCode(a, 'stateCode', '')
-        )
+        && (wardEvidenceFieldMatches(d.stateCode,wardEvidenceCode(a,'stateCode',''))
+          || (lgaFeed && a.get('registrationSource','') == 'state_direct_v1'
+            && a.get('agentRole','') == 'state_collation_agent'
+            && a.get('electionType','') == 'presidential'
+            && a.inecCode == a.geography.inecCode
+            && d.stateCode == 'INEC_' + a.inecCode))
         && wardEvidenceFieldMatches(d.electionType, a.get('electionType', ''))
         && wardEvidenceFieldMatches(d.candidateId, a.get('candidateId', ''));
     }
@@ -2029,10 +2122,7 @@ service cloud.firestore {
         && signedIn()
         && (
           isSuperAdmin()
-          || stateFeedAssignmentMatches(
-            resource.data,
-            request.auth.uid
-          )
+          || stateFeedAssignmentMatches(resource.data, request.auth.uid, true)
           || canFederalAgentReadLgaEvidence(resource.data)
         );
     }
@@ -2047,10 +2137,7 @@ service cloud.firestore {
         && (
           isSuperAdmin()
           || canLgaAgentReadLgaHistory(resource.data)
-          || stateFeedAssignmentMatches(
-            resource.data,
-            request.auth.uid
-          )
+          || stateFeedAssignmentMatches(resource.data, request.auth.uid, true)
           || canFederalAgentReadLgaCollation(resource.data)
         );
 
@@ -2124,7 +2211,7 @@ service cloud.firestore {
       function ownsStateUpload(d) {
         return signedIn()
           && d.createdBy == request.auth.uid
-          && stateFeedAssignmentMatches(d, request.auth.uid);
+          && stateFeedAssignmentMatches(d, request.auth.uid, false);
       }
 
       function validEntry(d) {

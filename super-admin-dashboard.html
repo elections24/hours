@@ -43,6 +43,7 @@
 <div class="panel" role="status" style="margin-bottom:16px">
   <strong id="wardSyncMessage"></strong>
   <div id="lgaSyncMessage" role="status"></div>
+  <div id="stateSyncMessage" role="status"></div>
   <div id="wardReview"></div>
   <button type="button" class="smallbtn" id="wardSyncRetry" hidden>Retry ward check</button>
 </div>
@@ -344,7 +345,10 @@ function notice(id,msg,type='info'){
 function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(page+'Page').classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('sidebar').classList.remove('open');if(page==='agents'||page==='status'||page==='dashboard')loadAgents();if(page==='geography'){reloadGeoStateOptions().catch(console.warn);initGeoManage().catch(console.warn);initKebbiConstituencyImport().catch(console.warn);loadCandidates().catch(console.warn);}if(page==='geoAgent'){loadGeoAgentAssignments().catch(console.warn);renderGeoAgents().catch(console.warn);}}
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));$('mobileMenu').onclick=()=>$('sidebar').classList.toggle('open');
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim().toLowerCase(),$('loginPassword').value)}catch(err){notice('loginNotice',err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
-onAuthStateChanged(auth,async user=>{stopAgentUpdates();if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{const snap=await getDoc(doc(db,'users',user.uid)),profile=snap.exists()?snap.data():{};if(profile.role!=='super_admin'||profile.active===false||profile.status==='disabled'){await signOut(auth);notice('loginNotice','Access denied. This account is not an active Super Administrator.','error');return}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');if($('adminEmail'))$('adminEmail').textContent=user.email||'Super Administrator';showPage('dashboard');initWardIndex();importLgaAssignments();await loadStates()}catch(err){await signOut(auth);notice('loginNotice','Could not verify Super Admin role. '+(err.message||''),'error')}});
+onAuthStateChanged(auth,async user=>{stopAgentUpdates();if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{const snap=await getDoc(doc(db,'users',user.uid)),profile=snap.exists()?snap.data():{};if(profile.role!=='super_admin'||profile.active===false||profile.status==='disabled'){await signOut(auth);notice('loginNotice','Access denied. This account is not an active Super Administrator.','error');return}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');if($('adminEmail'))$('adminEmail').textContent=user.email||'Super Administrator';showPage('dashboard');initWardIndex();
+  importAssignments('lga',lgaRoles,assignedLgaCode,lgaSlot);
+  importAssignments('state',stateRoles,assignedStateCode,stateSlot);
+  await loadStates()}catch(err){await signOut(auth);notice('loginNotice','Could not verify Super Admin role. '+(err.message||''),'error')}});
 $('logoutBtn').onclick=()=>signOut(auth);
 function recordCode(x){
   // Firestore document ID is the unique parent reference; displayed code remains a simple serial (001, 002...).
@@ -628,6 +632,7 @@ $('agentForm').addEventListener('submit',async e=>{
  if(!candidate){notice('agentNotice','Select an active candidate created for this election.','error');return}
  if(!requiredGeoValid()){notice('agentNotice','Please complete the geographical assignment required for the selected agent role.','error');return}
  const agentRole=$('agentRole').value,geo=getGeo();
+ const isPresidentialState = stateRoles.includes(agentRole) && electionType === 'presidential';
  const isPresidentialLga = lgaRoles.includes(agentRole) && electionType === 'presidential';
  const isPresidentialWard = wardRoles.includes(agentRole) && electionType === 'presidential';
  if(agentRole==='polling_unit_agent' && (!$('phone').value.trim() || $('phone').value.trim().length > 64)){
@@ -642,6 +647,13 @@ $('agentForm').addEventListener('submit',async e=>{
     if (!geo.inecCode) throw Error('The full INEC code could not be verified for this unit.');
     if ((await getDocFromServer(doc(db,'puOccupancy',unitKey(geo.inecCode)))).exists()) {
       throw Error('This polling unit is already registered. ' + geo.inecCode);
+    }
+  }
+  if (isPresidentialState) {
+    geo.inecCode = await assignedStateCode({geography:geo});
+    if (!geo.inecCode) throw Error('Check the state name and code in the geographical directory.');
+    if ((await getDocFromServer(stateSlot(geo.inecCode))).exists()) {
+      throw Error('This state or FCT is already registered. ' + geo.inecCode);
     }
   }
   if (isPresidentialLga) {
@@ -678,6 +690,10 @@ $('agentForm').addEventListener('submit',async e=>{
     profile.inecCode = geo.inecCode;
     registration.set(doc(db,'puOccupancy',unitKey(geo.inecCode)),marker(geo.inecCode));
   }
+  if (isPresidentialState) {
+    profile.inecCode = geo.inecCode;
+    registration.set(stateSlot(geo.inecCode),{code:geo.inecCode});
+  }
   if (isPresidentialLga) {
     profile.inecCode = geo.inecCode;
     registration.set(lgaSlot(geo.inecCode),{code:geo.inecCode});
@@ -698,12 +714,24 @@ $('agentForm').addEventListener('submit',async e=>{
   console.error(err);let msg=err.message||'Could not create agent.';
   if (createdUser && geo.inecCode && err.code === 'permission-denied') {
     try {
-      const slot = isPresidentialLga ? lgaSlot(geo.inecCode) : isPresidentialWard ? wardSlot(geo.inecCode) : doc(db,'puOccupancy',unitKey(geo.inecCode));
+      let reservationTable = 'puOccupancy';
+      let assignmentType = 'polling unit';
+      if (isPresidentialState) {
+        reservationTable = 'stateOccupancy';
+        assignmentType = 'state or FCT';
+      } else if (isPresidentialLga) {
+        reservationTable = 'lgaOccupancy';
+        assignmentType = 'LGA';
+      } else if (isPresidentialWard) {
+        reservationTable = 'wardOccupancy';
+        assignmentType = 'ward';
+      }
+      const slot = doc(db,reservationTable,unitKey(geo.inecCode));
       const occupied = await getDocFromServer(slot);
       if (occupied.exists()) {
         await deleteUser(createdUser);
         createdUser = null;
-        msg = (isPresidentialLga ? 'This LGA is already registered. ' : isPresidentialWard ? 'This ward is already registered. ' : 'This polling unit is already registered. ') + geo.inecCode;
+        msg = 'This ' + assignmentType + ' is already registered. ' + geo.inecCode;
       }
     } catch (cleanupError) { console.error(cleanupError); }
   }
@@ -791,6 +819,28 @@ async function resolveUnit(geo, record) {
 
 // Older profiles may need their full ward code resolved from the directory.
 const wardImportRef = doc(db,'wardRegistration','presidential');
+const stateRoles = ['state_collation_agent','state_collation'];
+const stateSlot = code => doc(db,'stateOccupancy',code);
+const stateNumbers = new Map();
+async function assignedStateCode(account) {
+  roster();
+  const geo = account.geography || {};
+  const scope = account.assignedScope || {};
+  const id = geo.stateCode || scope.stateCode || account.stateCode;
+  const fromName = value => stateNumbers.get(stateName(String(value || '').trim()).toUpperCase());
+  const fromCode = value => {
+    const number = String(value || '').replace(/^INEC[_-]/i,'');
+    return /^\d{1,2}$/.test(number) && Number(number) >= 1 && Number(number) <= 37
+      ? number.padStart(2,'0') : '';
+  };
+  const assigned = fromCode(account.inecCode) || fromCode(geo.inecCode) || fromCode(scope.inecCode);
+  const labelled = fromName(geo.state || geo.stateName || account.state || account.stateName);
+  if (assigned && labelled && assigned !== labelled) return '';
+  if (assigned || labelled) return assigned || labelled;
+  if (!id || String(id).includes('/')) return '';
+  const record = (await getDocFromServer(doc(db,'geographyStates',String(id)))).data() || {};
+  return fromCode(record.inecCode) || fromName(record.name || record.stateName) || fromCode(id);
+}
 const lgaRoles = ['local_government_collation_agent','lga_collation_agent','local_government_collation'];
 const lgaSlot = code => doc(db,'lgaOccupancy',unitKey(code));
 const lgaNames = new Map();
@@ -824,31 +874,32 @@ async function assignedLgaCode(account) {
 
 // Older agents may predate the unique-code reservations. Import their codes
 // from private records during the usual administrator sign-in.
-async function importLgaAssignments() {
+async function importAssignments(level,roles,resolveCode,slot) {
   const uid = auth.currentUser?.uid;
-  const label = $('lgaSyncMessage');
+  const label = $(level + 'SyncMessage');
+  const labelName = level === 'state' ? 'state' : 'LGA';
   const assignments = new Map();
   try {
     for (const name of ['electionAgents','users']) {
-      const q = query(collection(db,name),where('agentRole','in',lgaRoles));
+      const q = query(collection(db,name),where('agentRole','in',roles));
       const rows = await getDocsFromServer(q);
       for (const row of rows.docs) {
         const p = row.data();
         if (p.electionType && !/^presidential( election)?$/i.test(p.electionType.trim())) continue;
         if (assignments.get(row.id)) continue;
-        assignments.set(row.id,await assignedLgaCode(p));
+        assignments.set(row.id,await resolveCode(p));
       }
     }
     if (auth.currentUser?.uid !== uid) return;
     const codes = [...assignments.values()].filter(Boolean);
     const unique = new Set(codes);
-    const taken = await getDocsFromServer(collection(db,'lgaOccupancy'));
+    const taken = await getDocsFromServer(collection(db,level + 'Occupancy'));
     for (const row of taken.docs) unique.delete(row.data().code);
     const pending = [...unique];
     for (let i=0; i<pending.length; i+=100) {
       const group = pending.slice(i,i+100);
       await runTransaction(db, async tx => {
-        const snapshots = await Promise.all(group.map(code => tx.get(lgaSlot(code))));
+        const snapshots = await Promise.all(group.map(code => tx.get(slot(code))));
         for (const snap of snapshots) {
           if (!snap.exists()) tx.set(snap.ref,{code:snap.id.replace('_','/')});
         }
@@ -858,12 +909,12 @@ async function importLgaAssignments() {
     const duplicates = codes.length - new Set(codes).size;
     if (auth.currentUser?.uid === uid) {
       label.textContent = missing || duplicates
-        ? 'Review earlier LGA assignments in Registered Agents. Unmatched codes: ' + missing + '. Duplicate assignments: ' + duplicates + '.'
-        : 'Earlier LGA assignments checked.';
+        ? 'Review earlier ' + labelName + ' assignments in Registered Agents. Unmatched codes: ' + missing + '. Duplicate assignments: ' + duplicates + '.'
+        : 'Earlier ' + labelName + ' assignments checked.';
     }
   } catch (error) {
-    if (auth.currentUser?.uid === uid) label.textContent = 'Could not check earlier LGAs. Verify the published rules and reload this dashboard.';
-    console.error('LGA assignment import',error.code);
+    if (auth.currentUser?.uid === uid) label.textContent = 'Could not check earlier ' + labelName + ' assignments. Verify the published rules and reload this dashboard.';
+    console.error(labelName + ' assignment import',error.code);
   }
 }
 
@@ -877,6 +928,7 @@ function roster() {
   const codes = new Map();
   const byName = new Map();
   for (const state of JSON.parse($('wardDirectory').textContent)) {
+    stateNumbers.set(state.name.toUpperCase(),state.code);
     for (const lga of state.lgas) {
       const lgaCode = state.code + '/' + lga.code;
       lgaCodes.add(lgaCode);
