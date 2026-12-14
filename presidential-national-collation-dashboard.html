@@ -52,7 +52,49 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
 <details class="panel state-support-inbox" id="stateSupportInbox"><summary>State Backup Requests<span id="stateSupportCount"></span></summary><p id="stateSupportInboxStatus" role="status"></p><ul id="stateSupportList"></ul></details><div class="stats"><div class="stat"><span>Reporting areas</span><b>37</b></div><div class="stat"><span>Areas with an EC8D E-form</span><b id="received">—</b></div><div class="stat"><span>State evidence uploads</span><b id="uploadCount">—</b></div></div></section></main>
 <dialog id="detail" aria-labelledby="detailTitle"><div class="dialogHead"><div><h2 id="detailTitle"></h2><p id="detailType" class="muted"></p></div><button class="quiet" id="close">Close</button></div><div id="detailBody"></div></dialog>
 <script type="module">
-import {watchStateBackupInbox} from './state-backup-inbox.js';
+function watchStateBackupInbox(db, candidateId, stateCode) {
+  const list = document.getElementById('stateSupportList');
+  const status = document.getElementById('stateSupportInboxStatus');
+  const count = document.getElementById('stateSupportCount');
+  const filters = [where('candidateId','==',candidateId), where('electionType','==','presidential')];
+  if (stateCode) filters.push(where('stateCode','==',stateCode));
+  let active = true;
+  function clear(text) {
+    list.replaceChildren();
+    count.textContent = '';
+    status.textContent = text;
+  }
+  clear('Loading backup requests…');
+  const stop = onSnapshot(query(collection(db,'stateBackupRequests'),...filters), {includeMetadataChanges:true}, snapshot => {
+    if (!active) return;
+    if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
+      clear('Waiting for the inbox to connect…');
+      return;
+    }
+    const rows = snapshot.docs.map(d=>d.data()).sort((a,b)=>b.createdAt.toMillis()-a.createdAt.toMillis());
+    const items = document.createDocumentFragment();
+    for (const row of rows) {
+      const item = document.createElement('li'), heading = document.createElement('strong');
+      const time = document.createElement('small'), detail = document.createElement('p');
+      heading.textContent = row.stateCode;
+      time.textContent = row.createdAt.toDate().toLocaleString();
+      detail.textContent = row.message;
+      item.append(heading,time,detail);
+      if (typeof row.callbackPhone === 'string' && /^[+][1-9][0-9]{6,14}$/.test(row.callbackPhone)) {
+        const call = document.createElement('a');
+        call.href = 'tel:' + row.callbackPhone;
+        call.textContent = '☎  Call ' + row.callbackPhone;
+        item.append(call);
+      }
+      items.append(item);
+    }
+    list.replaceChildren(items);
+    count.textContent = ' (' + rows.length + ')';
+    status.textContent = rows.length ? '' : 'No state backup requests received yet.';
+  }, () => { if (active) clear('Unable to load state backup requests. Check your connection and assignment.'); });
+  return () => { active = false; stop(); clear(''); document.getElementById('stateSupportInbox').open = false; };
+}
+
 let stopStateSupport;
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -96,7 +138,49 @@ let session=0,revision=0,assignment=null,stops=[],selected=null,groups=new Map()
 const records={geo:[],uploads:[],finals:[]},health={};
 function stop(){revision++;stops.forEach(f=>f());stops=[]}
 function normalize(s){return String(s??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+// The State portal also assigns official INEC codes when no linked record exists.
+const officialStates = new Map(Object.entries({
+  "01": "Abia",
+  "02": "Adamawa",
+  "03": "Akwa Ibom",
+  "04": "Anambra",
+  "05": "Bauchi",
+  "06": "Bayelsa",
+  "07": "Benue",
+  "08": "Borno",
+  "09": "Cross River",
+  "10": "Delta",
+  "11": "Ebonyi",
+  "12": "Edo",
+  "13": "Ekiti",
+  "14": "Enugu",
+  "37": "FCT",
+  "15": "Gombe",
+  "16": "Imo",
+  "17": "Jigawa",
+  "18": "Kaduna",
+  "19": "Kano",
+  "20": "Katsina",
+  "21": "Kebbi",
+  "22": "Kogi",
+  "23": "Kwara",
+  "24": "Lagos",
+  "25": "Nasarawa",
+  "26": "Niger",
+  "27": "Ogun",
+  "28": "Ondo",
+  "29": "Osun",
+  "30": "Oyo",
+  "31": "Plateau",
+  "32": "Rivers",
+  "33": "Sokoto",
+  "34": "Taraba",
+  "35": "Yobe",
+  "36": "Zamfara"
+}));
 function areaName(value){
+  const official = normalize(value).match(/^(?:inec )?([0-9]{2})$/);
+  if (official) return officialStates.get(official[1]);
   const name=normalize(value).replace(/^ng st \d+ /,'').replace(/ state$/,'');
   if (/^(?:f c t|fct|abuja|federal capital territory)(?: (?:abuja|fct|f c t|federal capital territory))*$/.test(name))return 'FCT';
   return areas.find(a=>normalize(a)===name);
@@ -104,9 +188,9 @@ function areaName(value){
 function indexRecords(){
   const aliases=new Map();
   for(const g of records.geo){
-    const name=[g.name,g.stateName,g.state,g.label,g.stateCode,g.id].map(areaName).find(Boolean);
+    const name=[g.name,g.stateName,g.state,g.label,g.inecCode,g.stateCode,g.id].map(areaName).find(Boolean);
     if(!name)continue;
-    for(const key of [g.id,g.stateCode,g.code].map(normalize).filter(Boolean)){
+    for(const key of [g.id,g.stateCode,g.code,g.inecCode].map(normalize).filter(Boolean)){
       aliases.set(key,aliases.has(key)&&aliases.get(key)!==name?null:name);
     }
   }

@@ -1268,6 +1268,71 @@ service cloud.firestore {
         && stateClaim(request.resource.data.inecCode)
         && stateRegistrationValid(uid,request.resource.data);
     }
+    // One National Collation Agent for the presidential election.
+    function presidentialNational(p) {
+      return p.get('agentRole',p.get('role','')) in [
+        'national_collation_agent','national_presidential_collation_agent',
+        'presidential_national_collation_agent'
+      ] && p.get('electionType','presidential') == 'presidential';
+    }
+
+    function nationalClaim() {
+      let ref = /databases/$(database)/documents/nationalOccupancy/presidential;
+      return !exists(ref) && getAfter(ref).data == {'code':'presidential'};
+    }
+
+    function newNationalAgent(uid) {
+      return puNewOwner(uid)
+        && getAfter(agentPath(uid)).data.agentRole == 'national_collation_agent';
+    }
+
+    match /nationalOccupancy/{key} {
+      allow get: if key == 'presidential';
+      allow list: if wardRegistrar();
+      allow create: if key == 'presidential'
+        && request.resource.data == {'code':'presidential'}
+        && signedIn() && (wardRegistrar() || newNationalAgent(request.auth.uid));
+    }
+
+    // The invitation is consumed once, outside both profiles and the public marker.
+    match /nationalRegistrationProof/{uid} {
+      allow create: if newNationalAgent(uid)
+        && request.resource.data.keys().hasOnly(['invitation'])
+        && request.resource.data.invitation is string
+        && request.resource.data.invitation.matches('[a-f0-9]{64}')
+        && hashing.sha256(request.resource.data.invitation).toHexString().lower()
+          == '5363e657e03bcffaafcec4e14284bcf20d54b232fa1b7f12701c6da5fb7d3087';
+    }
+
+    function nationalRegistrationValid(uid,p) {
+      let proof = /databases/$(database)/documents/nationalRegistrationProof/$(uid);
+      return p.keys().hasOnly(['uid','email','username','fullName','phone','role','agentRole',
+          'agentRoleLabel','active','status','createdAt','createdBy','updatedAt',
+          'registrationSource','registrationCandidateId','electionType','electionName',
+          'candidateName','candidateId','geography','assignedScope'])
+        && p.uid == uid && p.createdBy == uid && p.email == request.auth.token.email
+        && puField(p.username,80) && puField(p.phone,64) && puField(p.fullName,150)
+        && p.role == 'agent' && p.agentRole == 'national_collation_agent'
+        && p.agentRoleLabel == 'National Collation Agent' && p.electionType == 'presidential'
+        && p.active == true && p.status == 'active'
+        && p.createdAt == request.time && p.updatedAt == request.time
+        && p.registrationSource == 'national_direct_v1'
+        && puId(p.registrationCandidateId) && puId(p.candidateId)
+        && p.geography == {'scopeLevel':'national'} && p.assignedScope == p.geography
+        && p == getAfter(userPath(uid)).data
+        && !exists(proof) && getAfter(proof).data.invitation is string;
+    }
+
+    match /users/{uid} {
+      allow create: if puNewOwner(uid) && request.resource.data.agentRole == 'national_collation_agent'
+        && request.resource.data == getAfter(agentPath(uid)).data
+        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data));
+    }
+    match /electionAgents/{uid} {
+      allow create: if puNewOwner(uid) && request.resource.data.agentRole == 'national_collation_agent'
+        && nationalClaim() && nationalRegistrationValid(uid,request.resource.data);
+    }
+
     // End THE EYES public registration.
 
     match /users/{uid} {
@@ -1281,7 +1346,9 @@ service cloud.firestore {
       allow read: if isSuperAdmin()
         || (signedIn() && request.auth.uid == uid);
 
-      allow create: if isSuperAdmin() && (!presidentialState(request.resource.data)
+      allow create: if isSuperAdmin()
+        && (!presidentialNational(request.resource.data) || (wardRegistrar() && nationalClaim()))
+        && (!presidentialState(request.resource.data)
         || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
           && stateClaim(request.resource.data.inecCode))) && (!presidentialLga(request.resource.data)
         || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
@@ -1292,6 +1359,9 @@ service cloud.firestore {
         (request.resource.data.geography.inecCode == request.resource.data.inecCode
           && puClaim(request.resource.data.inecCode)));
       allow update: if isSuperAdmin() && (
+        (!presidentialNational(resource.data) && !presidentialNational(request.resource.data)) ||
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['agentRole','role','electionType','geography','assignedScope','candidateId'])) && (
         (!presidentialState(resource.data) && !presidentialState(request.resource.data)) ||
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['agentRole','electionType','geography','assignedScope','inecCode','stateCode'])) && (

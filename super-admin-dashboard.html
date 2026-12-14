@@ -44,6 +44,7 @@
   <strong id="wardSyncMessage"></strong>
   <div id="lgaSyncMessage" role="status"></div>
   <div id="stateSyncMessage" role="status"></div>
+  <div id="nationalSyncMessage" role="status"></div>
   <div id="wardReview"></div>
   <button type="button" class="smallbtn" id="wardSyncRetry" hidden>Retry ward check</button>
 </div>
@@ -348,6 +349,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBt
 onAuthStateChanged(auth,async user=>{stopAgentUpdates();if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{const snap=await getDoc(doc(db,'users',user.uid)),profile=snap.exists()?snap.data():{};if(profile.role!=='super_admin'||profile.active===false||profile.status==='disabled'){await signOut(auth);notice('loginNotice','Access denied. This account is not an active Super Administrator.','error');return}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');if($('adminEmail'))$('adminEmail').textContent=user.email||'Super Administrator';showPage('dashboard');initWardIndex();
   importAssignments('lga',lgaRoles,assignedLgaCode,lgaSlot);
   importAssignments('state',stateRoles,assignedStateCode,stateSlot);
+  importAssignments('national',nationalAgentRoles,() => 'presidential',nationalSlot);
   await loadStates()}catch(err){await signOut(auth);notice('loginNotice','Could not verify Super Admin role. '+(err.message||''),'error')}});
 $('logoutBtn').onclick=()=>signOut(auth);
 function recordCode(x){
@@ -632,6 +634,7 @@ $('agentForm').addEventListener('submit',async e=>{
  if(!candidate){notice('agentNotice','Select an active candidate created for this election.','error');return}
  if(!requiredGeoValid()){notice('agentNotice','Please complete the geographical assignment required for the selected agent role.','error');return}
  const agentRole=$('agentRole').value,geo=getGeo();
+ const isPresidentialNational = nationalAgentRoles.includes(agentRole) && electionType === 'presidential';
  const isPresidentialState = stateRoles.includes(agentRole) && electionType === 'presidential';
  const isPresidentialLga = lgaRoles.includes(agentRole) && electionType === 'presidential';
  const isPresidentialWard = wardRoles.includes(agentRole) && electionType === 'presidential';
@@ -648,6 +651,9 @@ $('agentForm').addEventListener('submit',async e=>{
     if ((await getDocFromServer(doc(db,'puOccupancy',unitKey(geo.inecCode)))).exists()) {
       throw Error('This polling unit is already registered. ' + geo.inecCode);
     }
+  }
+  if (isPresidentialNational && (await getDocFromServer(nationalSlot())).exists()) {
+    throw Error('The National Collation Agent for this presidential election is already registered.');
   }
   if (isPresidentialState) {
     geo.inecCode = await assignedStateCode({geography:geo});
@@ -690,6 +696,7 @@ $('agentForm').addEventListener('submit',async e=>{
     profile.inecCode = geo.inecCode;
     registration.set(doc(db,'puOccupancy',unitKey(geo.inecCode)),marker(geo.inecCode));
   }
+  if (isPresidentialNational) registration.set(nationalSlot(),{code:'presidential'});
   if (isPresidentialState) {
     profile.inecCode = geo.inecCode;
     registration.set(stateSlot(geo.inecCode),{code:geo.inecCode});
@@ -712,7 +719,7 @@ $('agentForm').addEventListener('submit',async e=>{
   await loadStates();updateGeoVisibility();await loadAgents();
  }catch(err){
   console.error(err);let msg=err.message||'Could not create agent.';
-  if (createdUser && geo.inecCode && err.code === 'permission-denied') {
+  if (createdUser && (geo.inecCode || isPresidentialNational) && err.code === 'permission-denied') {
     try {
       let reservationTable = 'puOccupancy';
       let assignmentType = 'polling unit';
@@ -726,12 +733,14 @@ $('agentForm').addEventListener('submit',async e=>{
         reservationTable = 'wardOccupancy';
         assignmentType = 'ward';
       }
-      const slot = doc(db,reservationTable,unitKey(geo.inecCode));
+      const slot = isPresidentialNational ? nationalSlot() : doc(db,reservationTable,unitKey(geo.inecCode));
       const occupied = await getDocFromServer(slot);
       if (occupied.exists()) {
         await deleteUser(createdUser);
         createdUser = null;
-        msg = 'This ' + assignmentType + ' is already registered. ' + geo.inecCode;
+        msg = isPresidentialNational
+          ? 'The National Collation Agent for this presidential election is already registered.'
+          : 'This ' + assignmentType + ' is already registered. ' + geo.inecCode;
       }
     } catch (cleanupError) { console.error(cleanupError); }
   }
@@ -819,6 +828,8 @@ async function resolveUnit(geo, record) {
 
 // Older profiles may need their full ward code resolved from the directory.
 const wardImportRef = doc(db,'wardRegistration','presidential');
+const nationalAgentRoles = ['national_collation_agent','presidential_national_collation_agent','national_presidential_collation_agent'];
+const nationalSlot = () => doc(db,'nationalOccupancy','presidential');
 const stateRoles = ['state_collation_agent','state_collation'];
 const stateSlot = code => doc(db,'stateOccupancy',code);
 const stateNumbers = new Map();
@@ -877,13 +888,14 @@ async function assignedLgaCode(account) {
 async function importAssignments(level,roles,resolveCode,slot) {
   const uid = auth.currentUser?.uid;
   const label = $(level + 'SyncMessage');
-  const labelName = level === 'state' ? 'state' : 'LGA';
+  const labelName = level === 'lga' ? 'LGA' : level;
   const assignments = new Map();
   try {
     for (const name of ['electionAgents','users']) {
-      const q = query(collection(db,name),where('agentRole','in',roles));
-      const rows = await getDocsFromServer(q);
-      for (const row of rows.docs) {
+      const fields = level === 'national' ? ['agentRole','role'] : ['agentRole'];
+      const results = await Promise.all(fields.map(field =>
+        getDocsFromServer(query(collection(db,name),where(field,'in',roles)))));
+      for (const row of results.flatMap(snapshot => snapshot.docs)) {
         const p = row.data();
         if (p.electionType && !/^presidential( election)?$/i.test(p.electionType.trim())) continue;
         if (assignments.get(row.id)) continue;
@@ -1161,7 +1173,7 @@ function loadAgents() {
 }
 function renderAgents(){const term=($('agentSearch')?.value||'').toLowerCase(),filter=$('agentFilter')?.value||'';const rows=agentsCache.filter(a=>(!filter||a.electionType===filter)&&JSON.stringify([a.fullName,a.username,a.email,a.electionName,a.geography?.state,a.geography?.lga,a.geography?.ward,a.geography?.pollingUnit,a.geography?.inecCode,a.inecCode,a.candidateName]).toLowerCase().includes(term));const html=rows.map(a=>`<tr><td><b>${esc(a.fullName||'—')}</b><div class="helper">${esc(a.username||'')}</div></td><td>${esc(a.electionName||electionNames[a.electionType]||a.electionType||'—')}<div class="helper">${esc(a.candidateName||'')}</div></td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||a.agentRole||'—')}</td><td>${esc(scopeText(a))}</td><td><span class="status ${a.active===false||a.status==='disabled'?'disabled':''}">${a.active===false||a.status==='disabled'?'Disabled':'Active'}</span></td><td><div class="rowactions"><button class="smallbtn" data-toggle="${esc(a.id)}">${a.active===false||a.status==='disabled'?'Enable':'Disable'}</button></div></td></tr>`).join('');$('agentsTable').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Assigned coverage</th><th>Status</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents match this filter.</div>';document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));$('statusTable').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Account</th><th>Action</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="empty">No agents registered.</div>';document.querySelectorAll('#statusTable [data-toggle]').forEach(b=>b.onclick=()=>toggleAgent(b.dataset.toggle));}
 
-function scopeText(a){if(nationalRoleIds.has(a.agentRole))return 'Nigeria · All 36 states and the FCT';const g=a.geography||{};return [g.state,g.senatorialZone,g.federalConstituency,g.lga,g.ward,g.pollingUnit,g.inecCode||a.inecCode].filter(Boolean).join(' → ')||'—'}
+function scopeText(a){if(nationalRoleIds.has(a.agentRole)||nationalAgentRoles.includes(a.agentRole))return 'Nigeria · All 36 states and the FCT';const g=a.geography||{};return [g.state,g.senatorialZone,g.federalConstituency,g.lga,g.ward,g.pollingUnit,g.inecCode||a.inecCode].filter(Boolean).join(' → ')||'—'}
 function renderRecent(){const rows=agentsCache.slice(0,5);$('recentAgents').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${esc(a.fullName||a.email||a.id)}</td><td>${esc(a.electionName||electionNames[a.electionType]||'')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||'')}</td><td>${esc(scopeText(a))}</td><td>${a.active===false?'Disabled':'Active'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No agent records yet.</div>'}
 const wardRoles = ['ward_collation_agent','ward_collation'];
 function wardContact(account, registration = {}, forLga = false) {
