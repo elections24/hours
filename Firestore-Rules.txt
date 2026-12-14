@@ -981,6 +981,8 @@ service cloud.firestore {
     match /wardRegistration/presidential {
       allow get: if true;
       allow create: if wardRegistrar() && request.resource.data == {'version':1};
+      allow update: if wardRegistrar() && resource.data.get('version',0) in [0,'1',null]
+        && request.resource.data == {'version':1};
     }
 
     match /wardOccupancy/{key} {
