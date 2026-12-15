@@ -89,6 +89,9 @@
     .login-btn:disabled { opacity:.7; cursor:wait; transform:none; }
     .status { display:none; margin:15px 0 0; padding:11px 13px; border-radius:10px; font-size:12px; line-height:1.5; }
     .status.show { display:block; }
+    #resetPassword { display:block; min-height:44px; padding:8px 0; background:transparent;
+      border:0; color:#0b5138; font:inherit; font-weight:650; cursor:pointer; text-decoration:underline; }
+    #resetPassword:disabled { opacity:.7; cursor:wait; }
     .status.error { color:var(--danger); background:#fff0ef; border:1px solid #f5d1ce; }
     .status.info { color:#155a3e; background:#edf7f1; border:1px solid #d1e9da; }
     [hidden] { display:none !important; }
@@ -180,6 +183,7 @@
         </div>
 
         <button class="login-btn" id="loginButton" type="submit">Sign in securely&nbsp; →</button>
+        <button type="button" id="resetPassword">Forgot password?</button>
         <div id="status" class="status" role="status" aria-live="polite"></div>
       </form>
 
@@ -232,7 +236,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -312,6 +316,9 @@
         const profileSnap = await getDoc(profileRef);
 
         if (!profileSnap.exists()) {
+          if (entryRole === 'national_collation_agent') {
+            throw new Error('Your login was accepted, but your registration profile is missing. Reopen your private registration link and finish with this email and password.');
+          }
           throw new Error("Your account profile is not registered in the system. Contact your system administrator.");
         }
 
@@ -385,6 +392,42 @@
     const officerPage = document.getElementById('officerPage');
     const signInPage = document.getElementById('signInPage');
     let signingIn = false;
+    let resetting = false;
+    const resetButton = document.getElementById('resetPassword');
+    resetButton.addEventListener('click', async () => {
+      if (signingIn || resetting) return;
+      emailInput.value = emailInput.value.trim().toLowerCase();
+      if (!emailInput.reportValidity()) return;
+      resetting = true;
+      resetButton.disabled = true;
+      loginButton.disabled = true;
+      const sent = 'If this email has an account, check its inbox and spam folder for a password reset link.';
+      try {
+        await sendPasswordResetEmail(auth,emailInput.value);
+        showStatus(sent,'info');
+      } catch (error) {
+        if (error.code === 'auth/user-not-found') showStatus(sent,'info');
+        else if (error.code === 'auth/too-many-requests') showStatus('Please wait before requesting another link.');
+        else showStatus('We couldn’t request a reset link. Check your connection and email address, then try again.');
+      } finally {
+        resetting = false;
+        resetButton.disabled = false;
+        loginButton.disabled = false;
+        statusBox.scrollIntoView({block:'nearest'});
+      }
+    });
+    if (entryRole === 'national_collation_agent') {
+      try {
+        const key = 'eyes.national.signin';
+        const identity = JSON.parse(sessionStorage.getItem(key) || 'null');
+        sessionStorage.removeItem(key);
+        if (identity?.expires > Date.now() && typeof identity.username === 'string' && typeof identity.email === 'string') {
+          usernameInput.value = identity.username;
+          emailInput.value = identity.email;
+          showStatus('Your registration details are filled in. Enter your password to sign in.','info');
+        }
+      } catch { /* Manual sign-in also works when storage is unavailable. */ }
+    }
     function showOfficer(role, profile) {
       const geo = profile.geography || {}, scope = profile.assignedScope || {};
       const state = geo.state || scope.stateCode || geo.stateCode;
@@ -413,7 +456,7 @@
       onAuthStateChanged(auth, async user => {
         officerPage.hidden = true;
         signInPage.hidden = false;
-        if (signingIn) return;
+        if (signingIn || resetting) return;
         loginButton.disabled = false;
         loginButton.textContent = 'Sign in securely →';
         if (!user) return;
@@ -433,7 +476,9 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (signingIn || resetting) return;
       signingIn = true;
+      resetButton.disabled = true;
       statusBox.className = "status";
       loginButton.disabled = true;
       loginButton.textContent = "Signing in…";
@@ -476,7 +521,7 @@
         if (auth.currentUser) await auth.signOut().catch(() => {});
         let message = error?.message || "Unable to sign in. Please try again.";
         if (error?.code === "auth/invalid-credential" || error?.code === "auth/wrong-password" || error?.code === "auth/user-not-found") {
-          message = "Incorrect email or password. Please check your details and try again.";
+          message = 'Check the email you registered with and enter your password again. Use Forgot password? to request a reset link.';
         } else if (error?.code === "auth/too-many-requests") {
           message = "Too many unsuccessful attempts. Please wait and try again later.";
         } else if (error?.code === "auth/network-request-failed") {
@@ -485,10 +530,12 @@
           message = "Email/password sign-in is not enabled in Firebase Authentication.";
         }
         showStatus(message, "error");
+        statusBox.scrollIntoView({block:"nearest"});
         loginButton.disabled = false;
         loginButton.textContent = "Sign in securely  →";
       } finally {
         signingIn = false;
+        resetButton.disabled = false;
       }
     });
   </script>

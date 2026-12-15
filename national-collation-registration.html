@@ -60,14 +60,14 @@ button:disabled { cursor: default; opacity: .62 }
 .notice { font-size: .92rem; color: #963c24; background: #fff2e9; padding: 13px 15px; border-radius: 10px; margin-top: 18px; overflow-wrap: anywhere }
 .notice:empty { display: none }
 .notice.success { color: var(--green); background: #e1f4e9 }
-.notice a { display: block; width: fit-content; margin-top: 8px; padding: 10px 0; color: inherit; font-weight: 700 }
+.notice.success a { display: block; width: fit-content; margin-top: 8px; padding: 10px 0; color: inherit; font-weight: 700 }
 .notice.info { background: #eef4f8; color: #2c5066 }
-#coverage:not(:empty) { margin-top: 14px; font-size: .9rem; color: var(--green);
+#countrySummary:not(:empty) { margin-top: 14px; font-size: .9rem; color: var(--green);
   font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
-#agentPassword::placeholder, #inviteInput::placeholder { font-size: .9rem }
-#inviteField { grid-column: 1 / -1 }
-#inviteInput { -webkit-text-security: disc }
-#inviteInput[aria-invalid="true"] { border-color: #a34329 }
+#countrySelect[aria-invalid="true"] { border-color: #a34329 }
+.notice.error div { margin-top: 4px; font-size: .88rem; font-variant-numeric: tabular-nums }
+.notice.error a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-weight: 700 }
+#agentPassword::placeholder { font-size: .9rem }
 @media (max-width: 620px) {
   main,.bar { padding-inline: 14px }
   .bar { min-height: 70px }
@@ -95,10 +95,10 @@ button:disabled { cursor: default; opacity: .62 }
   </header>
   <main>
     <h1>National Collation Agent Registration</h1>
-    <p>Enter your details to register for national collation. If you started earlier, use the same email and password to finish.</p>
+    <p>Select Nigeria and enter your details. If you started earlier, use the same email and password to finish.</p>
     <noscript>Enable JavaScript to register agents.</noscript>
     <form id="agentForm" class="panel" autocomplete="off">
-      <fieldset id="details" disabled>
+      <fieldset id="details">
         <section class="section">
           <dl class="election">
             <div>
@@ -113,8 +113,15 @@ button:disabled { cursor: default; opacity: .62 }
         </section>
         <section class="section">
           <h2>National assignment</h2>
-          <label>Country<input value="Nigeria" readonly></label>
-          <div id="coverage">All 36 states and the FCT</div>
+          <div>
+            <label>Country
+              <select id="countrySelect" required>
+                <option value="">Select country</option>
+                <option value="Nigeria">Nigeria</option>
+              </select>
+            </label>
+          </div>
+          <div id="countrySummary" role="status"></div>
         </section>
         <section class="section">
           <h2>Agent details</h2>
@@ -124,10 +131,6 @@ button:disabled { cursor: default; opacity: .62 }
             <label>Email address<input type="email" id="agentEmail" required autocomplete="email"></label>
             <label>Password<input type="password" id="agentPassword" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
             <label>Phone number<input type="tel" id="phone" required maxlength="64" pattern=".*\S.*" autocomplete="tel"></label>
-            <label id="inviteField" hidden>Private registration link
-              <input type="text" id="inviteInput" autocomplete="off" autocorrect="off" autocapitalize="none"
-                spellcheck="false" placeholder="Paste the link you received" aria-required="true">
-            </label>
           </div>
         </section>
       </fieldset>
@@ -144,12 +147,9 @@ const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomai
 const $ = id => document.getElementById(id);
 const form = $('agentForm');
 const submit = $('createAgentBtn');
-const inviteField = $('inviteField');
-const inviteInput = $('inviteInput');
-let linkInvitation = '';
+const country = $('countrySelect');
 const email = $('agentEmail');
 const password = $('agentPassword');
-let registrationClosed = false;
 let busy = false;
 let client;
 
@@ -159,15 +159,24 @@ function notice(text, kind = 'error') {
 }
 
 function update() {
-  const locked = busy || registrationClosed;
-  $('details').disabled = locked;
-  $('clearBtn').disabled = locked;
-  submit.disabled = locked;
-  submit.textContent = busy ? 'Registering…' : !registrationClosed && client?.auth.currentUser
+  $('details').disabled = busy;
+  $('clearBtn').disabled = busy;
+  submit.disabled = busy || country.value !== 'Nigeria';
+  submit.textContent = busy ? 'Registering…' : client?.auth.currentUser
     ? 'Retry registration' : 'Create Account';
 }
 
-// Accept the original fragment, a pasted URL or a code copied from a wrapped message.
+function chooseCountry() {
+  country.removeAttribute('aria-invalid');
+  country.removeAttribute('aria-describedby');
+  $('countrySummary').textContent = country.value === 'Nigeria' ? 'Nigeria · All 36 states and the FCT' : '';
+  notice('');
+  update();
+}
+
+country.onchange = chooseCountry;
+
+// Read the invitation from the private link, outside the agent details.
 function invitationFrom(value) {
   let text = value.trim();
   try {
@@ -186,34 +195,6 @@ async function verifyInvitation(invitation) {
   const hex = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join('');
   return hex === '5363e657e03bcffaafcec4e14284bcf20d54b232fa1b7f12701c6da5fb7d3087';
 }
-
-function clearInviteError() {
-  if (!inviteInput.hasAttribute('aria-invalid')) return;
-  inviteInput.removeAttribute('aria-invalid');
-  inviteInput.removeAttribute('aria-describedby');
-  notice('');
-}
-
-async function readLink() {
-  const fragment = location.hash;
-  const code = invitationFrom(fragment);
-  let valid = false;
-  try {
-    valid = await verifyInvitation(code);
-  } catch {
-    // The submit handler can explain an unsupported browser without locking the form.
-  }
-  if (fragment !== location.hash || registrationClosed) return;
-  linkInvitation = valid ? code : '';
-  inviteField.hidden = valid;
-  if (valid) {
-    inviteInput.value = '';
-    clearInviteError();
-  }
-}
-
-inviteInput.addEventListener('input', clearInviteError);
-window.addEventListener('hashchange', readLink);
 
 async function connect() {
   if (client) return client;
@@ -288,11 +269,35 @@ async function nationalReservation() {
   }
 }
 
-function signInLink() {
+function signInLink(identity) {
   const link = document.createElement('a');
   link.href = './index.html?role=national_collation_agent';
   link.textContent = 'Sign in to THE EYES';
+  if (identity) {
+    link.addEventListener('click', () => {
+      // Same-tab handoff, consumed once by the sign-in page.
+      try {
+        sessionStorage.setItem('eyes.national.signin', JSON.stringify({
+          username:identity.username, email:identity.email, expires:Date.now() + 300000
+        }));
+      } catch { /* The receipt also shows the two fields for manual entry. */ }
+    });
+  }
   $('agentNotice').append(link);
+}
+
+async function confirmedIdentity(user) {
+  const [account, assignment] = await Promise.all([
+    read('users',user.uid), read('electionAgents',user.uid)
+  ]);
+  const valid = [account,assignment].every(row => row && active(row) &&
+    row.uid === user.uid && row.agentRole === 'national_collation_agent' &&
+    row.electionType === 'presidential' && row.assignedScope?.scopeLevel === 'national' &&
+    row.email === user.email && row.username && row.candidateId);
+  if (!valid || account.username !== assignment.username || account.candidateId !== assignment.candidateId) {
+    throw problem('We couldn’t confirm both registration records. Please retry with the same account.');
+  }
+  return {username:account.username, email:account.email};
 }
 
 async function saveAssignment(user, invitation) {
@@ -353,9 +358,7 @@ async function clear() {
   email.readOnly = false;
   password.disabled = false;
   form.reset();
-  clearInviteError();
-  notice('');
-  update();
+  chooseCountry();
 }
 
 $('clearBtn').onclick = async event => {
@@ -369,22 +372,16 @@ $('clearBtn').onclick = async event => {
 
 form.onsubmit = async event => {
   event.preventDefault();
-  if (busy || registrationClosed) return;
+  if (busy || submit.disabled || country.value !== 'Nigeria') return;
   busy = true;
   update();
-  notice('Checking your national assignment…','info');
+  notice('Checking your account and national assignment…','info');
   let newLogin;
   try {
-    const invitation = linkInvitation || invitationFrom(inviteInput.value);
+    const invitation = invitationFrom(location.hash);
     if (!window.crypto?.subtle) throw problem('Open the registration page in Chrome or Safari using HTTPS.');
     if (!await verifyInvitation(invitation)) {
-      inviteField.hidden = false;
-      inviteInput.setAttribute('aria-invalid', 'true');
-      inviteInput.setAttribute('aria-describedby', 'agentNotice');
-      notice(inviteInput.value.trim()
-        ? 'This link is incomplete or incorrect. Copy the full registration link and paste it again.'
-        : 'Paste your private registration link above, then tap Create Account. Your details are still here.');
-      return;
+      throw problem('Open the full national registration link you received to finish creating your account.');
     }
     if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
     const {auth, authSDK} = await connect();
@@ -408,14 +405,21 @@ form.onsubmit = async event => {
       email.readOnly = true;
     }
     await saveAssignment(auth.currentUser, invitation);
+    const identity = await confirmedIdentity(auth.currentUser);
     await clear();
-    registrationClosed = true;
-    notice('Your National Collation Agent account is active for Nigeria.', 'success');
-    signInLink();
+    notice('Your account is active for Nigeria.', 'success');
+    for (const [label,value] of [['Username',identity.username],['Registered email',identity.email]]) {
+      const line = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = value;
+      line.append(label + ' · ',strong);
+      $('agentNotice').append(line);
+    }
+    signInLink(identity);
   } catch (error) {
     if (error.code === 'portal/national-taken') {
-      registrationClosed = true;
-      form.reset();
+      country.setAttribute('aria-invalid','true');
+      country.setAttribute('aria-describedby','agentNotice');
       // A concurrent submission may win after the pre-check. Only clean up
       // a login created by this attempt when it has no account or agent record.
       if (newLogin) {
@@ -448,17 +452,11 @@ form.onsubmit = async event => {
   } finally {
     busy = false;
     update();
-    if (inviteInput.hasAttribute('aria-invalid')) {
-      inviteInput.focus({preventScroll:true});
-      inviteInput.scrollIntoView({block:'center'});
-    } else {
-      $('agentNotice').scrollIntoView({block:'nearest'});
-    }
+    $('agentNotice').scrollIntoView({block:'nearest'});
   }
 };
 form.reset();
-update();
-await readLink();
+chooseCountry();
 </script>
 </body>
 </html>
