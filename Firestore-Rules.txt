@@ -1268,7 +1268,7 @@ service cloud.firestore {
         && stateClaim(request.resource.data.inecCode)
         && stateRegistrationValid(uid,request.resource.data);
     }
-    // One National Collation Agent for the presidential election.
+    // National agents share presidential coverage and register under separate UIDs.
     function presidentialNational(p) {
       return p.get('agentRole',p.get('role','')) in [
         'national_collation_agent','national_presidential_collation_agent',
@@ -1276,25 +1276,12 @@ service cloud.firestore {
       ] && p.get('electionType','presidential') == 'presidential';
     }
 
-    function nationalClaim() {
-      let ref = /databases/$(database)/documents/nationalOccupancy/presidential;
-      return !exists(ref) && getAfter(ref).data == {'code':'presidential'};
-    }
-
     function newNationalAgent(uid) {
       return puNewOwner(uid)
         && getAfter(agentPath(uid)).data.agentRole == 'national_collation_agent';
     }
 
-    match /nationalOccupancy/{key} {
-      allow get: if key == 'presidential';
-      allow list: if wardRegistrar();
-      allow create: if key == 'presidential'
-        && request.resource.data == {'code':'presidential'}
-        && signedIn() && (wardRegistrar() || newNationalAgent(request.auth.uid));
-    }
-
-    // The invitation is consumed once, outside both profiles and the public marker.
+    // The private link is shared. Each account creates its own proof once.
     match /nationalRegistrationProof/{uid} {
       allow create: if newNationalAgent(uid)
         && request.resource.data.keys().hasOnly(['invitation'])
@@ -1316,8 +1303,7 @@ service cloud.firestore {
         && p.assignedScope == {'scopeLevel':'national'} && p.geography == p.assignedScope
         && p.active == true && p.status == 'active' && puId(p.candidateId)
         && exists(source) && get(source).data == p
-        && exists(/databases/$(database)/documents/nationalRegistrationProof/$(uid))
-        && exists(/databases/$(database)/documents/nationalOccupancy/presidential);
+        && exists(/databases/$(database)/documents/nationalRegistrationProof/$(uid));
     }
 
     function nationalRegistrationValid(uid,p) {
@@ -1348,7 +1334,7 @@ service cloud.firestore {
     match /electionAgents/{uid} {
       allow create: if restoreNationalCopy(uid,userPath(uid));
       allow create: if puNewOwner(uid) && request.resource.data.agentRole == 'national_collation_agent'
-        && nationalClaim() && nationalRegistrationValid(uid,request.resource.data);
+        && nationalRegistrationValid(uid,request.resource.data);
     }
 
     // End THE EYES public registration.
@@ -1365,7 +1351,7 @@ service cloud.firestore {
         || (signedIn() && request.auth.uid == uid);
 
       allow create: if isSuperAdmin()
-        && (!presidentialNational(request.resource.data) || (wardRegistrar() && nationalClaim()))
+        && (!presidentialNational(request.resource.data) || wardRegistrar())
         && (!presidentialState(request.resource.data)
         || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
           && stateClaim(request.resource.data.inecCode))) && (!presidentialLga(request.resource.data)

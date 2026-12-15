@@ -64,7 +64,6 @@ button:disabled { cursor: default; opacity: .62 }
 .notice.info { background: #eef4f8; color: #2c5066 }
 #countrySummary:not(:empty) { margin-top: 14px; font-size: .9rem; color: var(--green);
   font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
-#countrySelect[aria-invalid="true"] { border-color: #a34329 }
 .notice.error div { margin-top: 4px; font-size: .88rem; font-variant-numeric: tabular-nums }
 .notice.error a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-weight: 700 }
 #agentPassword::placeholder { font-size: .9rem }
@@ -167,8 +166,6 @@ function update() {
 }
 
 function chooseCountry() {
-  country.removeAttribute('aria-invalid');
-  country.removeAttribute('aria-describedby');
   $('countrySummary').textContent = country.value === 'Nigeria' ? 'Nigeria · All 36 states and the FCT' : '';
   notice('');
   update();
@@ -254,35 +251,18 @@ async function candidate() {
     registrationCandidateId:c.id, electionType:'presidential', electionName:'Presidential Election'};
 }
 
-function alreadyRegistered() {
-  return Object.assign(new Error('The National Collation Agent for this presidential election is already registered.'), {
-    code:'portal/national-taken'
-  });
-}
-
-async function nationalReservation() {
-  try {
-    return await read('nationalOccupancy', 'presidential');
-  } catch (error) {
-    if (error.code !== 'permission-denied') throw error;
-    throw problem('We couldn’t check the national assignment. Your entries are still here. Please try again shortly. (NG-01)');
-  }
-}
-
 function signInLink(identity) {
   const link = document.createElement('a');
   link.href = './index.html?role=national_collation_agent';
   link.textContent = 'Sign in to THE EYES';
-  if (identity) {
-    link.addEventListener('click', () => {
-      // Same-tab handoff, consumed once by the sign-in page.
-      try {
-        sessionStorage.setItem('eyes.national.signin', JSON.stringify({
-          username:identity.username, email:identity.email, expires:Date.now() + 300000
-        }));
-      } catch { /* The receipt also shows the two fields for manual entry. */ }
-    });
-  }
+  link.addEventListener('click', () => {
+    // Same-tab handoff, consumed once by the sign-in page.
+    try {
+      sessionStorage.setItem('eyes.national.signin', JSON.stringify({
+        username:identity.username, email:identity.email, expires:Date.now() + 300000
+      }));
+    } catch { /* The receipt also shows the two fields for manual entry. */ }
+  });
   $('agentNotice').append(link);
 }
 
@@ -315,7 +295,7 @@ async function confirmRegistration(user) {
   return {uid:user.uid, username:account.username, email:account.email};
 }
 
-async function saveAssignment(user, invitation, reserved) {
+async function saveAssignment(user, invitation) {
   const {fs, db} = client;
   const uid = user.uid;
   const [account, agent] = await readProfiles(uid);
@@ -342,7 +322,6 @@ async function saveAssignment(user, invitation, reserved) {
     }
     return;
   }
-  if (reserved) throw alreadyRegistered();
   const election = await candidate();
   const scope = {scopeLevel:'national'};
   const profile = {
@@ -353,9 +332,8 @@ async function saveAssignment(user, invitation, reserved) {
     createdBy:uid, createdAt:fs.serverTimestamp(), updatedAt:fs.serverTimestamp(),
     ...election, geography:scope, assignedScope:scope
   };
-  // The reservation and the assignment must commit together, even on a simultaneous submission.
+  // Each national agent owns a separate pair of profiles and invitation proof.
   const batch = fs.writeBatch(db);
-  batch.set(fs.doc(db,'nationalOccupancy','presidential'), {code:'presidential'});
   batch.set(fs.doc(db,'nationalRegistrationProof',uid), {invitation});
   batch.set(fs.doc(db,'users',uid), profile);
   batch.set(fs.doc(db,'electionAgents',uid), profile);
@@ -366,12 +344,10 @@ async function saveAssignment(user, invitation, reserved) {
     await batch.commit();
   } catch (error) {
     if (['permission-denied','already-exists','aborted'].includes(error.code)) {
-      // Distinguish another completed registration from a general permission error.
-      if (await nationalReservation()) {
-        const saved = await read('electionAgents', uid);
-        if (saved?.registrationSource === 'national_direct_v1' && active(saved)) return;
-        throw alreadyRegistered();
-      }
+      // A retry for this same account may already have succeeded in another tab.
+      const saved = await read('electionAgents', uid);
+      if (matchesNationalProfile(user,saved) && saved.registrationSource === 'national_direct_v1' &&
+          saved.username === $('username').value.trim()) return;
       if (error.code === 'permission-denied') {
         throw problem('We couldn’t save the national assignment. Your entries are still here. (NG-03)');
       }
@@ -409,7 +385,6 @@ form.onsubmit = async event => {
   busy = true;
   update();
   notice('Checking your account and national assignment…','info');
-  let newLogin;
   try {
     const invitation = invitationFrom(location.hash);
     if (!window.crypto?.subtle) throw problem('Open the registration page in Chrome or Safari using HTTPS.');
@@ -418,33 +393,20 @@ form.onsubmit = async event => {
     }
     if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
     const {auth, authSDK} = await connect();
-    const reserved = await nationalReservation();
     if (!auth.currentUser) {
       const address = email.value.trim().toLowerCase();
-      if (reserved) {
-        // A previous attempt may have committed just before the browser lost its connection.
-        try {
-          await authSDK.signInWithEmailAndPassword(auth,address,password.value);
-        } catch (error) {
-          if (['auth/invalid-credential','auth/user-not-found','auth/wrong-password'].includes(error.code)) {
-            throw alreadyRegistered();
-          }
-          throw error;
-        }
-      } else {
-        try {
-          newLogin = await authSDK.createUserWithEmailAndPassword(auth,address,password.value);
-        } catch (error) {
-          if (error.code !== 'auth/email-already-in-use') throw error;
-          await authSDK.signInWithEmailAndPassword(auth,address,password.value);
-        }
+      try {
+        await authSDK.createUserWithEmailAndPassword(auth,address,password.value);
+      } catch (error) {
+        if (error.code !== 'auth/email-already-in-use') throw error;
+        await authSDK.signInWithEmailAndPassword(auth,address,password.value);
       }
       password.value = '';
       password.disabled = true;
       email.readOnly = true;
     }
     const user = auth.currentUser;
-    await saveAssignment(user, invitation, reserved);
+    await saveAssignment(user, invitation);
     notice('Confirming your login and agent record…','info');
     const identity = await confirmRegistration(user);
     await clear();
@@ -458,26 +420,6 @@ form.onsubmit = async event => {
     }
     signInLink(identity);
   } catch (error) {
-    if (error.code === 'portal/national-taken') {
-      country.setAttribute('aria-invalid','true');
-      country.setAttribute('aria-describedby','agentNotice');
-      // A concurrent submission may win after the pre-check. Only clean up
-      // a login created by this attempt when it has no account or agent record.
-      if (newLogin) {
-        try {
-          const uid = newLogin.user.uid;
-          const rows = await Promise.all([read('users',uid),read('electionAgents',uid)]);
-          if (!rows.some(Boolean)) await client.authSDK.deleteUser(newLogin.user);
-        } catch {
-          notice(error.message + ' Your email may already have a login.');
-          return;
-        }
-      }
-      await releaseLogin();
-      notice(error.message + ' If this is your assignment, use your original email and password to sign in.');
-      signInLink();
-      return;
-    }
     const errors = {
       'auth/invalid-email':'Check your email address.',
       'auth/operation-not-allowed':'Email and password registration is unavailable.',
