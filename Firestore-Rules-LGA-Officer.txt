@@ -1369,6 +1369,11 @@ service cloud.firestore {
     match /lgaOfficerSetup/presidential {
       allow get: if true;
       allow create: if wardRegistrar() && request.resource.data == {'ready':true};
+      // Finish an interrupted import while preserving any other setup fields.
+      allow update: if wardRegistrar()
+        && resource.data.get('ready',false) != true
+        && request.resource.data.ready == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ready']);
     }
 
     match /lgaOfficerOccupancy/{key} {

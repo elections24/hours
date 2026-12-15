@@ -215,6 +215,7 @@ function fill(menu, placeholder, options = []) {
 }
 
 function choose(changed) {
+  stopSetupWatch();
   lga.removeAttribute('aria-invalid');
   lga.removeAttribute('aria-describedby');
   if (changed === state) {
@@ -439,6 +440,28 @@ function showDuplicate(code) {
   $('agentNotice').scrollIntoView({block:'nearest'});
 }
 
+let unsubscribeSetup;
+function stopSetupWatch() {
+  unsubscribeSetup?.();
+  unsubscribeSetup = undefined;
+}
+
+// Listen only after an attempted submission. No password or profile is sent
+// until the server has confirmed that existing assignments are protected.
+function watchSetup() {
+  const {fs,db} = client;
+  notice('Registration is paused while earlier LGA assignments are verified. Keep this page open. Your entries are still here.', 'info');
+  const marker = fs.doc(db,'lgaOfficerSetup','presidential');
+  unsubscribeSetup = fs.onSnapshot(marker,{includeMetadataChanges:true},snap => {
+    if (snap.metadata.fromCache || snap.metadata.hasPendingWrites || snap.data()?.ready !== true) return;
+    stopSetupWatch();
+    notice('Registration is open. Tap Create Account to confirm your LGA and finish.', 'info');
+  }, () => {
+    stopSetupWatch();
+    notice('Could not check registration status. Reconnect and tap Create Account to try again.');
+  });
+}
+
 async function checkAvailability() {
   const [setup,slot] = await Promise.all([
     read('lgaOfficerSetup','presidential'),
@@ -453,7 +476,7 @@ async function checkAvailability() {
     }
     throw alreadyRegistered(selectedLga.code);
   }
-  if (!setup?.ready) throw problem('Earlier LGA assignments are being checked. Please retry shortly. Your entries are still here.');
+  if (setup?.ready !== true) return {waiting:true};
 }
 
 async function saveOfficer(user,createdHere) {
@@ -518,11 +541,16 @@ form.onsubmit = async event => {
   if (busy || submit.disabled || !selectedLga) return;
   busy = true;
   update();
+  stopSetupWatch();
   notice('Checking your account and LGA…','info');
   try {
     if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
     const {auth, authSDK} = await connect();
     let result = await checkAvailability();
+    if (result?.waiting) {
+      watchSetup();
+      return;
+    }
     if (!result) {
       let createdHere = false;
       if (!auth.currentUser) {

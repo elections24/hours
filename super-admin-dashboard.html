@@ -60,6 +60,7 @@
 <div class="panel" role="status" style="margin-bottom:16px">
   <strong id="wardSyncMessage"></strong>
   <div id="officerSyncMessage" role="status"></div>
+  <button type="button" class="smallbtn" id="officerSyncRetry" hidden>Retry LGA officer check</button>
   <div id="lgaSyncMessage" role="status"></div>
   <div id="stateSyncMessage" role="status"></div>
   <div id="wardReview"></div>
@@ -686,7 +687,7 @@ $('agentForm').addEventListener('submit',async e=>{
   if (isLgaOfficer) {
     geo.inecCode = await assignedLgaCode({geography:geo});
     if (!geo.inecCode) throw Error('Check the state and LGA against the registration directory.');
-    if (!(await getDocFromServer(officerSetup)).data()?.ready) throw Error('Please allow the dashboard to finish checking existing LGA officers.');
+    if ((await getDocFromServer(officerSetup)).data()?.ready !== true) throw Error('Please allow the dashboard to finish checking existing LGA officers.');
     if ((await getDocFromServer(officerSlot(geo.inecCode))).exists()) {
       throw Error('This LGA already has a Situation Room Officer. ' + geo.inecCode);
     }
@@ -903,7 +904,7 @@ function originalOfficerApplication(record,uid,code) {
     record.geography?.inecCode === code &&
     ['room_lga_linked_v1','room_lga_directory_v1'].includes(record.registrationSource) &&
     record.status === 'disabled' && record.active === false &&
-    record.createdAt?.isEqual(record.updatedAt);
+    typeof record.createdAt?.isEqual === 'function' && record.createdAt.isEqual(record.updatedAt);
 }
 
 // The original portal created both profiles together and had no LGA reservations.
@@ -911,7 +912,11 @@ function originalOfficerApplication(record,uid,code) {
 async function reserveEarlierOfficer(code,owners) {
   await runTransaction(db,async tx=>{
     const slot=officerSlot(code);
-    if ((await tx.get(slot)).exists()) return;
+    const reserved = await tx.get(slot);
+    if (reserved.exists()) {
+      if (reserved.data().code !== code) throw Error('Check the officer reservation for ' + code + '.');
+      return;
+    }
     if (owners.size === 1) {
       const [uid]=owners;
       const userRef=doc(db,'users',uid);
@@ -930,43 +935,79 @@ async function reserveEarlierOfficer(code,owners) {
   });
 }
 
+const officerRetry = $('officerSyncRetry');
+officerRetry.onclick = syncLgaOfficers;
+window.addEventListener('online', () => {
+  if (!officerRetry.hidden && auth.currentUser) syncLgaOfficers();
+});
+
 async function syncLgaOfficers() {
-  const label=$('officerSyncMessage');
-  const uid=auth.currentUser?.uid;
+  const label = $('officerSyncMessage');
+  const uid = auth.currentUser?.uid;
+  if (!uid || officerRetry.disabled) return;
+  officerRetry.disabled = true;
+  officerRetry.hidden = true;
   try {
-    label.textContent='Checking earlier LGA Situation Room registrations…';
-    if ((await getDocFromServer(officerSetup)).data()?.ready) {
-      label.textContent='LGA Situation Room registration is open.';
+    label.textContent = 'Checking earlier LGA Situation Room registrations…';
+    if ((await getDocFromServer(officerSetup)).data()?.ready === true) {
+      label.textContent = 'LGA Situation Room registration is open.';
       return;
     }
-    const byCode=new Map();
+
+    // Earlier versions sometimes stored the assignment on only one copy of a profile.
+    const profiles = new Map();
     for (const table of ['electionAgents','users']) {
-      const snapshot=await getDocsFromServer(query(collection(db,table),
+      const rows = await getDocsFromServer(query(collection(db,table),
         where('agentRole','==','lga_situation_room_officer')));
-      for (const row of snapshot.docs) {
-        const profile=row.data();
-        if (profile.electionType && profile.electionType !== 'presidential') continue;
-        const code=await assignedLgaCode(profile);
-        if (!code) throw Error('Check the LGA for '+(profile.username || row.id)+' in Registered Agents.');
-        if (!byCode.has(code)) byCode.set(code,new Set());
-        byCode.get(code).add(row.id);
+      for (const row of rows.docs) {
+        const profile = row.data();
+        if (profile.electionType && !/^presidential( election)?$/i.test(String(profile.electionType).trim())) continue;
+        if (!profiles.has(row.id)) profiles.set(row.id, []);
+        profiles.get(row.id).push(profile);
       }
     }
-    const entries=[...byCode];
-    for (let start=0;start<entries.length;start+=8) {
-      if (auth.currentUser?.uid!==uid) return;
-      await Promise.all(entries.slice(start,start+8).map(([code,owners])=>reserveEarlierOfficer(code,owners)));
+    const byCode = new Map();
+    for (const [id,copies] of profiles) {
+      const codes = new Set();
+      for (const profile of copies) {
+        const code = await assignedLgaCode(profile);
+        if (code) codes.add(code);
+      }
+      if (!codes.size) {
+        const officer = copies[0].username || id;
+        throw Error('Check the state and LGA for ' + officer + ' in Registered Agents, then retry.');
+      }
+      for (const code of codes) {
+        if (!byCode.has(code)) byCode.set(code,new Set());
+        byCode.get(code).add(id);
+      }
     }
-    if (auth.currentUser?.uid!==uid) return;
-    const conflicts=entries.filter(([,owners])=>owners.size>1).map(([code])=>code);
-    await runTransaction(db,async tx=>{
-      if (!(await tx.get(officerSetup)).exists()) tx.set(officerSetup,{ready:true});
+
+    const entries = [...byCode];
+    for (let start=0; start<entries.length; start+=8) {
+      if (auth.currentUser?.uid !== uid) return;
+      const group = entries.slice(start,start+8);
+      await Promise.all(group.map(([code,owners]) => reserveEarlierOfficer(code,owners)));
+      label.textContent = 'Checked ' + (start + group.length) + ' of ' + entries.length + ' earlier LGA assignments.';
+    }
+    if (auth.currentUser?.uid !== uid) return;
+    // Only mark the directory ready after all reservations have committed.
+    await runTransaction(db,async tx => {
+      const setup = await tx.get(officerSetup);
+      if (setup.data()?.ready !== true) tx.set(officerSetup,{ready:true},{merge:true});
     });
-    label.textContent='LGA Situation Room registration is open.'+
-      (conflicts.length?' Review existing duplicate assignments for '+conflicts.join(', ')+'.':'');
+    const conflicts = entries.filter(([,owners]) => owners.size > 1).map(([code]) => code);
+    label.textContent = 'LGA Situation Room registration is open.' +
+      (conflicts.length ? ' Review existing duplicate assignments for ' + conflicts.join(', ') + '.' : '');
   } catch (err) {
-    if (auth.currentUser?.uid===uid) label.textContent='LGA officer check incomplete. '+
-      (err.code ? 'Check the published Firestore rules and reload this page.' : err.message);
+    if (auth.currentUser?.uid !== uid) return;
+    officerRetry.hidden = false;
+    const message = err.code === 'permission-denied'
+      ? 'Publish the updated LGA officer rules in Firestore and retry with an active Super Admin account.'
+      : err.code ? 'Check your connection and retry. Firebase returned ' + err.code + '.' : err.message;
+    label.textContent = 'LGA officer check incomplete. ' + message;
+  } finally {
+    officerRetry.disabled = false;
   }
 }
 
