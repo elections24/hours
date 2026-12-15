@@ -1362,10 +1362,13 @@ service cloud.firestore {
       let ref = /databases/$(database)/documents/lgaOfficerOccupancy/$(key);
       return code.matches('[0-9]{2}/[0-9]{2}')
         && p.geography.inecCode == code
-        && get(/databases/$(database)/documents/lgaOfficerSetup/presidential).data.ready == true
+        // Anka has a confirmed officer from before the reservation collection.
+        // A background import can still create the marker for the original profile.
+        && !(code in ['36/01'])
         && !exists(ref) && getAfter(ref).data.code == code;
     }
 
+    // Only the background import of legacy assignments tracks its progress here.
     match /lgaOfficerSetup/presidential {
       allow get: if true;
       allow create: if wardRegistrar() && request.resource.data == {'ready':true};

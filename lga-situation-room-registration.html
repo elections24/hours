@@ -215,7 +215,6 @@ function fill(menu, placeholder, options = []) {
 }
 
 function choose(changed) {
-  stopSetupWatch();
   lga.removeAttribute('aria-invalid');
   lga.removeAttribute('aria-describedby');
   if (changed === state) {
@@ -440,43 +439,22 @@ function showDuplicate(code) {
   $('agentNotice').scrollIntoView({block:'nearest'});
 }
 
-let unsubscribeSetup;
-function stopSetupWatch() {
-  unsubscribeSetup?.();
-  unsubscribeSetup = undefined;
-}
-
-// Listen only after an attempted submission. No password or profile is sent
-// until the server has confirmed that existing assignments are protected.
-function watchSetup() {
-  const {fs,db} = client;
-  notice('Registration is paused while earlier LGA assignments are verified. Keep this page open. Your entries are still here.', 'info');
-  const marker = fs.doc(db,'lgaOfficerSetup','presidential');
-  unsubscribeSetup = fs.onSnapshot(marker,{includeMetadataChanges:true},snap => {
-    if (snap.metadata.fromCache || snap.metadata.hasPendingWrites || snap.data()?.ready !== true) return;
-    stopSetupWatch();
-    notice('Registration is open. Tap Create Account to confirm your LGA and finish.', 'info');
-  }, () => {
-    stopSetupWatch();
-    notice('Could not check registration status. Reconnect and tap Create Account to try again.');
-  });
-}
+// Confirmed before per-LGA reservations were introduced.
+const earlierOfficerCodes = new Set(['36/01']); // Anka, Zamfara
 
 async function checkAvailability() {
-  const [setup,slot] = await Promise.all([
-    read('lgaOfficerSetup','presidential'),
-    read('lgaOfficerOccupancy',lgaKey(selectedLga.code))
-  ]);
-  if (slot) {
-    // A retry may follow a successful write whose confirmation was interrupted.
-    const user = client.auth.currentUser;
-    if (user) {
-      const prior = await existingAssignment(user);
-      if (prior) return prior;
-    }
-    throw alreadyRegistered(selectedLga.code);
+  const code = selectedLga.code;
+  if (earlierOfficerCodes.has(code)) throw alreadyRegistered(code);
+  const slot = await read('lgaOfficerOccupancy',lgaKey(code));
+  if (!slot) return null;
+
+  // A retry may follow a successful commit whose confirmation was interrupted.
+  const user = client.auth.currentUser;
+  if (user) {
+    const prior = await existingAssignment(user);
+    if (prior) return prior;
   }
-  if (setup?.ready !== true) return {waiting:true};
+  throw alreadyRegistered(code);
 }
 
 async function saveOfficer(user,createdHere) {
@@ -541,16 +519,11 @@ form.onsubmit = async event => {
   if (busy || submit.disabled || !selectedLga) return;
   busy = true;
   update();
-  stopSetupWatch();
   notice('Checking your account and LGA…','info');
   try {
     if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
     const {auth, authSDK} = await connect();
     let result = await checkAvailability();
-    if (result?.waiting) {
-      watchSetup();
-      return;
-    }
     if (!result) {
       let createdHere = false;
       if (!auth.currentUser) {
