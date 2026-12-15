@@ -1304,6 +1304,22 @@ service cloud.firestore {
           == '5363e657e03bcffaafcec4e14284bcf20d54b232fa1b7f12701c6da5fb7d3087';
     }
 
+    // A signed-in agent may recover only a missing copy of their original national profile.
+    // Both the private registration proof and the existing assignment must already exist.
+    function restoreNationalCopy(uid,source) {
+      let p = request.resource.data;
+      return signedIn() && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && p.agentRole == 'national_collation_agent' && p.role == 'agent'
+        && p.uid == uid && p.createdBy == uid && p.email == request.auth.token.email
+        && p.electionType == 'presidential' && p.registrationSource == 'national_direct_v1'
+        && p.assignedScope == {'scopeLevel':'national'} && p.geography == p.assignedScope
+        && p.active == true && p.status == 'active' && puId(p.candidateId)
+        && exists(source) && get(source).data == p
+        && exists(/databases/$(database)/documents/nationalRegistrationProof/$(uid))
+        && exists(/databases/$(database)/documents/nationalOccupancy/presidential);
+    }
+
     function nationalRegistrationValid(uid,p) {
       let proof = /databases/$(database)/documents/nationalRegistrationProof/$(uid);
       return p.keys().hasOnly(['uid','email','username','fullName','phone','role','agentRole',
@@ -1324,11 +1340,13 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
+      allow create: if restoreNationalCopy(uid,agentPath(uid));
       allow create: if puNewOwner(uid) && request.resource.data.agentRole == 'national_collation_agent'
         && request.resource.data == getAfter(agentPath(uid)).data
         && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data));
     }
     match /electionAgents/{uid} {
+      allow create: if restoreNationalCopy(uid,userPath(uid));
       allow create: if puNewOwner(uid) && request.resource.data.agentRole == 'national_collation_agent'
         && nationalClaim() && nationalRegistrationValid(uid,request.resource.data);
     }

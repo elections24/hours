@@ -286,34 +286,63 @@ function signInLink(identity) {
   $('agentNotice').append(link);
 }
 
-async function confirmedIdentity(user) {
-  const [account, assignment] = await Promise.all([
-    read('users',user.uid), read('electionAgents',user.uid)
-  ]);
-  const valid = [account,assignment].every(row => row && active(row) &&
-    row.uid === user.uid && row.agentRole === 'national_collation_agent' &&
+function matchesNationalProfile(user, row) {
+  return row && active(row) && row.uid === user.uid && row.email === user.email &&
+    row.role === 'agent' && row.agentRole === 'national_collation_agent' &&
     row.electionType === 'presidential' && row.assignedScope?.scopeLevel === 'national' &&
-    row.email === user.email && row.username && row.candidateId);
-  if (!valid || account.username !== assignment.username || account.candidateId !== assignment.candidateId) {
-    throw problem('We couldn’t confirm both registration records. Please retry with the same account.');
-  }
-  return {username:account.username, email:account.email};
+    row.username && row.candidateId;
 }
 
-async function saveAssignment(user, invitation) {
+async function readProfiles(uid) {
+  return Promise.all([read('users',uid), read('electionAgents',uid)]);
+}
+
+async function confirmRegistration(user) {
+  // Confirm the login against Firebase Authentication independently of the Firestore writes.
+  const {auth,authSDK} = client;
+  await authSDK.reload(user);
+  const token = await authSDK.getIdTokenResult(user,true);
+  const address = email.value.trim().toLowerCase();
+  if (auth.currentUser?.uid !== user.uid || token.claims.sub !== user.uid ||
+      token.signInProvider !== 'password' || token.claims.email !== address || user.email !== address) {
+    throw problem('We couldn’t verify your Firebase login. Clear the form and retry with the same email and password.');
+  }
+  const [account, assignment] = await readProfiles(user.uid);
+  if (!matchesNationalProfile(user,account) || !matchesNationalProfile(user,assignment) ||
+      account.username !== assignment.username || account.candidateId !== assignment.candidateId) {
+    throw problem('We couldn’t confirm both registration records. Please retry with the same account.');
+  }
+  return {uid:user.uid, username:account.username, email:account.email};
+}
+
+async function saveAssignment(user, invitation, reserved) {
   const {fs, db} = client;
   const uid = user.uid;
-  const [account, agent] = await Promise.all([read('users', uid), read('electionAgents', uid)]);
+  const [account, agent] = await readProfiles(uid);
   if (account || agent) {
-    if (account && agent && active(account) && active(agent) &&
-        agent.registrationSource === 'national_direct_v1' && agent.uid === uid &&
-        agent.agentRole === 'national_collation_agent' && agent.username === $('username').value.trim() &&
-        agent.fullName === $('fullName').value.trim() && agent.phone === $('phone').value.trim()) return;
-    await client.authSDK.signOut(client.auth);
-    email.readOnly = false;
-    password.disabled = false;
-    throw problem('This email already has an assignment. Sign in with the account you already have.');
+    const profile = account || agent;
+    const ownRegistration = [account,agent].filter(Boolean).every(row =>
+      matchesNationalProfile(user,row) && row.registrationSource === 'national_direct_v1' &&
+      row.username === $('username').value.trim());
+    if (!ownRegistration) {
+      await releaseLogin();
+      throw problem('This account already has a profile. Check your username or sign in with the original account.');
+    }
+    if (!account || !agent) {
+      // The server accepts only an exact copy of this UID’s existing, proven registration.
+      const missing = account ? 'electionAgents' : 'users';
+      try {
+        await fs.setDoc(fs.doc(db,missing,uid),profile);
+      } catch (error) {
+        if (error.code !== 'permission-denied') throw error;
+        if (!await read(missing,uid)) {
+          throw problem('Your login exists, but the national profile is incomplete. Check the published Firestore rules. (NG-04)');
+        }
+      }
+    }
+    return;
   }
+  if (reserved) throw alreadyRegistered();
   const election = await candidate();
   const scope = {scopeLevel:'national'};
   const profile = {
@@ -353,10 +382,14 @@ async function saveAssignment(user, invitation) {
   }
 }
 
-async function clear() {
+async function releaseLogin() {
   if (client?.auth.currentUser) await client.authSDK.signOut(client.auth);
   email.readOnly = false;
   password.disabled = false;
+}
+
+async function clear() {
+  await releaseLogin();
   form.reset();
   chooseCountry();
 }
@@ -385,30 +418,38 @@ form.onsubmit = async event => {
     }
     if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
     const {auth, authSDK} = await connect();
-    if (await nationalReservation()) {
-      const current = auth.currentUser;
-      if (!current) throw alreadyRegistered();
-      const agent = await read('electionAgents', current.uid);
-      if (agent?.registrationSource !== 'national_direct_v1') throw alreadyRegistered();
-    }
+    const reserved = await nationalReservation();
     if (!auth.currentUser) {
       const address = email.value.trim().toLowerCase();
-      try {
-        newLogin = await authSDK.createUserWithEmailAndPassword(auth,address,password.value);
-      } catch (error) {
-        if (error.code !== 'auth/email-already-in-use') throw error;
-        // Only the owner of the original login can complete an interrupted registration.
-        await authSDK.signInWithEmailAndPassword(auth,address,password.value);
+      if (reserved) {
+        // A previous attempt may have committed just before the browser lost its connection.
+        try {
+          await authSDK.signInWithEmailAndPassword(auth,address,password.value);
+        } catch (error) {
+          if (['auth/invalid-credential','auth/user-not-found','auth/wrong-password'].includes(error.code)) {
+            throw alreadyRegistered();
+          }
+          throw error;
+        }
+      } else {
+        try {
+          newLogin = await authSDK.createUserWithEmailAndPassword(auth,address,password.value);
+        } catch (error) {
+          if (error.code !== 'auth/email-already-in-use') throw error;
+          await authSDK.signInWithEmailAndPassword(auth,address,password.value);
+        }
       }
       password.value = '';
       password.disabled = true;
       email.readOnly = true;
     }
-    await saveAssignment(auth.currentUser, invitation);
-    const identity = await confirmedIdentity(auth.currentUser);
+    const user = auth.currentUser;
+    await saveAssignment(user, invitation, reserved);
+    notice('Confirming your login and agent record…','info');
+    const identity = await confirmRegistration(user);
     await clear();
     notice('Your account is active for Nigeria.', 'success');
-    for (const [label,value] of [['Username',identity.username],['Registered email',identity.email]]) {
+    for (const [label,value] of [['Username',identity.username],['Registered email',identity.email],['Firebase user ID',identity.uid]]) {
       const line = document.createElement('div');
       const strong = document.createElement('strong');
       strong.textContent = value;
@@ -432,7 +473,8 @@ form.onsubmit = async event => {
           return;
         }
       }
-      notice(error.message);
+      await releaseLogin();
+      notice(error.message + ' If this is your assignment, use your original email and password to sign in.');
       signInLink();
       return;
     }
@@ -448,7 +490,7 @@ form.onsubmit = async event => {
     };
     const reason = error.code === 'portal/assignment' ? error.message :
       errors[error.code] || 'We could not confirm registration. Check your connection and try again.';
-    notice(reason + (client?.auth.currentUser ? ' Use the same account to retry.' : ''));
+    notice(reason + (client?.auth.currentUser ? ' Keep this email and retry registration.' : ''));
   } finally {
     busy = false;
     update();

@@ -33,6 +33,16 @@
 #nationalSummary dt { font-size:12px; color:#52655e; }
 #nationalSummary dd { margin:2px 0 0; font-weight:600; }
 #nationalSummary .smallbtn { min-height:42px; }
+#agentsPage .agent-tools { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:14px; }
+#nationalOnly[aria-pressed="true"] { background:var(--green); color:white; }
+#nationalOnly { min-height:44px; }
+.mobile-agent-role { display:none }
+@media (max-width:700px) {
+  .mobile-agent-role { display:block; font-weight:600; color:var(--green); margin-top:4px; }
+  #agentsTable td:first-child { min-width:175px; max-width:230px; white-space:normal; overflow-wrap:anywhere; }
+}
+.registration-uid { display:block; color:#435f55; font-size:12px; margin-top:6px; overflow-wrap:anywhere; max-width:230px; user-select:all; }
+.status.incomplete { color:#824415; background:#fff0df; }
 </style>
 </head>
 <body>
@@ -129,7 +139,10 @@
   <div class="geo-modal-actions"><button type="button" class="btn secondary" id="geoAgentEditCancel">Cancel</button><button type="button" class="btn primary" id="geoAgentEditSave">Save New Assignment</button></div>
  </div>
 </div>
-<section class="page hidden" id="agentsPage"><div class="pagehead"><div><h1>Registered Agents</h1><p class="sub">Search, inspect, and manage election-specific agent assignments.</p></div><button class="btn primary" data-goto="register">＋ Register Agent</button></div><div class="panel"><div class="grid"><div class="field"><label>Search agents</label><input id="agentSearch" placeholder="Name, email, role or location…"></div><div class="field"><label>Filter election</label><select id="agentFilter"><option value="">All elections</option><option value="presidential">Presidential</option><option value="gubernatorial">Gubernatorial</option><option value="senatorial">Senatorial</option><option value="house_of_representatives">House of Representatives</option></select></div></div><div id="agentsTable" class="tablewrap" style="margin-top:15px"><div class="empty">Loading agents…</div></div></div></section>
+<section class="page hidden" id="agentsPage"><div class="pagehead"><div><h1>Registered Agents</h1><p class="sub">Search, inspect, and manage election-specific agent assignments.</p></div><button class="btn primary" data-goto="register">＋ Register Agent</button></div><div class="panel"><div class="grid"><div class="field"><label>Search agents</label><input id="agentSearch" placeholder="Name, email, UID, role or location…"></div><div class="field"><label>Filter election</label><select id="agentFilter"><option value="">All elections</option><option value="presidential">Presidential</option><option value="gubernatorial">Gubernatorial</option><option value="senatorial">Senatorial</option><option value="house_of_representatives">House of Representatives</option></select></div></div><div class="agent-tools">
+  <button type="button" class="smallbtn" id="nationalOnly" aria-pressed="false">National Collation Agents</button>
+  <span role="status" id="agentCount"></span>
+</div><div id="agentsTable" class="tablewrap" style="margin-top:15px"><div class="empty">Loading agents…</div></div></div></section>
 <section class="page hidden" id="geographyPage">
 <div class="pagehead"><div><h1>Geographical Administration</h1><p class="sub">Create States, LGAs, Wards, and Polling Units in four separate sections.</p></div><span class="pill">Super Admin only</span></div>
 
@@ -767,6 +780,10 @@ function stopAgentUpdates() {
   listeningAdmin = null;
   agentsCache = [];
   $('nationalDetails').replaceChildren();
+  $('agentCount').textContent = '';
+  $('agentSearch').value = '';
+  $('agentFilter').value = '';
+  $('nationalOnly').setAttribute('aria-pressed','false');
   verifiedChoices.clear();
   $('wardReview').replaceChildren();
   for (const id of ['agentsTable','statusTable','recentAgents']) $(id).replaceChildren();
@@ -1162,7 +1179,19 @@ window.addEventListener('online',() => {
 
 function nationalRole(a) {
   const role = String(a.agentRole || a.role || '').trim().toLowerCase().replace(/[ -]+/g,'_');
-  return nationalAgentRoles.includes(role) && (!a.electionType || a.electionType === 'presidential');
+  return nationalAgentRoles.includes(role) &&
+    (!a.electionType || /^presidential( election)?$/i.test(String(a.electionType).trim()));
+}
+
+function agentStatus(person) {
+  if (person.active === false || person.status === 'disabled') return 'Disabled';
+  return person.registrationIssue || 'Active';
+}
+
+function statusBadge(person) {
+  const label = agentStatus(person);
+  const style = label === 'Active' ? '' : label === 'Disabled' ? ' disabled' : ' incomplete';
+  return '<span class="status' + style + '">' + esc(label) + '</span>';
 }
 
 function showNationalRegistration(reserved, incomplete) {
@@ -1178,14 +1207,13 @@ function showNationalRegistration(reserved, incomplete) {
   for (const person of people) {
     const record = document.createElement('div');
     record.className = 'national-record';
-    const disabled = person.active === false || person.status === 'disabled';
     const details = [
       ['Username', person.username], ['Registered email', person.email],
-      ['Coverage', scopeText(person)], ['Candidate', person.candidateName]
+      ['Coverage', scopeText(person)], ['Candidate', person.candidateName],
+      ['Firebase user ID', person.id]
     ];
     record.innerHTML = '<div class="national-identity"><strong>' + esc(person.fullName || person.username || person.email) +
-      '</strong><span class="status ' + (disabled ? 'disabled' : '') + '">' + (disabled ? 'Disabled' : 'Active') +
-      '</span></div><dl>' + details.map(([label,value]) =>
+      '</strong>' + statusBadge(person) + '</div><dl>' + details.map(([label,value]) =>
         '<div><dt>' + label + '</dt><dd>' + esc(value || '—') + '</dd></div>').join('') + '</dl>';
     const view = document.createElement('button');
     view.type = 'button';
@@ -1193,7 +1221,8 @@ function showNationalRegistration(reserved, incomplete) {
     view.textContent = 'View in Registered Agents';
     view.onclick = () => {
       $('agentFilter').value = '';
-      $('agentSearch').value = person.email || person.username || 'National Collation Agent';
+      $('nationalOnly').setAttribute('aria-pressed','true');
+      $('agentSearch').value = person.id;
       showPage('agents');
       renderAgents();
       $('agentSearch').scrollIntoView({block:'center'});
@@ -1222,7 +1251,15 @@ function loadAgents() {
     if (!current() || !assignments) return;
     // A UID can occur in both collections. Prefer its assignment and keep
     // the account's sign-in identity for the administrator to verify.
-    const byUid = new Map(assignments);
+    const byUid = new Map();
+    for (const [uid,row] of assignments) {
+      const person = {...row};
+      if (nationalRole(person)) {
+        person.registrationIssue = incomplete && profiles.size < 2 ? 'Profile unavailable' :
+          profiles.size < 2 ? 'Checking profile' : 'Agent record only';
+      }
+      byUid.set(uid,person);
+    }
     for (const list of profiles.values()) {
       for (const account of list) {
         if (!nationalRole(account)) continue;
@@ -1235,13 +1272,21 @@ function loadAgents() {
           person.active = false;
           person.status = 'disabled';
         }
-        if (!assigned) person.accountOnly = true;
+        if (!assigned) {
+          person.registrationIssue = 'Account profile only';
+        } else if ((assigned.uid && assigned.uid !== account.id) ||
+                   (account.uid && account.uid !== account.id) ||
+                   (assigned.email && account.email && String(assigned.email).toLowerCase() !== String(account.email).toLowerCase()) ||
+                   (assigned.candidateId && account.candidateId && assigned.candidateId !== account.candidateId)) {
+          person.registrationIssue = 'Profile mismatch';
+        }
         byUid.set(account.id,person);
       }
     }
     agentsCache = Array.from(byUid.values());
     for (const person of agentsCache) {
       if (nationalRole(person)) {
+        person.electionType = 'presidential';
         person.agentRoleLabel = 'National Collation Agent';
         person.agentRole = 'national_collation_agent';
       }
@@ -1249,7 +1294,7 @@ function loadAgents() {
     agentsCache.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     const disabled = agentsCache.filter(a => a.active === false || a.status === 'disabled').length;
     $('statAgents').textContent = agentsCache.length;
-    $('statActive').textContent = agentsCache.length - disabled;
+    $('statActive').textContent = agentsCache.filter(a => agentStatus(a) === 'Active').length;
     $('statDisabled').textContent = disabled;
     renderAgents();
     renderRecent();
@@ -1295,22 +1340,26 @@ function loadAgents() {
 function renderAgents() {
   const term = $('agentSearch').value.trim().toLowerCase();
   const filter = $('agentFilter').value;
+  const nationalOnly = $('nationalOnly').getAttribute('aria-pressed') === 'true';
   const rows = agentsCache.filter(a => {
+    if (nationalOnly && !nationalRole(a)) return false;
     if (filter && a.electionType !== filter) return false;
     if (!term) return true;
-    return [a.fullName,a.username,a.email,a.electionName,a.candidateName,a.agentRoleLabel,
+    return [a.id,a.fullName,a.username,a.email,a.electionName,a.candidateName,a.agentRoleLabel,
       a.agentRole,scopeText(a),a.geography?.inecCode,a.inecCode].join(' ').toLowerCase().includes(term);
   });
+  $('agentCount').textContent = rows.length + (rows.length === 1 ? ' agent' : ' agents');
   const html = rows.map(a => {
     const disabled = a.active === false || a.status === 'disabled';
-    const action = a.accountOnly ? 'Account profile only' :
+    const action = a.registrationIssue ? esc(a.registrationIssue) :
       '<button class="smallbtn" data-toggle="' + esc(a.id) + '">' + (disabled ? 'Enable' : 'Disable') + '</button>';
-    const email = nationalRole(a) ? '<div class="helper">' + esc(a.email) + '</div>' : '';
+    const email = nationalRole(a) ? '<span class="mobile-agent-role">National Collation Agent</span>' +
+      '<div class="helper">' + esc(a.email) + '</div><span class="registration-uid">UID · ' + esc(a.id) + '</span>' : '';
     return '<tr><td><b>' + esc(a.fullName || '—') + '</b><div class="helper">' + esc(a.username) + '</div>' + email +
       '</td><td>' + esc(a.electionName || electionNames[a.electionType] || a.electionType || '—') +
       '<div class="helper">' + esc(a.candidateName) + '</div></td><td>' + esc(a.agentRoleLabel || roleNames[a.agentRole] || a.agentRole || '—') +
-      '</td><td>' + esc(scopeText(a)) + '</td><td><span class="status ' + (disabled ? 'disabled' : '') +
-      '">' + (disabled ? 'Disabled' : 'Active') + '</span></td><td><div class="rowactions">' + action + '</div></td></tr>';
+      '</td><td>' + esc(scopeText(a)) + '</td><td>' + statusBadge(a) +
+      '</td><td><div class="rowactions">' + action + '</div></td></tr>';
   }).join('');
   for (const id of ['agentsTable','statusTable']) {
     const table = $(id);
@@ -1325,7 +1374,7 @@ function renderAgents() {
 }
 
 function scopeText(a){if(nationalRoleIds.has(a.agentRole)||nationalAgentRoles.includes(a.agentRole))return 'Nigeria · All 36 states and the FCT';const g=a.geography||{};return [g.state,g.senatorialZone,g.federalConstituency,g.lga,g.ward,g.pollingUnit,g.inecCode||a.inecCode].filter(Boolean).join(' → ')||'—'}
-function renderRecent(){const rows=agentsCache.slice(0,5);$('recentAgents').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${esc(a.fullName||a.email||a.id)}</td><td>${esc(a.electionName||electionNames[a.electionType]||'')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||'')}</td><td>${esc(scopeText(a))}</td><td>${a.active===false?'Disabled':'Active'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No agent records yet.</div>'}
+function renderRecent(){const rows=agentsCache.slice(0,5);$('recentAgents').innerHTML=rows.length?`<table><thead><tr><th>Agent</th><th>Election</th><th>Role</th><th>Coverage</th><th>Status</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${esc(a.fullName||a.email||a.id)}</td><td>${esc(a.electionName||electionNames[a.electionType]||'')}</td><td>${esc(a.agentRoleLabel||roleNames[a.agentRole]||'')}</td><td>${esc(scopeText(a))}</td><td>${esc(agentStatus(a))}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No agent records yet.</div>'}
 const wardRoles = ['ward_collation_agent','ward_collation'];
 function wardContact(account, registration = {}, forLga = false) {
   const text = value => typeof value === 'string' ? value.trim() : '';
@@ -1377,6 +1426,14 @@ async function toggleAgent(uid) {
     await loadAgents();
   } catch(error) { alert('Could not update status: '+error.message); }
 }
+$('nationalOnly').addEventListener('click', () => {
+  const button = $('nationalOnly');
+  const next = button.getAttribute('aria-pressed') !== 'true';
+  button.setAttribute('aria-pressed',String(next));
+  $('agentSearch').value = '';
+  $('agentFilter').value = '';
+  renderAgents();
+});
 $('agentSearch').addEventListener('input',renderAgents);$('agentFilter').addEventListener('change',renderAgents);
 // ---------- Candidate master records (managed from Geographical Administration) ----------
 $('candidateForm').addEventListener('submit',async e=>{
