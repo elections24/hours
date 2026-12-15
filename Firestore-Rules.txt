@@ -1942,18 +1942,35 @@ service cloud.firestore {
         let uid = request.auth.uid;
         return hasAgentDoc(uid) ? agentData(uid) : userData(uid);
       }
-      function backupScopeMatches(a) {
+      // Match only alternate IDs for the same official state. Senders still write to their exact assignment.
+      function backupStateNumber(id) {
+        let ref = /databases/$(database)/documents/geographyStates/$(id);
+        return id.matches('^(INEC_)?[0-9]{2}$') ? id.replace('^INEC_', '')
+          : (exists(ref) ? get(ref).data.get('inecCode','') : '');
+      }
+      function sameBackupState(a, assigned) {
+        let code = a.get('registrationSource','') == 'state_direct_v1'
+          && a.get('inecCode','') == a.get('geography',{}).get('inecCode','')
+          ? a.get('inecCode','') : backupStateNumber(assigned);
+        return code is string && stateDirectoryName(code) != ''
+          && backupStateNumber(state) == code;
+      }
+      function backupScopeMatches(a, reader) {
         let account = userData(request.auth.uid);
+        let assigned = wardEvidenceCode(a,'stateCode','');
         return account.get('active',true) == true && account.get('status','active') == 'active'
-          && a.get('active',false) == true && a.get('status','') == 'active'
-          && wardEvidenceFieldMatches(state,wardEvidenceCode(a,'stateCode',''))
+          && a.get('active',true) == true && a.get('status','active') == 'active'
+          && (reader ? (a.get('active',false) == true || a.get('status','') == 'active')
+                     : (a.get('active',false) == true && a.get('status','') == 'active'))
           && wardEvidenceFieldMatches(election,a.get('electionType',''))
-          && wardEvidenceFieldMatches(candidate,a.get('candidateId',''));
+          && wardEvidenceFieldMatches(candidate,a.get('candidateId',''))
+          && wardEvidenceHasText(assigned)
+          && (state == assigned || (reader && sameBackupState(a,assigned)));
       }
       function ownLgaRequest() {
         let a = backupAssignment();
         let parts = id.split('~');
-        return backupScopeMatches(a) && a.get('agentRole',a.get('role','')) in
+        return backupScopeMatches(a,false) && a.get('agentRole',a.get('role','')) in
           ['local_government_collation_agent','local_government_collation','lga_collation_agent']
           && parts.size() == 3 && parts[0] == request.auth.uid
           && wardEvidenceFieldMatches(parts[1],wardEvidenceCode(a,'lgaCode',''))
@@ -1961,7 +1978,7 @@ service cloud.firestore {
       }
       function assignedStateAgent() {
         let a = backupAssignment();
-        return backupScopeMatches(a)
+        return backupScopeMatches(a,true)
           && a.get('agentRole',a.get('role','')).lower().matches('state[ _-]+collation([ _-]+agent)?');
       }
       allow get: if signedIn() && (ownLgaRequest() || assignedStateAgent());

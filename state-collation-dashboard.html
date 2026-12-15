@@ -207,7 +207,7 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,collection,query,where,onSnapshot,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,getDoc,getDocFromServer,getDocsFromServer,setDoc,collection,query,where,onSnapshot,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // device-evidence-store.js
 const evidenceStore = (() => {
 // An evidence item, its encrypted file and its queue state commit in one transaction.
@@ -1638,6 +1638,10 @@ function syncUploadLgas() {
 
 function renderAll(){
   indexSubmissions(); renderOpenFeed();
+  if (backupDirectory !== data.lgas) {
+    backupDirectory = data.lgas;
+    if (backupSources.size) renderBackupInbox();
+  }
   renderOverview(); renderLgas(); renderTotals(); renderHistory();
   const collationNotice = feedMessage('collations'), geographyNotice = feedMessage('lgas');
   if (geographyNotice) {
@@ -1746,61 +1750,129 @@ supportForm.addEventListener('submit', async event => {
   }
 });
 
-let stopBackupInbox, inboxGeneration = 0;
+// An LGA may be registered under the directory ID or the INEC ID of the same state.
+const backupSources = new Map();
+let inboxGeneration = 0, backupDirectory, directoryStatus = '';
 function clearBackupInbox() {
   inboxGeneration++;
-  stopBackupInbox?.();
-  stopBackupInbox = null;
+  for (const source of backupSources.values()) source.stop?.();
+  backupSources.clear();
+  directoryStatus = '';
   $('stateBackupItems').replaceChildren();
   $('stateBackupStatus').textContent = '';
   $('backupCount').textContent = '';
   $('retryBackupInbox').hidden = true;
 }
-function watchBackupInbox() {
+
+function renderBackupInbox() {
+  const requests = new Map();
+  const statuses = new Set([directoryStatus]);
+  for (const source of backupSources.values()) {
+    statuses.add(source.status);
+    for (const request of source.docs) {
+      // A migrated request can have the same sender, LGA and request ID in both folders.
+      if (!requests.has(request.id)) requests.set(request.id,request.data());
+    }
+  }
+  const rows = [...requests.values()].sort((a,b) => dateMs(b.createdAt) - dateMs(a.createdAt));
+  const areas = new Map(data.lgas.map(lga => [lga.id,lga]));
+  const items = document.createDocumentFragment();
+  for (const row of rows) {
+    const li = document.createElement('li'), heading = document.createElement('strong');
+    const area = areas.get(locationKey(row.lgaCode));
+    heading.textContent = area ? lgaName(area) : row.lgaCode || 'Local government';
+    const time = document.createElement('small'), message = document.createElement('p');
+    time.className = 'muted';
+    time.textContent = fmt(row.createdAt);
+    message.textContent = row.message;
+    li.append(heading,time,message);
+    if (typeof row.callbackPhone === 'string' && /^[+][1-9][0-9]{6,14}$/.test(row.callbackPhone)) {
+      const call = document.createElement('a');
+      call.className = 'lga-callback';
+      call.href = 'tel:' + row.callbackPhone;
+      call.append($('lgaCallIcon').content.cloneNode(true), 'Call ' + row.callbackPhone);
+      li.append(call);
+    }
+    items.append(li);
+  }
+  $('stateBackupItems').replaceChildren(items);
+  $('backupCount').textContent = rows.length ? ' (' + rows.length + ')' : '';
+  const count = rows.length ? rows.length + (rows.length === 1 ? ' request' : ' requests') + ' · Newest first' : '';
+  const denied = statuses.has('permission-denied');
+  const failed = denied || statuses.has('error');
+  $('retryBackupInbox').hidden = !failed;
+  let message = '';
+  if (failed) {
+    message = denied ? 'Some LGA requests could not be checked. Verify the State assignment and Firestore rules.'
+      : 'Some LGA requests could not be checked. Please retry.';
+  } else if (statuses.has('loading')) {
+    message = 'Loading backup requests…';
+  } else if (statuses.has('offline')) {
+    message = 'Waiting for a live connection…';
+  }
+  $('stateBackupStatus').textContent = [count,message].filter(Boolean).join(' · ') || 'No LGA backup requests received yet.';
+}
+
+async function watchBackupInbox() {
   clearBackupInbox();
   if (!user || auth.currentUser?.uid !== user.uid) return;
   const uid = user.uid, generation = inboxGeneration;
   const isCurrent = () => generation === inboxGeneration && auth.currentUser?.uid === uid;
-  const {stateCode, electionType, candidateId} = assignment;
-  const inbox = collection(db, 'lgaBackupRequests', stateCode, 'elections', electionType,
-    'candidates', candidateId, 'requests');
+  const {stateCode,electionType,candidateId} = assignment;
+  const failure = error => error.code === 'permission-denied' ? 'permission-denied' : 'error';
+  function listen(state) {
+    if (!isCurrent() || backupSources.has(state)) return;
+    const source = {status:'loading',docs:[]};
+    backupSources.set(state,source);
+    function failed(error) {
+      if (!isCurrent()) return;
+      source.status = failure(error);
+      source.docs = [];
+      renderBackupInbox();
+    }
+    try {
+      const inbox = collection(db,'lgaBackupRequests',state,'elections',electionType,
+        'candidates',candidateId,'requests');
+      source.stop = onSnapshot(inbox,{includeMetadataChanges:true},snapshot => {
+        if (!isCurrent()) return;
+        if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
+          source.status = 'offline';
+        } else {
+          source.docs = snapshot.docs;
+          source.status = 'ready';
+        }
+        renderBackupInbox();
+      },failed);
+    } catch (error) {
+      failed(error);
+    }
+  }
+
+  directoryStatus = 'loading';
   $('stateBackupStatus').textContent = 'Loading backup requests…';
-  stopBackupInbox = onSnapshot(inbox, {includeMetadataChanges: true}, snapshot => {
-    if (!isCurrent()) return;
-    if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
-      $('stateBackupStatus').textContent = 'Waiting for a live connection…';
-      return;
+  listen(stateCode);
+  try {
+    let number = stateNumber();
+    if (!number) {
+      const state = await getDocFromServer(doc(db,'geographyStates',stateCode));
+      if (!isCurrent()) return;
+      number = state.data()?.inecCode;
     }
-    const rows = snapshot.docs.map(d => d.data()).sort((a,b) => dateMs(b.createdAt) - dateMs(a.createdAt));
-    const items = document.createDocumentFragment();
-    for (const row of rows) {
-      const li = document.createElement('li'), heading = document.createElement('strong');
-      const area = data.lgas.find(l => [l.lgaCode,l.code,l.id].includes(row.lgaCode));
-      heading.textContent = area ? lgaName(area) : row.lgaCode;
-      const time = document.createElement('small'), message = document.createElement('p');
-      time.className = 'muted';
-      time.textContent = fmt(row.createdAt);
-      message.textContent = row.message;
-      li.append(heading,time,message);
-      if (typeof row.callbackPhone === 'string' && /^[+][1-9][0-9]{6,14}$/.test(row.callbackPhone)) {
-        const call = document.createElement('a');
-        call.className = 'lga-callback';
-        call.href = 'tel:' + row.callbackPhone;
-        call.append($('lgaCallIcon').content.cloneNode(true), 'Call ' + row.callbackPhone);
-        li.append(call);
+    if (typeof number === 'string' && Object.hasOwn(stateDirectory,number)) {
+      listen('INEC_' + number);
+      listen(number);
+      const directory = await getDocsFromServer(query(collection(db,'geographyStates'),where('inecCode','==',number)));
+      if (!isCurrent()) return;
+      for (const entry of directory.docs) {
+        if (!/^(INEC_)?[0-9]{2}$/.test(entry.id)) listen(entry.id);
       }
-      items.append(li);
     }
-    $('stateBackupItems').replaceChildren(items);
-    $('backupCount').textContent = rows.length ? ' (' + rows.length + ')' : '';
-    $('stateBackupStatus').textContent = rows.length ? rows.length + (rows.length === 1 ? ' request' : ' requests') + ' · Newest first' : 'No LGA backup requests received yet.';
-  }, () => {
+    directoryStatus = 'ready';
+  } catch (error) {
     if (!isCurrent()) return;
-    $('stateBackupItems').replaceChildren();
-    $('backupCount').textContent = '';
-    $('stateBackupStatus').textContent = 'Unable to load backup requests. Check your connection and account access.';
-    $('retryBackupInbox').hidden = false;
-  });
+    directoryStatus = failure(error);
+  }
+  renderBackupInbox();
 }
 $('retryBackupInbox').addEventListener('click', watchBackupInbox);
 async function loadProfile(u,session){const userSnap=await getDoc(doc(db,'users',u.uid)),userData=userSnap.exists()?userSnap.data():{};let agentData={};try{const agentSnap=await getDoc(doc(db,'electionAgents',u.uid));if(agentSnap.exists())agentData=agentSnap.data()}catch(err){console.warn('Could not read electionAgents; falling back to users profile.',err)}if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;user=u;const a=Object.keys(agentData).length?agentData:userData;const role=roleName(a)||roleName(userData);if(!['state_collation_agent','state_collation'].includes(role))throw new Error('This signed-in account is not assigned to the State Collation Agent role. Ask the Super Admin to check agentRole in electionAgents/{uid} or users/{uid}.');if(a.active===false||a.status==='disabled'||userData.active===false||userData.status==='disabled')throw new Error('Your account is disabled. Contact the Super Admin.');profile={...userData,...a};loadAssignment(a);startDrafts({...assignment,uid:u.uid,role:'state',username:profile.username||u.email||u.uid},()=>auth.currentUser?.uid);supportPhone.value=typeof userData.phone==='string'?userData.phone:'';$('sideName').textContent=first(profile.fullName,u.displayName,u.email,'State Agent');$('sideScope').textContent=assignment.state;$('topName').textContent=first(userData.fullName,agentData.fullName,u.displayName,profile.username,u.email,'');$('welcomeTitle').textContent=assignment.state === 'FCT' ? 'FCT Collation Dashboard' : assignment.state.replace(/ State$/i,'') + ' State Collation Dashboard';$('stateTitle').textContent=assignment.state;$('stateCodeTitle').textContent=stateNumber() || assignment.stateCode;$('electionTitle').textContent=assignment.electionName;$('candidateTitle').textContent=assignment.candidateName||'Not specified';$('collationDate').value=new Date().toISOString().slice(0,10);renderProfile();await loadData()}
@@ -1842,7 +1914,7 @@ onAuthStateChanged(auth,async u=>{$('topName').textContent='';resetDrafts();
     showSessionView('loginView');
   }
 });
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.goto)));$('menuBtn').addEventListener('click',()=>{const mobile=window.matchMedia('(max-width:650px)').matches;$('sidebar').classList.toggle(mobile?'open':'header-collapsed')});$('lgaSearch').addEventListener('input',renderLgas);$('lgaStatus').addEventListener('change',renderLgas);$('refreshBtn').addEventListener('click',loadData);$('closeDetail').addEventListener('click',()=>$('detailModal').classList.remove('show'));$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('show')});$('lgaTable').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.category)openEvidence(b.dataset.code,b.dataset.category,b.dataset.start);else if(b.dataset.record)openLga(b.dataset.record)});
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.goto)));$('menuBtn').addEventListener('click',()=>{const mobile=window.matchMedia('(max-width:650px)').matches;$('sidebar').classList.toggle(mobile?'open':'header-collapsed')});$('lgaSearch').addEventListener('input',renderLgas);$('lgaStatus').addEventListener('change',renderLgas);$('refreshBtn').addEventListener('click',()=>{loadData();watchBackupInbox();});$('closeDetail').addEventListener('click',()=>$('detailModal').classList.remove('show'));$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('show')});$('lgaTable').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.category)openEvidence(b.dataset.code,b.dataset.category,b.dataset.start);else if(b.dataset.record)openLga(b.dataset.record)});
 $('stateForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('saveStateBtn');if(btn.disabled || regionalState('final'))return;btn.disabled=true;btn.textContent='Saving…';try{if(!user||!assignment.stateCode)throw new Error('Your assigned State is not loaded.');const rows=eligibleLgaCollations();if(!rows.length)throw new Error('No eligible LGA collation records are available. Nothing can be submitted yet.');if(!$('confirmLgaReview').checked)throw new Error('Confirm that you have reviewed the Local Government records.');const t=totals();const sourceLgaCollationIds=rows.map(r=>({id:r.id,lgaCode:r.lgaCode,lga:r.lga||r.lgaName||''}));const payload={recordType:'state_collation',createdBy:user.uid,createdByName:first(profile.fullName,user.displayName,user.email),createdAt:serverTimestamp(),collationDate:$('collationDate').value,reviewStatus:$('reviewStatus').value,status:'submitted',electionType:assignment.electionType,electionName:assignment.electionName,candidateId:assignment.candidateId,candidateName:assignment.candidateName,stateCode:assignment.stateCode,state:assignment.state,sourceCounts:{lgas:rows.length,wards:t.wards},sourceLgaCollationIds,stateTotals:{validVotes:t.valid,rejectedBallots:t.rejected},summary:$('stateSummary').value.trim(),discrepancies:$('stateDiscrepancies').value.trim()};const id=await entryHash(new TextEncoder().encode(JSON.stringify([payload.createdBy,payload.stateCode,payload.lgaCode||'',payload.electionType,payload.candidateId,'final'])));
   await setDoc(doc(db,'stateCollations',id),payload);verifiedFinal=true;notice('stateNotice','Submitted successfully.');$('stateForm').reset();$('collationDate').value=new Date().toISOString().slice(0,10);$('validVotes').value=t.valid;$('rejectedVotes').value=t.rejected}catch(err){console.error(err);notice('stateNotice',err.code==='permission-denied'?'Firebase denied this save. Firestore Rules must permit this State Agent to create a stateCollations record for the assigned State.':`Could not save State collation: ${err.message||err}`,true)}finally{btn.disabled=Boolean(regionalState('final'));paintRegional()}});
 </script></body></html>
