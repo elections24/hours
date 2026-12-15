@@ -765,11 +765,25 @@ onAuthStateChanged(auth,user=>{
         typeof p.candidateId!=='string'||!p.candidateId.trim()||!(p.active===true||p.status==='active')||
         [account,p].some(x=>(x.active??true)!==true||(x.status??'active')!=='active'))
         throw Error('An active presidential LGA Situation Room Officer assignment with one state and LGA is required.');
-      const [state,lga]=await Promise.all([getDocFromServer(doc(db,'geographyStates',code)),getDocFromServer(doc(db,'geographyLGAs',lgaCode))]);
-      if(seq!==session||v!==assignmentVersion)return;
-      if(!state.exists())throw Error('Your assigned state is missing from the geography directory. Contact your administrator.');
-      if(!lga.exists()||lga.data().stateCode!==code)throw Error('Your assigned LGA could not be verified within your state.');
-      rootArea=directoryArea(code,state.data(),0);rootLga=directoryArea(lgaCode,lga.data(),1);officer=p;
+      // Directory registrations have validated INEC codes even before separate
+      // geography records exist. Report queries still use the assigned IDs.
+      if (p.registrationSource === 'room_lga_directory_v1') {
+        const g = p.geography;
+        const key = 'INEC_' + String(p.inecCode).replace('/', '_');
+        if (!/^[0-9]{2}[/][0-9]{2}$/.test(p.inecCode) || g.inecCode !== p.inecCode ||
+            lgaCode !== key || code !== key.slice(0,7) || !g.state || !g.lga) {
+          throw Error('Your LGA assignment could not be verified.');
+        }
+        rootArea = directoryArea(code,{name:g.state, code:g.inecCode.slice(0,2)},0);
+        rootLga = directoryArea(lgaCode,{name:g.lga, code:g.inecCode},1);
+      } else {
+        const [state,lga]=await Promise.all([getDocFromServer(doc(db,'geographyStates',code)),getDocFromServer(doc(db,'geographyLGAs',lgaCode))]);
+        if(seq!==session||v!==assignmentVersion)return;
+        if(!state.exists())throw Error('Your assigned state is missing from the geography directory. Contact your administrator.');
+        if(!lga.exists()||lga.data().stateCode!==code)throw Error('Your assigned LGA could not be verified within your state.');
+        rootArea=directoryArea(code,state.data(),0);rootLga=directoryArea(lgaCode,lga.data(),1);
+      }
+      officer=p;
       $('officer').textContent=p.fullName||account.fullName||'LGA Situation Room Officer';
       $('candidate').textContent=rootLga.name+' · '+rootArea.name+' · '+(p.candidateName||p.candidateId);
       $('gate').hidden=true;$('room').hidden=false;ledger.start({candidateId:p.candidateId,electionType:p.electionType,stateCode:code,lgaCode});await restoreRoute();
