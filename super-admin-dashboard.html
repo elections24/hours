@@ -59,6 +59,7 @@
 <section class="page" id="dashboardPage"><div class="pagehead"><div><h1>Super Admin Dashboard</h1><p class="sub">Manage election agents, election assignments, and geographical access.</p></div><span class="pill">Super Admin access</span></div>
 <div class="panel" role="status" style="margin-bottom:16px">
   <strong id="wardSyncMessage"></strong>
+  <div id="officerSyncMessage" role="status"></div>
   <div id="lgaSyncMessage" role="status"></div>
   <div id="stateSyncMessage" role="status"></div>
   <div id="wardReview"></div>
@@ -370,6 +371,7 @@ function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classLis
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.goto)));$('mobileMenu').onclick=()=>$('sidebar').classList.toggle('open');
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim().toLowerCase(),$('loginPassword').value)}catch(err){notice('loginNotice',err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
 onAuthStateChanged(auth,async user=>{stopAgentUpdates();if(!user){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');return}try{const snap=await getDoc(doc(db,'users',user.uid)),profile=snap.exists()?snap.data():{};if(profile.role!=='super_admin'||profile.active===false||profile.status==='disabled'){await signOut(auth);notice('loginNotice','Access denied. This account is not an active Super Administrator.','error');return}$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');if($('adminEmail'))$('adminEmail').textContent=user.email||'Super Administrator';showPage('dashboard');initWardIndex();
+  syncLgaOfficers();
   importAssignments('lga',lgaRoles,assignedLgaCode,lgaSlot);
   importAssignments('state',stateRoles,assignedStateCode,stateSlot);
   await loadStates()}catch(err){await signOut(auth);notice('loginNotice','Could not verify Super Admin role. '+(err.message||''),'error')}});
@@ -657,6 +659,7 @@ $('agentForm').addEventListener('submit',async e=>{
  if(!requiredGeoValid()){notice('agentNotice','Please complete the geographical assignment required for the selected agent role.','error');return}
  const agentRole=$('agentRole').value,geo=getGeo();
  const isPresidentialState = stateRoles.includes(agentRole) && electionType === 'presidential';
+ const isLgaOfficer = agentRole==='lga_situation_room_officer' && electionType==='presidential';
  const isPresidentialLga = lgaRoles.includes(agentRole) && electionType === 'presidential';
  const isPresidentialWard = wardRoles.includes(agentRole) && electionType === 'presidential';
  if(agentRole==='polling_unit_agent' && (!$('phone').value.trim() || $('phone').value.trim().length > 64)){
@@ -678,6 +681,14 @@ $('agentForm').addEventListener('submit',async e=>{
     if (!geo.inecCode) throw Error('Check the state name and code in the geographical directory.');
     if ((await getDocFromServer(stateSlot(geo.inecCode))).exists()) {
       throw Error('This state or FCT is already registered. ' + geo.inecCode);
+    }
+  }
+  if (isLgaOfficer) {
+    geo.inecCode = await assignedLgaCode({geography:geo});
+    if (!geo.inecCode) throw Error('Check the state and LGA against the registration directory.');
+    if (!(await getDocFromServer(officerSetup)).data()?.ready) throw Error('Please allow the dashboard to finish checking existing LGA officers.');
+    if ((await getDocFromServer(officerSlot(geo.inecCode))).exists()) {
+      throw Error('This LGA already has a Situation Room Officer. ' + geo.inecCode);
     }
   }
   if (isPresidentialLga) {
@@ -718,6 +729,10 @@ $('agentForm').addEventListener('submit',async e=>{
     profile.inecCode = geo.inecCode;
     registration.set(stateSlot(geo.inecCode),{code:geo.inecCode});
   }
+  if (isLgaOfficer) {
+    profile.inecCode = geo.inecCode;
+    registration.set(officerSlot(geo.inecCode),{code:geo.inecCode});
+  }
   if (isPresidentialLga) {
     profile.inecCode = geo.inecCode;
     registration.set(lgaSlot(geo.inecCode),{code:geo.inecCode});
@@ -745,6 +760,9 @@ $('agentForm').addEventListener('submit',async e=>{
       if (isPresidentialState) {
         reservationTable = 'stateOccupancy';
         assignmentType = 'state or FCT';
+      } else if (isLgaOfficer) {
+        reservationTable = 'lgaOfficerOccupancy';
+        assignmentType = 'LGA Situation Room';
       } else if (isPresidentialLga) {
         reservationTable = 'lgaOccupancy';
         assignmentType = 'LGA';
@@ -875,6 +893,83 @@ async function assignedStateCode(account) {
 }
 const lgaRoles = ['local_government_collation_agent','lga_collation_agent','local_government_collation'];
 const lgaSlot = code => doc(db,'lgaOccupancy',unitKey(code));
+const officerSlot = code => doc(db,'lgaOfficerOccupancy',unitKey(code));
+const officerSetup = doc(db,'lgaOfficerSetup','presidential');
+
+function originalOfficerApplication(record,uid,code) {
+  return record?.uid === uid && record.createdBy === uid &&
+    record.agentRole === 'lga_situation_room_officer' && record.role === 'agent' &&
+    record.electionType === 'presidential' && record.inecCode === code &&
+    record.geography?.inecCode === code &&
+    ['room_lga_linked_v1','room_lga_directory_v1'].includes(record.registrationSource) &&
+    record.status === 'disabled' && record.active === false &&
+    record.createdAt?.isEqual(record.updatedAt);
+}
+
+// The original portal created both profiles together and had no LGA reservations.
+// Keep pauses applied later by an administrator, even if the officer signs up again.
+async function reserveEarlierOfficer(code,owners) {
+  await runTransaction(db,async tx=>{
+    const slot=officerSlot(code);
+    if ((await tx.get(slot)).exists()) return;
+    if (owners.size === 1) {
+      const [uid]=owners;
+      const userRef=doc(db,'users',uid);
+      const agentRef=doc(db,'electionAgents',uid);
+      const [user,agent]=await Promise.all([tx.get(userRef),tx.get(agentRef)]);
+      const a=user.data(),b=agent.data();
+      if (originalOfficerApplication(a,uid,code) && originalOfficerApplication(b,uid,code) &&
+          a.email===b.email && a.candidateId===b.candidateId && a.createdAt.isEqual(b.createdAt) &&
+          a.geography.stateCode===b.geography.stateCode && a.geography.lgaCode===b.geography.lgaCode) {
+        const change={active:true,status:'active',updatedAt:serverTimestamp()};
+        tx.update(userRef,change);
+        tx.update(agentRef,change);
+      }
+    }
+    tx.set(slot,{code});
+  });
+}
+
+async function syncLgaOfficers() {
+  const label=$('officerSyncMessage');
+  const uid=auth.currentUser?.uid;
+  try {
+    label.textContent='Checking earlier LGA Situation Room registrations…';
+    if ((await getDocFromServer(officerSetup)).data()?.ready) {
+      label.textContent='LGA Situation Room registration is open.';
+      return;
+    }
+    const byCode=new Map();
+    for (const table of ['electionAgents','users']) {
+      const snapshot=await getDocsFromServer(query(collection(db,table),
+        where('agentRole','==','lga_situation_room_officer')));
+      for (const row of snapshot.docs) {
+        const profile=row.data();
+        if (profile.electionType && profile.electionType !== 'presidential') continue;
+        const code=await assignedLgaCode(profile);
+        if (!code) throw Error('Check the LGA for '+(profile.username || row.id)+' in Registered Agents.');
+        if (!byCode.has(code)) byCode.set(code,new Set());
+        byCode.get(code).add(row.id);
+      }
+    }
+    const entries=[...byCode];
+    for (let start=0;start<entries.length;start+=8) {
+      if (auth.currentUser?.uid!==uid) return;
+      await Promise.all(entries.slice(start,start+8).map(([code,owners])=>reserveEarlierOfficer(code,owners)));
+    }
+    if (auth.currentUser?.uid!==uid) return;
+    const conflicts=entries.filter(([,owners])=>owners.size>1).map(([code])=>code);
+    await runTransaction(db,async tx=>{
+      if (!(await tx.get(officerSetup)).exists()) tx.set(officerSetup,{ready:true});
+    });
+    label.textContent='LGA Situation Room registration is open.'+
+      (conflicts.length?' Review existing duplicate assignments for '+conflicts.join(', ')+'.':'');
+  } catch (err) {
+    if (auth.currentUser?.uid===uid) label.textContent='LGA officer check incomplete. '+
+      (err.code ? 'Check the published Firestore rules and reload this page.' : err.message);
+  }
+}
+
 const lgaNames = new Map();
 const lgaCodes = new Set();
 

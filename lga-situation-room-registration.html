@@ -66,7 +66,7 @@ button:disabled { cursor: default; opacity: .62 }
   font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
 #lgaSelect[aria-invalid="true"] { border-color: #a34329 }
 .notice.error div { margin-top: 4px; font-size: .88rem; font-variant-numeric: tabular-nums }
-.notice.error a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-weight: 700 }
+.notice.error a { display: flex; width: fit-content; align-items: center; min-height: 44px; color: var(--green); font-weight: 700 }
 #agentPassword::placeholder { font-size: .9rem }
 @media (max-width: 620px) {
   main,.bar { padding-inline: 14px }
@@ -96,7 +96,7 @@ button:disabled { cursor: default; opacity: .62 }
   </header>
   <main>
     <h1>Local Government Situation Room Officer Registration</h1>
-    <p>Choose your state and local government area, then enter your details. Super Admin enables access to the Situation Room after registration.</p>
+    <p>Choose your state and local government area, then enter your details. Each LGA has one Situation Room Officer. You can sign in as soon as registration is complete.</p>
     <noscript>Enable JavaScript to register officers.</noscript>
     <form id="agentForm" class="panel" method="post">
       <fieldset id="details">
@@ -404,7 +404,29 @@ async function existingAssignment(user) {
   return {enabled:active(account) && active(agent)};
 }
 
-async function saveOfficer(user) {
+function occupiedLga() {
+  return Object.assign(new Error(selectedLga.name + ' (' + selectedLga.code +
+    ') already has a Situation Room Officer. Check your assignment or sign in with your existing account.'),
+    {code:'portal/occupied'});
+}
+
+async function checkAvailability() {
+  const [setup,slot] = await Promise.all([
+    read('lgaOfficerSetup','presidential'),
+    read('lgaOfficerOccupancy',lgaKey(selectedLga.code))
+  ]);
+  if (slot) throw occupiedLga();
+  if (!setup?.ready) throw problem('Earlier LGA assignments are being checked. Please retry shortly. Your entries are still here.');
+}
+
+function signInLink() {
+  const link = document.createElement('a');
+  link.href = 'index.html?role=lga_situation_room_officer';
+  link.textContent = 'Sign in to your LGA Situation Room';
+  $('agentNotice').append(link);
+}
+
+async function saveOfficer(user,createdHere) {
   const prior = await existingAssignment(user);
   if (prior) return prior;
   const {fs,db} = client;
@@ -413,12 +435,15 @@ async function saveOfficer(user) {
     uid:user.uid, email:user.email, username:$('username').value.trim(),
     phone:$('phone').value.trim(), fullName:$('fullName').value.trim(),
     role:'agent', agentRole:'lga_situation_room_officer', agentRoleLabel:'LGA Situation Room Officer',
-    status:'disabled', active:false, registrationSource:source,
+    status:'active', active:true, registrationSource:source,
     createdBy:user.uid, createdAt:fs.serverTimestamp(), updatedAt:fs.serverTimestamp(),
     ...election, inecCode:geo.inecCode, geography:geo,
     assignedScope:{scopeLevel:'lga',stateCode:geo.stateCode,lgaCode:geo.lgaCode}
   };
   const batch = fs.writeBatch(db);
+  // Only the first batch can create this code. Both profiles commit with it.
+  const slot = fs.doc(db,'lgaOfficerOccupancy',lgaKey(geo.inecCode));
+  batch.set(slot,{code:geo.inecCode});
   batch.set(fs.doc(db,'users',user.uid), {...profile,directoryProof:proof});
   batch.set(fs.doc(db,'electionAgents',user.uid), profile);
   try {
@@ -426,6 +451,14 @@ async function saveOfficer(user) {
   } catch (error) {
     const saved = await existingAssignment(user);
     if (saved) return saved;
+    if (['permission-denied','already-exists','aborted'].includes(error.code) &&
+        (await fs.getDocFromServer(slot)).exists()) {
+      // Only remove a login created here after a definite rejection and two absent profiles.
+      if (createdHere && client.auth.currentUser?.uid === user.uid) {
+        await client.authSDK.deleteUser(user).catch(() => {});
+      }
+      throw occupiedLga();
+    }
     throw error;
   }
   const confirmed = await existingAssignment(user);
@@ -464,25 +497,30 @@ form.onsubmit = async event => {
   const delay = setTimeout(() => notice('Waiting for Firebase. Keep this page open while your registration is confirmed.','info'),12000);
   try {
     const {auth,authSDK} = await connect();
+    await checkAvailability();
     let credential;
+    let createdHere = false;
     try {
       credential = await authSDK.createUserWithEmailAndPassword(auth,address,password.value);
+      createdHere = true;
     } catch (error) {
       if (error.code !== 'auth/email-already-in-use') throw error;
       credential = await authSDK.signInWithEmailAndPassword(auth,address,password.value);
     }
-    const result = await saveOfficer(credential.user);
+    const result = await saveOfficer(credential.user,createdHere);
     const label = selectedLga.name + ' · ' + area.name + ' (' + selectedLga.code + ')';
+    if (!result.enabled) throw problem('This officer account is disabled.');
     resetFields();
-    notice(result.enabled ? 'Your officer account is active for ' + label + '.' :
-      'Registration saved for ' + label + '. You can sign in once Super Admin enables your officer account.', 'success');
-    if (result.enabled) {
-      const link = document.createElement('a');
-      link.href = 'index.html?role=lga_situation_room_officer';
-      link.textContent = 'Sign in to your LGA Situation Room';
-      $('agentNotice').append(link);
-    }
+    notice('Your officer account is active for ' + label + '.', 'success');
+    signInLink();
   } catch (error) {
+    if (error.code === 'portal/occupied') {
+      notice(error.message);
+      lga.setAttribute('aria-invalid','true');
+      lga.setAttribute('aria-describedby','agentNotice');
+      signInLink();
+      return;
+    }
     const errors = {
       'auth/invalid-email':'Check your email address.',
       'auth/operation-not-allowed':'Email and password registration is unavailable.',
