@@ -863,12 +863,35 @@ function readValue(v){
 function fields(data={}){return Object.fromEntries(Object.entries(data).map(([k,v])=>[k,readValue(v)]));}
 async function request(user,path,body,absent=false){
   if((await signedIn()).currentUser?.uid!==user.uid)throw Error('Sign in with the account that saved this evidence.');
-  const response=await fetch(root+path,{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await user.getIdToken(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(35000)});
+  const stage=path===':runQuery'?'check earlier submissions':
+    path===':commit'?'confirm this upload':'verify your assignment';
+  const retry=' Your draft is saved. Reconnect and tap Sync drafts.';
+  const token=await user.getIdToken();
+  let response;
+  try{
+    response=await fetch(root+path,{
+      method:body?'POST':'GET', cache:'no-store',
+      headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
+      body:body?JSON.stringify(body):undefined, signal:AbortSignal.timeout(35000)
+    });
+  }catch{
+    throw Error('Could not reach Firestore to '+stage+'.'+retry);
+  }
   if(absent&&response.status===404)return null;
   if(response.status===429)throw serviceLimit(response,path);
-  const data=await response.json();
-  if(!response.ok&&data.error?.status==='RESOURCE_EXHAUSTED')throw serviceLimit(response,path);
-  if(!response.ok)throw Error(data.error?.status==='PERMISSION_DENIED'?'Your account does not have permission for this evidence. It is still on the device.':data.error?.message||'The server could not confirm this request.');
+  // Firestore can wrap a failed streaming query in an array.
+  const data=await response.json().catch(()=>null);
+  const failure=Array.isArray(data)?data.find(row=>row?.error)?.error:data?.error;
+  if(failure?.status==='RESOURCE_EXHAUSTED')throw serviceLimit(response,path);
+  if(response.status===401||failure?.status==='UNAUTHENTICATED'){
+    throw Error('Sign in again with the same ward account, then tap Sync drafts.');
+  }
+  if(response.status===403||failure?.status==='PERMISSION_DENIED'){
+    throw Error('Firestore denied permission to '+stage+'. Your draft is saved on this device.');
+  }
+  if(!response.ok||failure||!data){
+    throw Error('Firestore could not '+stage+'.'+retry);
+  }
   return data;
 }
 function serviceLimit(response,path){
@@ -922,7 +945,18 @@ async function verify(registrationDocuments){
 async function prior(user,d){
   const filters=Object.entries({...d.scope,...d.match}).map(([k,v])=>({fieldFilter:{field:{fieldPath:k},op:'EQUAL',value:value(v)}}));
   const result=await request(user,':runQuery',{structuredQuery:{from:[{collectionId:d.table}],where:{compositeFilter:{op:'AND',filters}},limit:1}});
-  return result.find(r=>r.document)?.document;
+  if(!Array.isArray(result)||!result.some(row=>row?.document||row?.readTime)){
+    throw Error('The submission check was interrupted. Your draft is saved. Tap Sync drafts again.');
+  }
+  return result.find(row=>row?.document)?.document;
+}
+function sameReceipt(receipt,d,media){
+  if(!receipt||receipt.name!==database+'/documents/'+d.table+'/'+d.id)return false;
+  const saved=fields(receipt.fields);
+  const stored=saved.media||saved;
+  return Object.entries({...d.scope,...d.match}).every(([k,v])=>saved[k]===v)
+    && !!media.cloudinaryUrl && stored.cloudinaryUrl===media.cloudinaryUrl
+    && stored.cloudinaryPublicId===media.cloudinaryPublicId;
 }
 function mediaUrl(m,type){return typeof m?.secure_url==='string'&&m.secure_url.startsWith('https://res.cloudinary.com/hjdnytcb/'+type+'/upload/')&&m.resource_type===type&&m.public_id;}
 async function transfer(j,meta,key,p,s,onProgress,user){
@@ -980,8 +1014,10 @@ async function send(j,key,owner,s,onProgress,registrationDocuments,receiptStatus
   const lookup=confirmedAbsent?null:await prior(user,d);
   const getMedia=async()=>JSON.parse(decoder.decode(await unseal(key,j.media,j.id+'/media')));
   if(lookup){
-    const old=fields(lookup.fields),url=old.media?.cloudinaryUrl||old.cloudinaryUrl;
-    if(j.media&&lookup.name.endsWith('/'+d.id)&&url===(await getMedia()).cloudinaryUrl){await finishJob(j);return;}
+    if(j.media&&sameReceipt(lookup,d,await getMedia())){
+      await finishJob(j);
+      return;
+    }
     j.status='Already submitted online · review local copy';await checkpoint(j);return;
   }
   if(!j.media)await transfer(j,meta,key,p,s,onProgress,user);
@@ -992,8 +1028,21 @@ async function send(j,key,owner,s,onProgress,registrationDocuments,receiptStatus
   const timestamps=Object.keys(body).filter(k=>k==='createdAt'||k==='updatedAt');
   for(const k of timestamps)delete body[k];
   const write={update:{name:database+'/documents/'+d.table+'/'+d.id,fields:Object.fromEntries(Object.entries(body).map(([k,v])=>[k,value(v)]))},currentDocument:{exists:false},updateTransforms:timestamps.map(fieldPath=>({fieldPath,setToServerValue:'REQUEST_TIME'}))};
-  const result=await request(user,':commit',{writes:[write]});
-  if(!result.commitTime||!result.writeResults?.[0]?.updateTime)throw Error('The server receipt could not be confirmed. Tap Upload file again to check it.');
+  try{
+    const result=await request(user,':commit',{writes:[write]});
+    if(!result.commitTime||!result.writeResults?.[0]?.updateTime){
+      throw Error('Upload confirmation was interrupted. Your draft is saved. Tap Sync drafts again.');
+    }
+  }catch(error){
+    // A phone may lose the response after Firestore has accepted the create.
+    // Check the exact assignment and media before retiring the encrypted draft.
+    if(error.code==='field/service-limit'||!navigator.onLine)throw error;
+    const receipt=await prior(user,d).catch(checkError=>{
+      if(checkError.code==='field/service-limit')throw checkError;
+      throw error;
+    });
+    if(!sameReceipt(receipt,d,media))throw error;
+  }
   await finishJob(j);
 }
   return {signedIn, assignmentForSetup, verify, send};

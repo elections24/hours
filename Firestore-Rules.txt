@@ -357,14 +357,27 @@ service cloud.firestore {
         );
     }
 
+    // Resolve the two profile documents once for each Ward receipt check.
     function canWardAgentReadWardEvidenceOfLoss(data) {
-      return isActiveWardCollationAgent()
-        && data.agentUid == request.auth.uid
-        && data.stateCode == wardStateCode(request.auth.uid)
-        && data.lgaCode == wardLgaCode(request.auth.uid)
-        && data.wardCode == wardAgentCode(request.auth.uid)
-        && data.candidateId == wardCandidateId(request.auth.uid)
-        && data.electionType == wardElectionType();
+      let uid = request.auth.uid;
+      let account = hasUserDoc(uid) ? userData(uid) : {};
+      let profile = hasAgentDoc(uid) ? agentData(uid) : account;
+      let ward = wardEvidenceCode(profile, 'wardCode',
+        wardEvidenceCode(account, 'wardCode', ''));
+
+      return profile.get('agentRole', account.get('agentRole', ''))
+          in ['ward_collation_agent', 'ward_collation']
+        && profile.get('active', false) == true
+        && profile.get('status', '') == 'active'
+        && ward is string && ward != ''
+        && data.agentUid == uid
+        && data.wardCode == ward
+        && data.stateCode == wardEvidenceCode(profile, 'stateCode',
+          wardEvidenceCode(account, 'stateCode', ''))
+        && data.lgaCode == wardEvidenceCode(profile, 'lgaCode',
+          wardEvidenceCode(account, 'lgaCode', ''))
+        && data.candidateId == profile.get('candidateId', account.get('candidateId', ''))
+        && data.electionType == profile.get('electionType', account.get('electionType', ''));
     }
 
     // ==========================================
@@ -1791,6 +1804,12 @@ service cloud.firestore {
       )
       && canCreateWardEvidenceOfLoss(request.resource.data);
 
+      allow read: if signedIn() && !isRegionalRoomOfficer()
+        && (
+          isSuperAdmin()
+          || canWardAgentReadWardEvidenceOfLoss(resource.data)
+        );
+
       allow read: if !isRegionalRoomOfficer()
         && signedIn()
         && resource.data.documentType in [
@@ -1810,12 +1829,6 @@ service cloud.firestore {
         && resource.data.documentType == 'WARD_EC8B_EFORM'
         && resource.data.schemaVersion in [2, 3]
         && manualFormAssignment(resource.data, request.auth.uid, false);
-
-      allow read: if !isRegionalRoomOfficer()
-        && (
-          isSuperAdmin()
-          || canWardAgentReadWardEvidenceOfLoss(resource.data)
-        );
 
       allow update, delete: if isSuperAdmin();
     }
