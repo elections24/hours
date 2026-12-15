@@ -4,7 +4,7 @@
  * or assignment changes. Configure corresponding Firestore rules before adding a role.
  * Expects the EC8A and EC8B record formats used by the reporting dashboards.
  */
-export function createLiveCollation({scopeDepth,fields,geoTables,onSnapshot,scoped,figures,combined,ordered,matchAreas,invalidate}){
+export function createLiveCollation({scopeDepth,fields,geoTables,onSnapshot,scoped,figures,combined,ordered,matchAreas,invalidate,normalizeResult=r=>r}){
   if(!Number.isInteger(scopeDepth)||scopeDepth<0||scopeDepth>3)throw Error('Invalid collation scope.');
   // Each retained document has one owner (a ward) and one version in the local ledger.
   // Only wards touched by a Firestore change are rebuilt.
@@ -217,7 +217,7 @@ export function createLiveCollation({scopeDepth,fields,geoTables,onSnapshot,scop
           const d=change.doc,id=kind+':'+d.id,prior=docWard.get(id);
           if(prior){book.get(prior)?.docs.delete(id);docWard.delete(id);touched.add(prior)}
           if(change.type==='removed')continue;
-          const r={...d.data(),id:d.id};
+          const r=normalizeResult({...d.data(),id:d.id});
           if(!required.every(k=>r[k]===base[k])||
              (r.status&&r.status!=='submitted')||!fields.slice(0,kind==='A'?4:3).every(k=>typeof r[k]==='string'&&r[k].trim()))continue;
           const key=JSON.stringify(fields.slice(0,3).map(k=>r[k]));

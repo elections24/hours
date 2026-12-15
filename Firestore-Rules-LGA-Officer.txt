@@ -2612,6 +2612,65 @@ service cloud.firestore {
         );
     }
 
+
+    // LGA officers may view requests and incident history only in their assignment.
+    function lgaOfficerFeed(d) {
+      return signedIn()
+        && regionalRoomRole() == 'lga_situation_room_officer'
+        && regionalRoomRead(d);
+    }
+
+    // A linked LGA may have legacy document IDs while newer units use INEC IDs.
+    // Only the verified registration code can identify the second exact ID pair.
+    function linkedUnitFeed(d) {
+      let p = stateRoomProfile();
+      let g = p.get('geography', {});
+      let code = p.get('inecCode', '');
+      return p.get('registrationSource','') == 'room_lga_linked_v1'
+        && p.get('agentRole','') == 'lga_situation_room_officer'
+        && code.matches('[0-9]{2}/[0-9]{2}')
+        && code == g.inecCode
+        && g.stateCode == p.assignedScope.stateCode && g.lgaCode == p.assignedScope.lgaCode
+        && activeStateRoom(p) && p.electionType == 'presidential'
+        && d.electionType == 'presidential' && d.candidateId == p.candidateId
+        && d.stateCode == 'INEC_' + code[0:2]
+        && d.lgaCode == 'INEC_' + lgaKey(code)
+        && officerLocation(g);
+    }
+
+    match /ec8aResults/{linkedUnit} {
+      allow read: if signedIn() && linkedUnitFeed(resource.data);
+    }
+    match /evidenceUploads/{linkedUnit} {
+      allow read: if signedIn() && linkedUnitFeed(resource.data);
+    }
+    match /pollingUnitReports/{linkedUnit} {
+      allow read: if signedIn() && linkedUnitFeed(resource.data);
+    }
+    match /voteBuyingAlerts/{linkedUnit} {
+      allow read: if signedIn() && linkedUnitFeed(resource.data);
+    }
+    match /backupRequests/{roomRequest} {
+      allow read: if signedIn() && (linkedUnitFeed(resource.data) || lgaOfficerFeed(resource.data));
+    }
+
+    match /pollingUnitIncidentReports/{roomIncident} {
+      allow read: if signedIn() && (linkedUnitFeed(resource.data) || lgaOfficerFeed(resource.data));
+    }
+
+    match /wardBackupRequests/{roomRequest} {
+      allow read: if lgaOfficerFeed(resource.data);
+    }
+
+    match /lgaBackupRequests/{state}/elections/{election}/candidates/{candidate}/requests/{roomRequest} {
+      allow read: if lgaOfficerFeed({
+        'stateCode': state,
+        'electionType': election,
+        'candidateId': candidate,
+        'lgaCode': resource.data.lgaCode
+      });
+    }
+
     match /ec8aResults/{roomRecord} {
       allow read: if signedIn()
         && (
