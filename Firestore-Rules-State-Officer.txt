@@ -2662,6 +2662,26 @@ service cloud.firestore {
 
 
     // LGA officers may view requests and incident history only in their assignment.
+    // Use only the assigned state or its directory-verified INEC identifier.
+    function stateUnitFeed(d) {
+      let p = stateRoomProfile();
+      let code = d.stateCode is string && d.stateCode.matches('INEC_(0[1-9]|[12][0-9]|3[0-7])')
+        ? d.stateCode[5:7] : '';
+      let assigned = wardEvidenceCode(p, 'stateCode', '');
+      return regionalRoomRole() == 'state_situation_room_officer'
+        && activeStateRoom(p) && p.get('electionType','') == 'presidential'
+        && d.electionType == 'presidential' && d.candidateId == p.candidateId
+        && wardEvidenceHasText(assigned)
+        && (d.stateCode == assigned || (
+          code != '' && !assigned.matches('INEC_[0-9]{2}') &&
+          stateRecordMatches({
+            'state': stateDirectoryName(code),
+            'stateCode': assigned,
+            'inecCode': code
+          })
+        ));
+    }
+
     function lgaOfficerFeed(d) {
       return signedIn()
         && regionalRoomRole() == 'lga_situation_room_officer'
@@ -2687,23 +2707,23 @@ service cloud.firestore {
     }
 
     match /ec8aResults/{linkedUnit} {
-      allow read: if signedIn() && linkedUnitFeed(resource.data);
+      allow read: if signedIn() && (stateUnitFeed(resource.data) || linkedUnitFeed(resource.data));
     }
     match /evidenceUploads/{linkedUnit} {
-      allow read: if signedIn() && linkedUnitFeed(resource.data);
+      allow read: if signedIn() && (stateUnitFeed(resource.data) || linkedUnitFeed(resource.data));
     }
     match /pollingUnitReports/{linkedUnit} {
-      allow read: if signedIn() && linkedUnitFeed(resource.data);
+      allow read: if signedIn() && (stateUnitFeed(resource.data) || linkedUnitFeed(resource.data));
     }
     match /voteBuyingAlerts/{linkedUnit} {
-      allow read: if signedIn() && linkedUnitFeed(resource.data);
+      allow read: if signedIn() && (stateUnitFeed(resource.data) || linkedUnitFeed(resource.data));
     }
     match /backupRequests/{roomRequest} {
-      allow read: if signedIn() && (linkedUnitFeed(resource.data) || lgaOfficerFeed(resource.data));
+      allow read: if signedIn() && (stateUnitFeed(resource.data) || linkedUnitFeed(resource.data) || lgaOfficerFeed(resource.data));
     }
 
     match /pollingUnitIncidentReports/{roomIncident} {
-      allow read: if signedIn() && (linkedUnitFeed(resource.data) || lgaOfficerFeed(resource.data));
+      allow read: if signedIn() && (stateUnitFeed(resource.data) || linkedUnitFeed(resource.data) || lgaOfficerFeed(resource.data));
     }
 
     match /wardBackupRequests/{roomRequest} {
@@ -2716,6 +2736,11 @@ service cloud.firestore {
         'electionType': election,
         'candidateId': candidate,
         'lgaCode': resource.data.lgaCode
+      });
+      allow read: if signedIn() && stateUnitFeed({
+        'stateCode': state,
+        'electionType': election,
+        'candidateId': candidate
       });
     }
 
