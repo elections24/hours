@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5138">
+<title>THE EYES | National Situation Room Officer Registration</title>
+<meta name="referrer" content="no-referrer">
+<style>
+:root {
+  --green: #0b5138;
+  --ink: #17382d;
+  --muted: #51695e;
+  --line: #d9e5de;
+  --gold: #e6b740;
+  font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: #f2f7f4; min-height: 100vh }
+h1,h2,p { margin: 0 }
+h1 { font-size: clamp(1.55rem, 4vw, 2rem); letter-spacing: -.04em; line-height: 1.2 }
+h2 { font-size: 1.1rem; letter-spacing: -.02em; line-height: 1.3; padding-left: 12px; border-left: 3px solid #d4a22c; margin-bottom: 18px }
+p { font-size: .91rem; color: var(--muted); margin-top: 8px }
+.brand { display: flex; align-items: center; gap: 13px; text-align: left }
+.brand b { display: block; letter-spacing: .15em; font-size: 1.18rem; font-weight: 850 }
+.brand small { display: block; text-wrap: balance; font-size: .76rem; opacity: .9 }
+.mark { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 15px; background: var(--green); flex: none }
+.mark::before, .mark::after { content: ""; grid-area: 1 / 1 }
+.mark::before { width: 23px; height: 23px; border: 2px solid #fff; border-radius: 80% 0; transform: rotate(45deg) }
+.mark::after { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--gold); box-sizing: border-box; background: radial-gradient(circle,#fff 3px,transparent 3.5px) }
+.panel { background: white; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 40px #1233220a }
+header { color: white; background: var(--green) }
+.bar, main { width: min(900px, 100%); margin: auto; padding-inline: 24px }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 82px }
+.bar .mark { background: #ffffff0f; border: 1px solid #ffffff33 }
+main { padding-block: 32px 50px }
+#agentForm { margin-top: 22px; padding: 0 clamp(18px, 4vw, 32px) }
+fieldset { padding: 0; border: 0; margin: 0; min-width: 0 }
+.section { padding: 26px 0; border-bottom: 1px solid #e3ebe6 }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 22px }
+.election { display: grid; grid-template-columns: 1fr 2fr; gap: 14px 22px; margin: 0 }
+.election dt { color: var(--muted); font-size: .84rem; font-weight: 600 }
+.election dd { color: var(--green); font-size: 1rem; font-weight: 700; margin: 4px 0 0; overflow-wrap: anywhere }
+label { display: block; min-width: 0; font-weight: 650; font-size: .88rem }
+input,button { font: inherit }
+input { display: block; margin-top: 7px; width: 100%; min-width: 0; min-height: 47px; font-size: 1rem;
+  background: white; border: 1px solid #c2d3c9; border-radius: 9px; padding: 10px 12px; font-weight: 400; color: var(--ink) }
+input:focus { border-color: #147954; outline: 3px solid #d6eee3 }
+button { min-height: 46px; padding: 10px 20px; border-radius: 10px; border: 1px solid transparent; font-weight: 700; font-size: .94rem; cursor: pointer }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+button:disabled { cursor: default; opacity: .62 }
+.primary { color: white; background: var(--green) }
+.primary:enabled:hover { background: #126747 }
+.secondary { color: var(--green); background: #eff5f1; border-color: #d4e2d9 }
+.secondary:hover { background: #e2eee7 }
+.actions { display: flex; gap: 12px; padding-block: 22px }
+.notice { font-size: .92rem; color: #963c24; background: #fff2e9; padding: 13px 15px; border-radius: 10px; margin-top: 18px; overflow-wrap: anywhere }
+.notice:empty { display: none }
+.notice.success { color: var(--green); background: #e1f4e9 }
+.notice.success a { display: block; width: fit-content; margin-top: 8px; padding: 10px 0; color: inherit; font-weight: 700 }
+.notice.info { background: #eef4f8; color: #2c5066 }
+.notice.error div { margin-top: 4px; font-size: .88rem; font-variant-numeric: tabular-nums }
+.notice.error a { display: flex; width: fit-content; align-items: center; min-height: 44px; color: var(--green); font-weight: 700 }
+#agentPassword::placeholder { font-size: .9rem }
+@media (max-width: 620px) {
+  main,.bar { padding-inline: 14px }
+  .bar { min-height: 70px }
+  .bar .brand small { display: none }
+  .bar .mark { width: 44px; height: 44px; border-radius: 12px }
+  main { padding-block: 24px }
+  .grid, .election { grid-template-columns: minmax(0,1fr); gap: 15px }
+  .section { padding: 21px 0 }
+  .actions { gap: 9px; padding-block: 18px }
+  .actions button { padding-inline: 9px; flex: 1 }
+  .actions .primary { flex: 2 }
+  .panel { border-radius: 15px }
+}
+
+#agentNotice { scroll-margin-bottom:100px }
+#details:disabled{opacity:.8}
+.password-field{position:relative}
+.password-field input{padding-right:4.3rem}
+#showPassword{position:absolute;right:3px;top:3px;background:transparent;min-height:40px;color:var(--green);padding:6px 10px}
+</style>
+</head>
+<body>
+<div id="appView">
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div><b>THE EYES</b><small>Election Monitoring &amp; Reporting System</small></div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <h1>National Situation Room Officer Registration</h1>
+    <p id="intro">Use your private link to create your account. If you started earlier, use the same email and password.</p>
+    <noscript>Enable JavaScript to register officers.</noscript>
+    <form id="agentForm" class="panel" autocomplete="off">
+      <fieldset id="details" disabled>
+        <section class="section">
+          <dl class="election">
+            <div>
+              <dt>Election type</dt>
+              <dd id="electionType" data-code="presidential">Presidential Election</dd>
+            </div>
+            <div>
+              <dt>Candidate</dt>
+              <dd id="candidateName">PRESIDENT BOLA AHMED BOLA TINUBU</dd>
+            </div>
+            <div style="grid-column:1/-1">
+              <dt>Coverage</dt>
+              <dd>Nigeria · All 36 states and the FCT</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="section" id="officerFields" hidden>
+          <h2>Officer details</h2>
+          <div class="grid">
+            <label>Full name<input id="fullName" maxlength="150" required pattern=".*\S.*" autocomplete="name"></label>
+            <label>Username<input id="username" autocomplete="username" maxlength="80" required pattern=".*\S.*" autocapitalize="none" spellcheck="false"></label>
+            <label>Email address<input type="email" id="agentEmail" required autocomplete="email"></label>
+            <div><label for="agentPassword">Password</label><div class="password-field"><input type="password" id="agentPassword" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"><button id="showPassword" type="button" aria-controls="agentPassword" aria-label="Show password">Show</button></div></div>
+            <label>Phone number<input type="tel" id="phone" placeholder="08012345678" required maxlength="24" autocomplete="tel"></label>
+          </div>
+        </section>
+      </fieldset>
+      <div class="notice" id="agentNotice" role="status" aria-live="polite"></div>
+      <div class="actions" hidden>
+        <button class="primary" type="submit" id="createAgentBtn" disabled>Create Account</button>
+        <button class="secondary" type="reset" id="clearBtn">Clear</button>
+      </div>
+    </form>
+  </main>
+</div>
+<script type="module" id="portalModule">
+const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
+const $ = id => document.getElementById(id);
+const form = $('agentForm');
+const submit = $('createAgentBtn');
+const email = $('agentEmail');
+const password = $('agentPassword');
+
+const officerRole = 'national_situation_room_officer';
+let busy = false;
+let client;
+const invitationHash = '186b05f0eb96551128bd4207aeba314edc148a4e702d53575fce5ed148732e9e';
+let invitation = '';
+
+
+function notice(text, kind = 'error') {
+  $('agentNotice').className = 'notice ' + kind;
+  $('agentNotice').textContent = text;
+}
+
+function signInLink() {
+  const link = document.createElement('a');
+  link.href = new URL('index.html?role=' + officerRole,
+    location.protocol === 'file:' ? 'https://elections24.github.io/hours/' : location.href);
+  link.textContent = 'Sign in to THE EYES';
+  $('agentNotice').append(link);
+}
+
+function update() {
+  $('officerFields').hidden = !invitation;
+  form.querySelector('.actions').hidden = !invitation;
+  $('details').disabled = busy || !invitation;
+  $('clearBtn').disabled = busy;
+  submit.disabled = busy || !invitation;
+  submit.textContent = busy ? 'Registering…' : client?.auth.currentUser ? 'Retry registration' : 'Create Account';
+}
+
+function passwordVisibility(visible) {
+  password.type = visible ? 'text' : 'password';
+  $('showPassword').textContent = visible ? 'Hide' : 'Show';
+  $('showPassword').setAttribute('aria-label', $('showPassword').textContent + ' password');
+}
+$('showPassword').onclick = () => passwordVisibility(password.type === 'password');
+
+async function openInvitation() {
+  const key = new URLSearchParams(location.hash.slice(1)).get('invite') || '';
+  if (!window.crypto?.subtle) {
+    notice('Open the secure HTTPS link in your browser to register.');
+    return;
+  }
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+  const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
+  if (hash !== invitationHash) {
+    notice('Open the full private registration link sent to you, including the part after #invite=.');
+    signInLink();
+    return;
+  }
+  invitation = key;
+  update();
+}
+
+function finish(message, kind) {
+  invitation = '';
+  form.reset();
+  $('intro').hidden = true;
+  if (location.protocol === 'https:' || location.protocol === 'http:') {
+    history.replaceState(null, '', location.pathname);
+  }
+  notice(message, kind);
+  signInLink();
+}
+
+async function connect() {
+  if (client) return client;
+  const modules = Promise.all([
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+  ]);
+  // Limit the wait for the libraries only. Leave any submitted writes to Firebase.
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Loading timed out')), 15000);
+  });
+  const [appSDK, authSDK, fs] = await Promise.race([modules, timeout])
+    .catch(() => {
+      throw problem('Could not connect to Firebase. Switch to a working connection and try again. Your details are still on this page.');
+    })
+    .finally(() => clearTimeout(timer));
+  const app = appSDK.initializeApp(firebaseConfig, 'THE_EYES_NATIONAL_ROOM_OFFICER');
+  const auth = authSDK.initializeAuth(app, {persistence:authSDK.inMemoryPersistence});
+  const db = fs.initializeFirestore(app, {experimentalAutoDetectLongPolling:true});
+  client = {auth, authSDK, fs, db};
+  return client;
+}
+
+function problem(message) {
+  return Object.assign(new Error(message), {code:'portal/assignment'});
+}
+
+function active(record) {
+  return (record.active ?? true) === true && (record.status ?? 'active').toLowerCase() === 'active';
+}
+
+function safeId(value) {
+  return typeof value === 'string' && /^[^/]{1,512}$/.test(value) && !['.', '..'].includes(value);
+}
+
+async function read(table, key) {
+  if (!safeId(key)) throw problem('This assignment is missing a valid reference.');
+  const {db, fs} = client;
+  return (await fs.getDocFromServer(fs.doc(db, table, key))).data();
+}
+
+async function search(table, key, value) {
+  const {db, fs} = client;
+  const query = fs.query(fs.collection(db, table), fs.where(key, '==', value));
+  const snapshot = await fs.getDocsFromServer(query);
+  return snapshot.docs.map(doc => ({...doc.data(), id:doc.id}));
+}
+
+async function candidate() {
+  const rows = await search('candidates', 'electionType', 'presidential');
+  const names = new Set([$('candidateName').textContent, 'CHIEF BOLA AHMED TINUBU',
+    'PRESIDENT BOLA AHMED TINUBU', 'BOLA AHMED TINUBU']);
+  const known = rows.filter(c =>
+    names.has(String(c.candidateName ?? c.name ?? '').trim().replace(/\s+/g,' ').toUpperCase()));
+  if (!known.length) {
+    // The registration link is for this one fixed candidate.
+    const id = 'presidential__president-bola-ahmed-bola-tinubu';
+    return {candidateId:id,registrationCandidateId:id,candidateName:'PRESIDENT BOLA AHMED BOLA TINUBU',
+      electionType:'presidential',electionName:'Presidential Election'};
+  }
+  const matches = known.filter(active);
+  if (matches.length !== 1) throw problem('The active presidential candidate could not be identified.');
+  const c = matches[0];
+  return {candidateId:c.candidateId ?? c.id, candidateName:c.candidateName ?? c.name,
+    registrationCandidateId:c.id, electionType:'presidential', electionName:'Presidential Election'};
+}
+
+function phoneNumber() {
+  const number = $('phone').value.replace(/[\s()-]/g,'');
+  if (/^0[789]\d{9}$/.test(number)) return '+234' + number.slice(1);
+  if (/^\+?234[789]\d{9}$/.test(number)) return '+' + number.replace(/^\+/,'');
+  throw Object.assign(problem('Enter a Nigerian mobile number, for example 08012345678 or +2348012345678.'),{field:'phone'});
+}
+
+function validProfile(p, user) {
+  return p?.uid === user.uid && p.email === user.email && p.agentRole === officerRole &&
+    p.electionType === 'presidential' && p.role === 'agent' && p.candidateId &&
+    p.registrationSource === 'room_national_direct_v1' && p.invitationId === invitationHash &&
+    p.geography?.scopeLevel === 'national' && p.assignedScope?.scopeLevel === 'national';
+}
+
+async function existingAssignment(user) {
+  const [account, agent] = await Promise.all([read('users', user.uid), read('electionAgents', user.uid)]);
+  if (!account && !agent) return false;
+  if (!validProfile(account, user) || !validProfile(agent, user) ||
+      account.username !== agent.username || account.candidateId !== agent.candidateId) {
+    throw problem('This email already has a profile. Use the email for your national officer account.');
+  }
+  if (!active(account) || !active(agent)) throw problem('This account has been disabled.');
+  return true;
+}
+
+function taken() {
+  return Object.assign(new Error('This private link has already been used. If you registered, sign in with your original details.'),
+    {code:'portal/used'});
+}
+
+async function register(credentials) {
+  const {auth, authSDK, db, fs} = await connect();
+  const occupied = () => read('nationalOfficerOccupancy', invitationHash);
+  if (auth.currentUser && await existingAssignment(auth.currentUser)) return 'existing';
+  if (await occupied()) throw taken();
+  let created = false;
+  if (!auth.currentUser) {
+    const address = email.value.trim().toLowerCase();
+    try {
+      await authSDK.createUserWithEmailAndPassword(auth, address, password.value);
+      created = true;
+    } catch (error) {
+      if (error.code !== 'auth/email-already-in-use') throw error;
+      await authSDK.signInWithEmailAndPassword(auth, address, password.value);
+    }
+    password.value = '';
+    password.disabled = true;
+    passwordVisibility(false);
+    email.readOnly = true;
+  }
+  const user = auth.currentUser;
+  if (!created && await existingAssignment(user)) return 'existing';
+  const election = await candidate();
+  const profile = {
+    ...credentials, ...election, uid:user.uid, email:user.email, createdBy:user.uid,
+    agentRole:officerRole, role:'agent', agentRoleLabel:'National Situation Room Officer',
+    registrationSource:'room_national_direct_v1', invitationId:invitationHash,
+    status:'active', active:true,
+    geography:{scopeLevel:'national'}, assignedScope:{scopeLevel:'national'},
+    createdAt:fs.serverTimestamp(), updatedAt:fs.serverTimestamp()
+  };
+
+  // All four records must commit together. The private proof is separate from both profiles.
+  const batch = fs.writeBatch(db);
+  batch.set(fs.doc(db, 'users', user.uid), profile);
+  batch.set(fs.doc(db, 'electionAgents', user.uid), profile);
+  batch.set(fs.doc(db, 'nationalOfficerProof', user.uid), {invitation});
+  batch.set(fs.doc(db, 'nationalOfficerOccupancy', invitationHash), {claimed:true});
+  try {
+    await batch.commit();
+  } catch (error) {
+    if (await existingAssignment(user)) return 'existing';
+    if (['permission-denied','already-exists','aborted'].includes(error.code) && await occupied()) {
+      if (created && auth.currentUser?.uid === user.uid) await authSDK.deleteUser(user).catch(() => {});
+      throw taken();
+    }
+    throw error;
+  }
+  if (!await existingAssignment(user)) throw problem('Could not confirm both registration records. Retry with the same login.');
+  return 'created';
+}
+
+async function clear() {
+  if (client?.auth.currentUser) await client.authSDK.signOut(client.auth);
+  form.reset();
+  email.readOnly = false;
+  password.disabled = false;
+  passwordVisibility(false);
+  notice('');
+}
+$('clearBtn').onclick = async event => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  update();
+  try { await clear(); }
+  finally { busy = false; update(); }
+};
+
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (busy || !invitation) return;
+  busy = true;
+  update();
+  notice('Saving your national registration…','info');
+  try {
+    if (!navigator.onLine) throw problem('You’re offline. Reconnect to complete registration.');
+    const credentials = {
+      fullName:$('fullName').value.trim(), username:$('username').value.trim(), phone:phoneNumber()
+    };
+    const result = await register(credentials);
+    await clear();
+    finish(result === 'created' ?
+      'Registration successful. Your National Situation Room account is active. Sign in with your username, email and password.' :
+      'Your national officer account is already active. Sign in with your original details.', 'success');
+  } catch (error) {
+    if (error.code === 'portal/used') {
+      finish(error.message, 'error');
+      if (client?.auth.currentUser) await client.authSDK.signOut(client.auth);
+      return;
+    }
+    if (!client?.auth.currentUser) {
+      email.readOnly = false;
+      password.disabled = false;
+    }
+    const errors = {
+      'auth/user-disabled':'This login is disabled.',
+      'auth/invalid-email':'Check your email address.',
+      'auth/operation-not-allowed':'Email and password registration is unavailable.',
+      'auth/weak-password':'Choose a stronger password.',
+      'auth/invalid-credential':'Check your email and original password. You can also reset your password on the sign-in page.',
+      'auth/wrong-password':'Check your original password.',
+      'auth/too-many-requests':'Please wait a few minutes before trying again.',
+      'permission-denied':'Firestore could not authorise this registration. Check that you opened the latest private link and try again.',
+      'resource-exhausted':'Firebase is busy. Please try again later.'
+    };
+    const reason = error.code === 'portal/assignment' ? error.message :
+      errors[error.code] || 'Registration could not be confirmed. Check your connection and retry with the same details.';
+    notice(reason);
+    if (client?.auth.currentUser) {
+      const hint = document.createElement('div');
+      hint.textContent = 'Retry with this login or tap Clear to use another email.';
+      $('agentNotice').append(hint);
+    }
+    if (!error.field && (error.code === 'portal/assignment' || error.code === 'auth/invalid-credential')) signInLink();
+  } finally {
+    busy = false;
+    update();
+    $('agentNotice').scrollIntoView({block:'nearest'});
+  }
+};
+openInvitation().catch(() => notice('Reopen your full private link in a secure browser.'));
+</script>
+</body>
+</html>
