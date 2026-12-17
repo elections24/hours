@@ -1,0 +1,52 @@
+THE EYES  |  EC8A photo reader and E-form
+Polling unit and ward dashboards
+
+This package needs a Firebase deployment before the updated pages go live.
+It targets the election-8e790 project, the elections24.github.io site and its existing Cloudinary account. The two HTML files serve different roles.
+
+WHAT THE AGENT DOES
+
+Open Upload → Successful Election → Upload Form EC8A. Choose a clear photo of the complete sheet and tap Submit. After upload, the review screen opens automatically. A photo saved offline is processed after it syncs. Open Review EC8A E-form to continue.
+
+Compare the original to the proposed entries. Check the election, polling unit, party scores, ballot totals, date and officer. Fill any highlighted blanks, including real zeros. Explain corrections, complete the confirmation and check the review box. A confirmed election or polling unit mismatch blocks saving. If the image reader fails, the agent can retry or enter the figures manually after the server confirms the failure.
+
+Votes cast = valid party votes + rejected ballots.
+EC8A line 8 = votes cast + spoilt ballot papers.
+Ballot papers issued = unused papers + line 8.
+
+When votes cast exceed accredited voters the action changes to Send for ward review. The warning is a discrepancy for investigation. The system keeps the original photo and the confirmed E-form. The ward officer can open Over Voting for the unit and view the evidence. The existing situation room feeds treat these records as over_voting and exclude them from successful totals. A draft alone does not submit a result.
+
+ONE-TIME SETUP FOR THE PROJECT OWNER
+
+1. Back up the currently published Firestore rules and both HTML pages. Compare the included rules with the live rules. This package uses the saved Presidential National Situation Room rules as its baseline. Preserve any newer rules in your project.
+
+2. Use a test project first. For testing, point the polling unit and ward dashboard Firebase settings at that project and allow its test site origin in the callable's cors list in Firebase/functions/index.js. Use test officers, assignments and evidence. The production dashboard settings in this package target election-8e790.
+
+3. In Google Cloud, select the matching Firebase project. Confirm billing and access to Cloud Functions v2, Cloud Build, Cloud Run, Eventarc, Artifact Registry, Firestore and the Vertex AI API. Choose a runtime service account with the required Firestore data access and Vertex AI User permissions. The functions use the project's default application credentials. Restrict who can change the build source and run deployments.
+
+   The reader sends an image copy to Vertex AI in the global location. The default model is gemini-3.5-flash. Confirm model access and quota in that project before rollout. Set EC8A_MODEL in the functions environment to change to a compatible multimodal model. Allow the Cloudinary image transformation used in reader.js. Cloud processing and storage may incur charges. Keep service credentials out of the HTML and GitHub files.
+
+4. Browser deployment with Google Cloud Build
+
+   • Upload the Firebase folder with that exact capitalisation to the root of a controlled, private deployment repository. Keep Firebase/firebase.json separate from the existing pu-registration setup.
+   • In Google Cloud → Cloud Build → Triggers, connect the repository. Create a Manual invocation trigger for a protected branch. Choose Cloud Build configuration file and set its path to Firebase/cloudbuild.yaml.
+   • Choose a deployment service account authorised to deploy Firebase functions, use the runtime identity, configure the Firestore trigger and write build logs. Run the trigger from the console. The build runs the ballot tests and deploys the isolated ec8a-assistant codebase to the selected project.
+   • Verify readUploadedEc8a and ec8aAssistant in us-central1. The web app calls ec8aAssistant with the agent's Firebase ID token. If a deployment fails, check the build and function logs before continuing.
+
+5. Publish both files from GitHub/ at the existing dashboard paths in the hours site. Keep the filenames as provided. Verify access with the roles used on that site, then complete the rules switch in the same rollout window. Have agents reload the page.
+
+6. In Firebase → Firestore Database → Rules, apply the EC8A change. Under match /ec8aResults/{id}, remove only the old polling unit direct create allowance for formType EC8A-Polling-Unit. Keep canWardAgentCreateEc8b and the existing read permissions. If your baseline matches the package, the included firestore.rules already contains this change. Check for any additional direct client write allowances to ec8aResults. The backend owns ec8aScans and ec8aUnitReceipts. Keep those collections inaccessible to clients.
+
+7. Test the complete path in staging before production. An authorised test agent uploads the correct election and unit. Confirm that a new photo creates an ec8aScans draft, no final report appears until the agent confirms, and an ordinary result appears once in ec8aResults. Check a second unit where rejected ballots push votes cast above accreditation. Verify that it appears in ward review and the over-voting feed, with its original photo, and is excluded from successful forms. Check wrong-unit, blurry image, interrupted network, duplicate submit and unauthorised direct-write cases. Confirm the real handwriting against the photo.
+
+ROLLBACK AND VERIFICATION
+
+If rollback is needed, restore the matching saved dashboard pages and rules together, then disable the new photo trigger. Retain original evidence, audit records and results for review.
+
+The local checks used the supplied sheet's transcribed figures, a simulated image-reader response and simulated database operations. The 2024 Edo governorship example yielded 500 valid + 10 rejected = 510 cast, with 240 accredited and 270 excess. This example is for testing only. Live handwriting accuracy, Firebase permissions, Cloud Build deployment and phone behaviour require verification in the target environment.
+
+Setup references
+https://docs.cloud.google.com/build/docs/manually-build-code-source-repos
+https://firebase.google.com/docs/functions/organize-functions
+https://firebase.google.com/docs/functions/manage-functions
+https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/image-understanding
