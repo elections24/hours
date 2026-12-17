@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ 'sha256-MEmAXpBRti+0OMc60jlIHLCTeVnbv94tcO8wWMVizYI='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin">
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#08734f">
 <title>THE EYES | Polling Unit Agent Dashboard</title>
@@ -200,20 +203,6 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
 @media(max-width:650px){.agent-header .draft-nav{width:100%}}
 
 </style>
-<style>
-#ec8aForm [hidden]{display:none!important}
-#ec8aForm fieldset{border:0;padding:0;margin:0;min-width:0}
-#sheetPhotoLink{display:block;color:#115844;font-weight:700;margin:16px 0}
-#sheetPhoto{display:block;max-width:100%;max-height:48vh;border-radius:10px;margin:0 auto 12px;object-fit:contain}
-#sheetDetails,#sheetStatus,#sheetDifferences{color:#38554a;overflow-wrap:anywhere;line-height:1.55}
-#sheetOutcome{background:#eff7f4;color:#134a37;padding:14px;border-radius:12px;font-weight:650;line-height:1.55;margin-top:16px}
-#sheetOutcome.warning{background:#fff2de;color:#783d08}
-#ec8aForm .check-figure{background:#fff7e6;border:2px solid #af7010}
-#sheetReasonBox{margin:16px 0}
-#sheetReason{min-height:88px;width:100%}
-#ec8aForm .sheet-confirm{display:flex;gap:12px;align-items:flex-start;line-height:1.5;margin:20px 0}
-#ec8aForm #sheetConfirm{min-width:22px;width:22px;min-height:22px;height:22px;flex-shrink:0;accent-color:#085739;margin:2px 0 0}
-</style>
 </head>
 <body>
 <div class="app">
@@ -290,8 +279,8 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
 <section class="view-section" id="view-successful">
   <div class="role-label">Successful election</div><h1>Successful Election</h1>
   <div class="cards">
-    <div class="draft-wrapper"><button class="action-card" data-draft-key="ec8a" data-action="ec8a-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Form EC8A</strong><small>Upload a clear photo to fill the E-form automatically</small></span><span class="chevron">›</span></button></div>
-    <button class="action-card" data-open="ec8a-form"><span class="action-icon">☷</span><span class="action-text"><strong>Review EC8A E-form</strong><small>Check the scanned figures or enter them manually</small></span><span class="chevron">›</span></button>
+    <div class="draft-wrapper"><button class="action-card" data-draft-key="ec8a" data-action="ec8a-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Form EC8A</strong><small>Open the upload page, choose an EC8A photo, then submit</small></span><span class="chevron">›</span></button></div>
+    <button class="action-card" data-open="ec8a-form"><span class="action-icon">☷</span><span class="action-text"><strong>Fill E-Form</strong><small>Open the digital EC8A polling-unit form</small></span><span class="chevron">›</span></button>
     <div class="draft-wrapper"><button class="action-card" data-draft-key="video" data-action="video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong></span><span class="chevron">›</span></button></div>
     <div class="draft-wrapper"><button class="action-card" data-draft-key="duplicate" data-action="duplicate-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Duplicate Copy</strong><small>Open the upload page, choose a duplicate copy, then submit</small></span><span class="chevron">›</span></button></div>
   </div>
@@ -319,22 +308,11 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
       <div class="context-item"><small>Candidate</small><strong id="ec8aCandidate">—</strong></div>
     </div>
   </div>
-  <form id="ec8aForm">
-    <fieldset>
-    <section class="panel" aria-labelledby="sheetTitle">
-      <h2 id="sheetTitle">Check the original EC8A</h2>
-      <p id="sheetStatus" role="status">Checking uploaded sheets…</p>
-      <p id="sheetDetails"></p>
-      <a id="sheetPhotoLink" target="_blank" rel="noopener noreferrer" hidden>
-        <img id="sheetPhoto" alt="Uploaded polling unit EC8A result sheet">Open full photo
-      </a>
-      <button type="button" id="sheetRetry" class="btn secondary" hidden>Retry reading</button>
-      <div id="sheetOutcome" aria-live="polite"></div>
-    </section>
+  <form method="post" id="ec8aForm">
     <div class="panel">
       <h2>Ballot accounting</h2>
       <div class="form-grid">
-        <div class="field"><label for="ec8aVoters">Registered voters</label><input id="ec8aVoters" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="ec8aVoters">Number of voters</label><input id="ec8aVoters" type="number" min="0" step="1" value="0" required></div>
         <div class="field"><label for="ec8aAccredited">Number of accredited voters</label><input id="ec8aAccredited" type="number" min="0" step="1" value="0" required></div>
         <div class="field"><label for="ec8aIssued">Number of ballot papers issued to the polling unit</label><input id="ec8aIssued" type="number" min="0" step="1" value="0" required></div>
         <div class="field"><label for="ec8aUnused">Number of unused ballot papers</label><input id="ec8aUnused" type="number" min="0" step="1" value="0" required></div>
@@ -342,7 +320,6 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
         <div class="field"><label for="ec8aRejected">Number of rejected ballots</label><input id="ec8aRejected" type="number" min="0" step="1" value="0" required></div>
         <div class="field"><label for="ec8aUsed">Total number of used ballot papers</label><input id="ec8aUsed" type="number" readonly value="0"></div>
         <div class="field"><label for="ec8aValid">Total valid votes</label><input id="ec8aValid" type="number" readonly value="0"></div>
-        <div class="field"><label for="ec8aCast">Votes cast (valid + rejected)</label><input id="ec8aCast" type="number" readonly></div>
       </div>
       <div class="notice" id="ec8aAccountingNotice"></div>
     </div>
@@ -363,20 +340,11 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
         <div class="field"><label for="ec8aOfficer">Name of Presiding Officer</label><input id="ec8aOfficer" required placeholder="Enter presiding officer's name"></div>
         <div class="field"><label for="ec8aSignature">Presiding Officer signature / confirmation</label><input id="ec8aSignature" required placeholder="Type name as confirmation"></div>
         <div class="field"><label for="ec8aDate">Form date</label><input id="ec8aDate" type="date" required></div>
-        <div class="field"><label>Report status</label><input id="ec8aStatus" readonly></div>
+        <div class="field"><label>Report status</label><input value="Successful Election" readonly></div>
       </div>
-      <div class="field" id="sheetReasonBox" hidden>
-        <p id="sheetDifferences"></p>
-        <label for="sheetReason">Explain the differences from the scanned figures</label>
-        <textarea id="sheetReason" minlength="5" maxlength="500" aria-describedby="sheetDifferences"></textarea>
-      </div>
-      <label class="sheet-confirm"><input type="checkbox" id="sheetConfirm" required>
-        I checked the election, polling unit, ballot figures and party scores against the original EC8A.
-      </label>
       <div class="form-actions"><button class="btn" id="saveEc8aBtn" type="submit">Save EC8A</button></div>
       <div class="notice" id="ec8aNotice"></div>
     </div>
-  </fieldset>
   </form>
 </section>
 
@@ -384,7 +352,7 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
   <div class="role-label">INEC polling unit form</div>
   <h1>Form EC40G (PU)</h1>
   <p class="subtitle">Record of election not held/cancelled at polling unit level.</p>
-  <form id="ovEc8aForm">
+  <form method="post" id="ovEc8aForm">
     <div class="panel" style="border-top:5px solid var(--green)">
       <div style="text-align:center;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px">
         <div style="font-weight:900;color:var(--green);font-size:clamp(16px,4vw,22px);letter-spacing:.3px">INDEPENDENT NATIONAL ELECTORAL COMMISSION</div>
@@ -491,7 +459,7 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
   <div class="role-label">Digital incident reporting</div>
   <h1>Violence E-Form</h1>
   <p class="subtitle">Record violence, threats or disruption affecting your assigned polling unit.</p>
-  <form id="violenceForm">
+  <form method="post" id="violenceForm">
     <div class="panel" style="border-top:5px solid #a52d2d">
       <div style="text-align:center;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px">
         <div style="font-weight:900;color:#a52d2d;font-size:clamp(16px,4vw,22px);letter-spacing:.3px">THE EYES</div>
@@ -554,7 +522,7 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
 <section class="view-section" id="view-upload-report">
   <div class="role-label">Polling unit</div><h1>Election Status</h1>
   <div class="panel"><h2>Update election status</h2>
-    <form id="reportForm"><div class="form-grid">
+    <form method="post" id="reportForm"><div class="form-grid">
       <div class="field"><label for="reportCategory">Election stage</label><select id="reportCategory" required><option value="">Select election stage</option><option>Opening of Polls</option><option>Accreditation</option><option>Voting Process</option><option>Vote Counting</option><option>Result Announcement</option><option>Closing of Polls</option></select></div>
       <div class="field"><label for="reportTime">Observation time</label><input id="reportTime" type="datetime-local" required></div>
     </div><div class="form-actions"><button class="btn" id="stageSendOnce" type="submit">Save election status</button></div><div class="notice" role="status" id="reportNotice"></div></form>
@@ -564,7 +532,7 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
 <section class="view-section" id="view-backup">
   <div class="role-label">Field assistance</div><h1>Backup request</h1>
   <div class="panel"><h2>Request response support</h2>
-  <form id="backupForm"><div class="form-grid">
+  <form method="post" id="backupForm"><div class="form-grid">
     <div class="field full"><label for="backupDetails">Request details</label><textarea id="backupDetails" required placeholder="Describe the issue, current situation, and support needed…"></textarea></div>
     <div class="field full"><label for="backupPhone">Your phone number (for the Ward Collation Agent to contact you)</label><input id="backupPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="64" required placeholder="Enter your active phone number"></div>
     <div class="field full"><label for="backupOpenedAt">Time request opened</label><input id="backupOpenedAt" type="text" readonly aria-readonly="true" value="Waiting for request page to open…"></div>
@@ -574,7 +542,7 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
 <section class="view-section" id="view-vote-alert">
   <div class="role-label">Incident reporting</div><h1>Vote buying alert</h1><p class="subtitle">Submit a factual report of suspected vote buying or inducement.</p>
   <div class="panel"><h2>Suspected vote buying</h2><p class="desc">Report only what you directly observed or what was reported to you. Clearly distinguish firsthand observation from hearsay. Do not confront suspected individuals.</p>
-  <form id="alertForm"><div class="form-grid">
+  <form method="post" id="alertForm"><div class="form-grid">
     <div class="field"><label for="alertType">Observation type</label><select id="alertType" required><option value="">Select type</option><option>Cash or money distribution</option><option>Distribution of gifts or goods</option><option>Promise of reward or benefit</option><option>Other suspected inducement</option></select></div>
     <div class="field"><label for="alertTime">Time observed</label><input id="alertTime" type="datetime-local" required></div>
     <div class="field"><label for="alertSource">Source of information</label><select id="alertSource" required><option>Direct observation</option><option>Reported by another person</option></select></div>
@@ -1767,7 +1735,6 @@ function watchElectionStatus(uid) {
 onAuthStateChanged(auth,async user=>{$('headerAgentName').textContent='';activeRegistration?.close();activeRegistration=null;resetDrafts();
   stopElectionStatus();
   uploadState?.stops.forEach(stop=>stop());uploadState=null;
-  clearEc8a();
   savedStage = "Loading…";
   $("reportForm").reset();
   if(!user){navigationUid = "";window.location.replace("index.html");return}
@@ -1831,7 +1798,7 @@ function receiptItem(collectionName, row) {
   if(collectionName==='backupRequests')return 'backup';
   if(collectionName==='voteBuyingAlerts')return 'vote-alert';
   if(collectionName==='pollingUnitReports' && Array.from($('reportCategory').options).some(o=>o.value && o.value===row.category))return 'upload-report';
-  if(collectionName==='ec8aResults' && ['successful_election','over_voting'].includes(row.reportType) && row.formType==='EC8A-Polling-Unit')return 'ec8a-form';
+  if(collectionName==='ec8aResults' && row.reportType==='successful_election' && row.formType==='EC8A-Polling-Unit')return 'ec8a-form';
   if(row.category==='over_voting_ec40g_pu' && row.reportType==='over_voting')return 'ov-ec8a-form';
   if(row.category==='violence_ec40g_pu' && row.reportType==='violence')return 'violence-eform';
 }
@@ -1883,7 +1850,7 @@ function hasCurrentEvidenceReceipt(scope,key){
 addEventListener('offline',()=>{if(uploadState)uploadState.evidenceSnapshot=false;});
 function watchUploads(uid){
   const scope={agentUid:uid,electionType:currentAgent.electionType,candidateId:agentCandidateId(),stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,pollingUnitCode:assignment.pollingUnitCode};
-  const state={uid,scope,formEdits:new Set(),stops:[],saved:new Map(),busy:new Set(),errors:new Set(),legacy:new Set()};
+  const state={uid,scope,stops:[],saved:new Map(),busy:new Set(),errors:new Set(),legacy:new Set()};
   uploadState=state;
   const filters=Object.entries(scope).map(([k,v])=>where(k,'==',v));
   for(const name of ['evidenceUploads','ec8aResults','pollingUnitReports','pollingUnitIncidentReports','backupRequests','voteBuyingAlerts']){
@@ -1892,19 +1859,13 @@ function watchUploads(uid){
       if(state!==uploadState)return;
       if(name==='evidenceUploads')state.evidenceSnapshot=navigator.onLine&&!snapshot.metadata.fromCache&&!snapshot.metadata.hasPendingWrites;
       if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
-      if(name==='evidenceUploads'){
-        state.photos=snapshot.docs.filter(d=>receiptItem(name,d.data())==='ec8a')
-          .sort((a,b)=>Number(/^pu-[a-f0-9]{64}$/.test(b.id))-Number(/^pu-[a-f0-9]{64}$/.test(a.id))||a.id.localeCompare(b.id));
-      }
       const keys=new Set(snapshot.docs.map(d=>receiptItem(name,d.data())).filter(Boolean));
       if(legacy)state.legacy=keys;else state.saved.set(name,keys);
       state.errors.delete(name);paintUploads();
-      syncSheet(state);
     },()=>{
       if(state!==uploadState || legacy)return;
       if(name==='evidenceUploads')state.evidenceSnapshot=false;
       state.errors.add(name);paintUploads();
-      if(name==='evidenceUploads')text('sheetStatus','Unable to check EC8A uploads. Reconnect and reload the dashboard.');
     }));
   }
   paintUploads();
@@ -2124,8 +2085,6 @@ async function submitSharedEvidence(){
     transferredEvidence.delete(original);
     if(current() && activeEvidenceKey===key)configureEvidence(key);
     report('Submitted successfully.');
-    if(key==='ec8a' && current() && history.state?.path?.at(-1)==='evidence-upload' &&
-       activeEvidenceKey===key && !state.saved.get('ec8aResults')?.has('ec8a-form'))showView('ec8a-form');
   }catch(error){report(error.code==='permission-denied'?'You do not have permission to save this evidence.':error.message||'Could not save this evidence. Retry.');}
   finally{finishItem(state,key);}
 }
@@ -2163,227 +2122,31 @@ function numberToWords(value){
   return chunks.join(" ").toUpperCase();
 }
 function renderPartyRows(){
-  $("ec8aPartyRows").innerHTML=partyCodes.map((party,i)=>`<tr><td>${i+1}</td><td><strong>${party}</strong></td><td><input type="number" min="0" step="1" value="0" required data-party-votes="${party}" aria-label="${party} votes"></td><td class="words" data-party-words="${party}">ZERO</td><td><input type="text" data-party-agent="${party}" aria-label="${party} polling agent name"></td></tr>`).join("");
+  $("ec8aPartyRows").innerHTML=partyCodes.map((party,i)=>`<tr><td>${i+1}</td><td><strong>${party}</strong></td><td><input type="number" min="0" step="1" value="0" data-party-votes="${party}" aria-label="${party} votes"></td><td class="words" data-party-words="${party}">ZERO</td><td><input type="text" data-party-agent="${party}" aria-label="${party} polling agent name"></td></tr>`).join("");
+  $("ec8aPartyRows").querySelectorAll("[data-party-votes]").forEach(input=>input.addEventListener("input",updateEc8aTotals));
   updateEc8aTotals();
 }
-const ballotInputs={
-  voters:'ec8aVoters', accreditedVoters:'ec8aAccredited', ballotPapersIssued:'ec8aIssued',
-  unusedBallotPapers:'ec8aUnused', spoiltBallotPapers:'ec8aSpoilt', rejectedBallots:'ec8aRejected'
-};
-const partyInput=party=>document.querySelector('[data-party-votes="'+party+'"]');
-const readFigure=input=>input.value!=='' && Number.isSafeInteger(input.valueAsNumber) &&
-  input.valueAsNumber>=0 && input.valueAsNumber<=9999999 ? input.valueAsNumber : null;
-function clearEc8a(){
-  $('sheetDifferences').textContent='';
-  $('ec8aForm').reset();
-  $('sheetPhoto').removeAttribute('src');
-  $('sheetPhotoLink').removeAttribute('href');
-  $('sheetPhotoLink').hidden=true;
-  $('sheetRetry').hidden=true;
-  $('sheetDetails').textContent='';
-  $('sheetStatus').textContent='Checking uploaded sheets…';
-  $('ec8aNotice').className='notice';
-  $('ec8aNotice').textContent='';
-  $('sheetReasonBox').hidden=true;
-  $('sheetReason').required=false;
-  $('sheetConfirm').checked=false;
-  for(const input of $('ec8aForm').querySelectorAll('input'))input.classList.remove('check-figure');
-  $('saveEc8aBtn').dataset.idleText='Save EC8A';
-  $('ec8aForm').querySelector('fieldset').disabled=false;
-  updateEc8aTotals();
-}
-async function callAssistant(state,data){
-  if(!navigator.onLine)throw Error('You are offline. Reconnect to continue. Your entries are still here.');
-  const user=auth.currentUser;
-  if(state!==uploadState||state.uid!==user?.uid)throw Error('Your sign-in changed. Reopen the dashboard.');
-  const deviceId=localStorage.getItem(deviceStorageKey(user.uid));
-  if(!deviceId)throw Error('Please reopen the dashboard on your registered phone.');
-  const token=await user.getIdToken();
-  const response=await fetch('https://us-central1-'+firebaseConfig.projectId+'.cloudfunctions.net/ec8aAssistant',{
-    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-    body:JSON.stringify({data:{...data,deviceId}}),signal:AbortSignal.timeout(125000)
-  });
-  const body=await response.json().catch(()=>null);
-  if(!body)throw Error('The EC8A service could not confirm this request. Retry after reconnecting.');
-  if(!response.ok||body.error||!body.result){
-    throw Error(body.error?.message||'The EC8A service is unavailable. Retry shortly.');
-  }
-  return body.result;
-}
-function applyDraft(sheet,draft){
-  sheet.draft=draft;
-  $('sheetConfirm').checked=false;
-  for(const [name,id] of Object.entries(ballotInputs)){
-    if(!sheet.edited.has($(id)))$(id).value=draft[name]??'';
-  }
-  for(const party of partyCodes){
-    const input=partyInput(party);
-    if(!sheet.edited.has(input))input.value=draft.votes[party]??'';
-  }
-  if(!sheet.edited.has($('ec8aDate')))$('ec8aDate').value=draft.date;
-  if(!sheet.edited.has($('ec8aOfficer')))$('ec8aOfficer').value=draft.officer;
-  $('sheetDetails').textContent=[
-    draft.serial?'Serial '+draft.serial:'',
-    draft.unitCode?'Sheet PU '+draft.unitCode:'Check the PU code on the photo',
-    'Valid votes on sheet '+(draft.totalValidVotes??'unclear'),
-    'Used papers on sheet '+(draft.totalUsedBallotPapers??'unclear')
-  ].filter(Boolean).join(' · ');
-  const wrongElection=draft.electionType && draft.electionType!=='unknown'&&draft.electionType!==currentAgent.electionType;
-  const wrongUnit=sheet.code&&draft.unitCode&&sheet.code!==draft.unitCode;
-  sheet.mismatch=!!(wrongElection||wrongUnit);
-  $('sheetStatus').textContent=wrongElection?'Election mismatch. This sheet is for a different election.':
-    wrongUnit?'Polling unit mismatch. The assigned code is '+sheet.code+'.':
-    'Compare each figure with the photo. Enter any missing figures, including zeros.';
-  if(sheet.mismatch)$('sheetStatus').textContent+=' Submission is blocked. Report the mismatch to your ward officer.';
-  if(!sheet.mismatch&&(!draft.electionType||draft.electionType==='unknown'||!sheet.code||!draft.unitCode)){
-    $('sheetStatus').textContent+=' Check the election and unit manually.';
-  }
-}
-async function requestScan(state,retry=false){
-  const sheet=state.sheet;
-  if(!sheet?.id||sheet.reading||state!==uploadState)return;
-  sheet.reading=true;
-  sheet.waiting=true;
-  $('sheetRetry').hidden=true;
-  $('sheetConfirm').checked=false;
-  $('sheetStatus').textContent='Reading the EC8A photo…';
-  updateEc8aTotals();
-  const current=()=>state===uploadState&&state.sheet===sheet&&auth.currentUser?.uid===state.uid;
-  try{
-    const start=Date.now();
-    while(current()){
-      const result=await callAssistant(state,{action:'scan',sourceId:sheet.id,retry});
-      if(!current())return;
-      retry=false;
-      if(result.status==='reading'){
-        if(Date.now()-start>110000)throw Error('Still processing.');
-        await new Promise(resolve=>setTimeout(resolve,3500));
-        continue;
-      }
-      if(result.status==='ready'){
-        sheet.code=result.assignedCode||sheet.code;
-        applyDraft(sheet,result.draft);
-        if(result.check?.excess>0 && !sheet.mismatch){
-          $('sheetDetails').textContent+=' · Initial photo check shows '+result.check.excess+' possible excess votes.';
-        }
-        if(result.check?.totalsDisagree){
-          $('sheetDetails').textContent+=' The party scores and written total differ. Check both on the original.';
-        }
-      }else if(result.status==='failed'){
-        $('sheetStatus').textContent='Automatic reading failed. Check the original, then enter the figures manually or retry.';
-        $('sheetRetry').hidden=false;
-      }else throw Error('Incomplete response.');
-      sheet.waiting=false;
-      break;
-    }
-  }catch(error){
-    if(!current())return;
-    $('sheetStatus').textContent='Could not confirm the photo check. Reconnect and tap Retry. Your entries are still here.';
-    $('sheetRetry').hidden=false;
-  }finally{
-    sheet.reading=false;
-    if(current())updateEc8aTotals();
-  }
-}
-function syncSheet(state){
-  if(state!==uploadState||!state.saved.has('ec8aResults')||state.photos===undefined)return;
-  if(state.saved.get('ec8aResults').has('ec8a-form')){
-    $('ec8aForm').querySelector('fieldset').disabled=true;
-    return;
-  }
-  const photo=state.photos[0];
-  const id=photo?.id||'';
-  if(state.sheet?.id===id)return;
-  const previous=state.sheet;
-  if(previous?.id)clearEc8a();
-  const sheet=state.sheet={id,edited:previous?.id?new Set():state.formEdits,code:displayUnitCode,waiting:!!id};
-  if(!photo){
-    $('sheetStatus').textContent='Upload the EC8A photo for automatic entry or complete this form manually.';
-    updateEc8aTotals();
-    return;
-  }
-  const url=photo.data().cloudinaryUrl;
-  if(typeof url==='string'&&url.startsWith('https://res.cloudinary.com/hjdnytcb/image/upload/')){
-    $('sheetPhoto').src=url;
-    $('sheetPhotoLink').href=url;
-    $('sheetPhotoLink').hidden=false;
-  }
-  for(const input of $('ec8aForm').querySelectorAll('input[type=number]:not([readonly])')){
-    if(!sheet.edited.has(input))input.value='';
-  }
-  requestScan(state);
-}
-$('sheetRetry').onclick=()=>{if(uploadState)requestScan(uploadState,true)};
-$('ec8aForm').addEventListener('input',e=>{
-  if(e.target.id==='sheetConfirm')return;
-  (uploadState?.sheet?.edited||uploadState?.formEdits)?.add(e.target);
-  $('sheetConfirm').checked=false;
-  updateEc8aTotals();
-});
+function readNum(id){return Math.max(0,Number($(id).value)||0)}
 function updateEc8aTotals(){
-  const sheet=uploadState?.sheet;
-  const draft=sheet?.draft;
-  const accounting={};
-  const changes=[];
-  const incomplete=[];
-  function read(input,expected,label){
-    const value=readFigure(input);
-    const changed=value!=null&&expected!=null&&value!==expected;
-    if(changed)changes.push(label+' ('+expected+' → '+value+')');
-    if(value===null)incomplete.push(label);
-    input.classList.toggle('check-figure',changed||(value===null&&!!sheet?.id));
-    return value;
-  }
-  for(const [name,id] of Object.entries(ballotInputs)){
-    accounting[name]=read($(id),draft?.[name],document.querySelector('label[for="'+id+'"]').textContent);
-  }
-  const parties=partyCodes.map(party=>{
-    const votes=read(partyInput(party),draft?.votes[party],party);
-    const words=votes===null?'':numberToWords(votes);
-    document.querySelector('[data-party-words="'+party+'"]').textContent=words;
-    return {party,votes,votesInWords:words,pollingAgentName:document.querySelector('[data-party-agent="'+party+'"]').value.trim()};
-  });
-  const valid=parties.every(r=>r.votes!==null)?parties.reduce((s,r)=>s+r.votes,0):null;
-  const {rejectedBallots:rejected,accreditedVoters:accredited,spoiltBallotPapers:spoilt}=accounting;
-  const cast=valid!==null&&rejected!==null?valid+rejected:null;
-  const used=cast!==null&&spoilt!==null?cast+spoilt:null;
-  const excess=cast!==null&&accredited!==null?Math.max(0,cast-accredited):0;
-  text('ec8aPartyTotal',valid??'—');
-  text('ec8aPartyTotalWords',valid===null?'—':numberToWords(valid));
-  $('ec8aValid').value=valid??'';
-  $('ec8aUsed').value=used??'';
-  $('ec8aCast').value=cast??'';
-  if(draft?.totalValidVotes!=null&&valid!==null&&valid!==draft.totalValidVotes)changes.push('Valid votes ('+draft.totalValidVotes+' → '+valid+')');
-  if(draft?.totalUsedBallotPapers!=null&&used!==null&&used!==draft.totalUsedBallotPapers)changes.push('Used papers ('+draft.totalUsedBallotPapers+' → '+used+')');
-  $('sheetReasonBox').hidden=!changes.length;
-  $('sheetReason').required=!!changes.length;
-  text('sheetDifferences',changes.length?'Different from the scan — '+changes.join(', '):'');
-  const issues=[];
-  if(incomplete.length)issues.push('Check '+incomplete.length+' missing or invalid figure(s).');
-  if(accounting.voters!==null&&accredited>accounting.voters)issues.push('Accredited voters exceed registered voters.');
-  if(used!==null&&accounting.unusedBallotPapers!==null&&accounting.ballotPapersIssued!==null&&
-    used+accounting.unusedBallotPapers!==accounting.ballotPapersIssued)issues.push('Issued papers must equal unused + spoilt + rejected + valid.');
-  if(sheet?.mismatch)issues.push('The photo and assignment do not match.');
-  const alert=excess?'Potential over-voting. '+cast+' votes cast − '+accredited+' accredited = '+excess+' excess. Send for ward review.':
-    incomplete.length?'Check the highlighted entries.':cast+' votes cast · '+accredited+' accredited.';
-  const msg=!sheet?'Checking uploaded sheets…':sheet.waiting?'Waiting for the photo check.':[alert,...issues].join(' ');
-  notice('ec8aAccountingNotice',msg,!!(excess||issues.length));
-  text('sheetOutcome',msg);
-  $('sheetOutcome').classList.toggle('warning',!!(excess||issues.length));
-  $('ec8aStatus').value=sheet?.waiting||issues.length?'Check required':excess?'Potential over-voting':'Ready for confirmation';
-  const btn=$('saveEc8aBtn');
-  btn.dataset.idleText=excess?'Send for ward review':'Save EC8A';
-  if(!itemStatus('ec8a-form'))btn.textContent=btn.dataset.idleText;
-  return {accounting,parties,issues,excess};
+  let total=0;
+  partyCodes.forEach(p=>{const v=Math.max(0,Number(document.querySelector(`[data-party-votes="${p}"]`)?.value)||0);total+=v;const w=document.querySelector(`[data-party-words="${p}"]`);if(w)w.textContent=numberToWords(v)});
+  $("ec8aPartyTotal").textContent=String(total);$("ec8aPartyTotalWords").textContent=numberToWords(total);
+  const valid=total,rejected=readNum("ec8aRejected"),used=valid+rejected;
+  $("ec8aValid").value=String(valid);$("ec8aUsed").value=String(used);
+  const warnings=[];
+  if(readNum("ec8aAccredited")>readNum("ec8aVoters"))warnings.push("Accredited voters cannot exceed the number of voters.");
+  if(readNum("ec8aIssued")<readNum("ec8aUnused")+readNum("ec8aSpoilt")+used)warnings.push("Issued ballot papers are fewer than unused + spoilt + used ballot papers.");
+  if(valid>readNum("ec8aAccredited"))warnings.push("Total valid votes exceed accredited voters.");
+  const n=$("ec8aAccountingNotice");if(warnings.length){n.textContent=warnings.join(" ");n.className="notice show error"}else{n.textContent="Ballot totals are currently consistent.";n.className="notice show"}
 }
-
+["ec8aVoters","ec8aAccredited","ec8aIssued","ec8aUnused","ec8aSpoilt","ec8aRejected"].forEach(id=>$(id).addEventListener("input",updateEc8aTotals));
 function prepareEc8a(){
   text("ec8aHeading",first(currentAgent?.electionName,electionNames[currentAgent?.electionType],"Election"));
   text("ec8aElection",first(currentAgent?.electionName,electionNames[currentAgent?.electionType]));
   text("ec8aState",assignment.state);
   text("ec8aLgaWard",[assignment.lga,assignment.ward].filter(Boolean).join(" / "));
   text("ec8aPollingUnit",assignment.pollingUnit);
-  text("ec8aPollingCode",displayUnitCode||assignment.pollingUnitCode);
+  text("ec8aPollingCode",assignment.pollingUnitCode);
   text("ec8aCandidate",first(currentAgent?.candidateName,"Not assigned"));
 }
 renderPartyRows();
@@ -2566,43 +2329,37 @@ $("ovEc8aForm").addEventListener("submit",async event=>{
 
 $("ec8aForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  const state=uploadState;
-  const sheet=state?.sheet;
-  if(!sheet||sheet.waiting||state.errors.has('evidenceUploads')||!state.evidenceSnapshot){
-    notice('ec8aNotice','The photo check needs a connection. Wait for it to finish or retry reading the photo.',true);
-    return;
+  if(!currentUser||!currentAgent){notice("ec8aNotice","Agent profile is not ready. Please sign in again.",true);return}
+  updateEc8aTotals();
+  if(!agentCandidateId()||!assignment.stateCode||!assignment.lgaCode||!assignment.wardCode||!assignment.pollingUnitCode){
+    notice("ec8aNotice","Your account is missing its candidate or complete polling-unit assignment. Contact the Super Admin before submitting.",true);return;
   }
-  const {accounting,parties,issues}=updateEc8aTotals();
-  if(issues.length){
-    notice('ec8aNotice',issues.join(' '),true);
-    return;
-  }
-  const input={
-    action:'submit',sourceId:sheet.id,scope:state.scope,assisted:!!sheet.draft,
-    confirmed:$('sheetConfirm').checked,reason:$('sheetReasonBox').hidden?'':$('sheetReason').value.trim(),
-    accounting,parties,certification:{
-      presidingOfficerName:$('ec8aOfficer').value.trim(),
-      signatureConfirmation:$('ec8aSignature').value.trim(),
-      formDate:$('ec8aDate').value
-    }
+  const validVotes=readNum("ec8aValid"),accredited=readNum("ec8aAccredited"),voters=readNum("ec8aVoters");
+  const issued=readNum("ec8aIssued"),unused=readNum("ec8aUnused"),spoilt=readNum("ec8aSpoilt"),rejected=readNum("ec8aRejected"),used=readNum("ec8aUsed");
+  if(accredited>voters||validVotes>accredited||issued<unused+spoilt+used){notice("ec8aNotice","Please correct the ballot-accounting inconsistencies before saving.",true);return}
+  const parties=partyCodes.map(p=>({party:p,votes:Number(document.querySelector(`[data-party-votes="${p}"]`).value)||0,votesInWords:numberToWords(document.querySelector(`[data-party-votes="${p}"]`).value),pollingAgentName:document.querySelector(`[data-party-agent="${p}"]`).value.trim()}));
+  const payload={
+    formType:"EC8A-Polling-Unit",reportType:"successful_election",reportStatus:"Successful Election",
+    agentUid:currentUser.uid,userId:currentUser.uid,fullName:first(currentProfile?.fullName,currentAgent?.fullName,currentUser.displayName,""),
+    email:first(currentProfile?.email,currentAgent?.email,currentUser.email,""),role:"polling_unit_agent",agentRole:"polling_unit_agent",
+    electionType:first(currentAgent.electionType,""),electionName:first(currentAgent.electionName,electionNames[currentAgent.electionType],""),
+    candidateId:agentCandidateId(),candidateName:agentCandidateName(),
+    geography:{...assignment},stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,pollingUnitCode:assignment.pollingUnitCode,
+    state:assignment.state,lga:assignment.lga,ward:assignment.ward,pollingUnit:assignment.pollingUnit,
+    ballotAccounting:{voters,accreditedVoters:accredited,ballotPapersIssued:issued,unusedBallotPapers:unused,spoiltBallotPapers:spoilt,rejectedBallots:rejected,totalUsedBallotPapers:used,totalValidVotes:validVotes},
+    partyResults:parties,certification:{presidingOfficerName:$("ec8aOfficer").value.trim(),signatureConfirmation:$("ec8aSignature").value.trim(),formDate:$("ec8aDate").value},
+    status:"submitted",createdAt:serverTimestamp()
   };
-  if(!beginItem('ec8a-form'))return;
-  const fields=$('ec8aForm').querySelector('fieldset');
-  fields.disabled=true;
-  notice('ec8aNotice','Checking and saving the result…');
+  const state=beginItem("ec8a-form");if(!state)return;
+  const btn=$("saveEc8aBtn");btn.disabled=true;btn.textContent="Saving…";
   try{
-    const result=await callAssistant(state,input);
+    await saveItem(state,"ec8a-form","ec8aResults",payload);
     if(state!==uploadState)return;
-    state.saved.get('ec8aResults').add('ec8a-form');
-    const message=result.reportType==='over_voting'
-      ? 'Sent for ward review. '+result.excess+' excess vote(s). Excluded from successful totals.'
-      : 'EC8A submitted successfully.';
-    notice('ec8aNotice',message);
+    notice("ec8aNotice","Submitted successfully.",false);
   }catch(error){
-    if(state!==uploadState)return;
-    fields.disabled=state.saved.get('ec8aResults')?.has('ec8a-form')||false;
-    notice('ec8aNotice',fields.disabled?'EC8A submission received.':error.message||'Unable to confirm submission. Reconnect and retry.',!fields.disabled);
-  }finally{finishItem(state,'ec8a-form');}
+    console.error("EC8A save failed:",error);
+    notice("ec8aNotice",error.code==="permission-denied"?"Firebase denied this save. The Firestore rules must explicitly permit authorised polling-unit agents to create candidate- and polling-unit-scoped ec8aResults records.":"Could not save EC8A: "+(error.message||"Please try again."),true);
+  }finally{finishItem(state,"ec8a-form");}
 });
 
 function attachIncident(formId,noticeId,collectionName,kind,extra){

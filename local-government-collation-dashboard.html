@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ 'sha256-vBPjjDGJqq87nB/ajAR+kTLzP5FVOVH4vBYlAKRNWOY='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin">
+
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#08734f">
 <title>THE EYES | Local Government Collation Dashboard</title>
@@ -255,7 +258,7 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
 </head>
 <body>
 <section id="loginView" class="login-wrap">
- <form id="loginForm" class="login">
+ <form method="post" id="loginForm" class="login">
   <div class="brand">◉ THE EYES <small>Election Monitoring &amp; Reporting System</small></div>
   <h1>Local Government Collation</h1><p class="sub">Sign in with the Local Government Collation Agent account created by the Super Admin.</p>
   <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="username" required></div>
@@ -303,7 +306,7 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
     </div>
     <div class="lga-backup">
       <div id="lgaBackupPanel" class="panel" hidden>
-        <form id="sendStateBackup">
+        <form method="post" id="sendStateBackup">
         <label for="lgaBackupText">Write a backup request</label>
         <textarea id="lgaBackupText" rows="5" maxlength="2000" required placeholder="Describe the support you need and the location." aria-describedby="lgaBackupHint"></textarea>
         <small class="muted" id="lgaBackupHint">Your State Collation Agent will receive this request.</small>
@@ -340,7 +343,7 @@ header.agent-header{display:block!important;height:auto;min-height:0;padding:0!i
    </section>
    <section class="view" id="view-submit">
     <div class="eyebrow">Final LGA collation</div><h1>Submit LGA Collation</h1><p class="sub">Create a separate Local Government record referencing the ward collations selected for this election. Original ward and polling-unit records remain unchanged.</p>
-    <form id="lgaForm" class="panel">
+    <form method="post" id="lgaForm" class="panel">
      <div class="grid2">
       <div class="field"><label for="collationDate">Collation date *</label><input id="collationDate" type="date" required></div>
       <div class="field"><label for="reviewStatus">Review status *</label><select id="reviewStatus" required><option value="reviewed">Reviewed</option><option value="provisional">Provisional</option><option value="final">Final</option></select></div>
@@ -2018,7 +2021,7 @@ function showUploadAction(action){
     '<div id="uploadLines">'+lineInputs(successful)+'</div><button class="btn secondary" type="button" data-add>Add ward entry</button>'+
     '<div class="upload-fields"><label>Collation officer’s name<input name="officer" maxlength="160"></label><label>Remarks<textarea name="remarks" rows="2" maxlength="2000"></textarea></label></div>':
     '<label>Choose '+(action==='video'?'a video':'a photo or PDF')+'<input type="file" name="file" accept="'+(action==='video'?'video/*,.mp4,.m4v,.mov,.webm,.3gp,.mkv':'image/*,application/pdf,.pdf')+'" required></label>';
-  uploadPanel.innerHTML='<form class="panel upload-entry"><fieldset class="upload-controls">'+content+
+  uploadPanel.innerHTML='<form method="post" class="panel upload-entry"><fieldset class="upload-controls">'+content+
     '<button class="btn" type="submit">'+(eform?'Save '+formName+' E-Form':'Upload file')+'</button></fieldset><p role="status" class="upload-feedback"></p></form>';
   if(!eform){const button=uploadPanel.querySelector('[type=submit]');button.dataset.draftKey=uploadGroup+'/'+action;button.dataset.draftSubmit='';}
   if(eform)updateLines();

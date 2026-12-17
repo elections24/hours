@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#08734f">
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ 'sha256-G/C3XxGk1c9+Ms7OMifqGfu+qeZ92G96e2NBVBburts='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#08734f">
 <title>THE EYES | Ward Collation Dashboard</title>
 <style>
 :root{--app-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--g:#08734f;--gd:#07543b;--mint:#eaf5ef;--bg:#f3f7f5;--ink:#20372d;--muted:#74847b;--line:#e1eae5;--white:#fff;--gold:#dcae43;--red:#b42318;--shadow:0 4px 18px #163b2910}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--app-font)}button,input,textarea,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}.app{min-height:100vh;display:flex}.sidebar{width:250px;flex:0 0 250px;background:#fff;border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column}.brand{font-weight:900;letter-spacing:2px;color:var(--g);font-size:19px;display:flex;align-items:center;gap:10px;margin:0 0 25px}.mark{width:34px;height:34px;border-radius:10px;background:var(--mint);display:grid;place-items:center}.rolebox{padding:14px;background:#f8faf9;border:1px solid var(--line);border-radius:13px;margin-bottom:20px}.rolebox small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px}.rolebox strong{font-size:13px}.rolebox p{font-size:11px;color:var(--muted);line-height:1.5;margin:7px 0 0}.nav{display:grid;gap:6px}.nav button{border:0;background:transparent;text-align:left;padding:12px;border-radius:10px;color:#607168;font-weight:650;font-size:13px}.nav button.active,.nav button:hover{background:var(--mint);color:var(--g)}.sidefoot{margin-top:auto;color:#9aa69f;font-size:10px;line-height:1.6}.main{min-width:0;flex:1}.topbar{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;gap:12px}.topbar strong{font-size:14px}.topright{display:flex;align-items:center;gap:12px}.pill{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--g);background:var(--mint);padding:8px 11px;border-radius:30px}.content{max-width:1500px;margin:auto;padding:28px}.view{display:none}.view.active{display:block}.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#69917b;font-weight:800}h1{font-size:34px;letter-spacing:-1px;margin:8px 0}.sub{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 22px}.assigned{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin-bottom:18px}.assigned h2{font-size:17px;margin:0 0 6px}.assigned p{font-size:12px;color:var(--muted);margin:0}.geo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:15px}.geo div,.stat{background:#f8faf9;border:1px solid #edf1ee;border-radius:10px;padding:11px;min-width:0}.geo small,.stat small{display:block;font-size:10px;color:var(--muted);margin-bottom:6px}.geo b{font-size:12px;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.stat{background:#fff;padding:16px;box-shadow:var(--shadow)}.stat strong{font-size:25px;display:block;line-height:1.2}.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;margin-top:16px;box-shadow:var(--shadow);min-width:0}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.panel h2{font-size:16px;margin:0}.muted{color:var(--muted);font-size:11px;line-height:1.6}.btn{border:0;border-radius:9px;background:var(--g);color:white;padding:10px 14px;font-size:12px;font-weight:750}.btn:hover{background:var(--gd)}.btn.secondary{background:#edf5f0;color:var(--g)}.btn:disabled{opacity:.55;cursor:not-allowed}.filters{display:flex;gap:9px;flex-wrap:wrap}.filters input,.filters select,.field input,.field textarea{border:1px solid var(--line);border-radius:9px;padding:10px;background:#fbfcfb;color:var(--ink);min-width:0}.filters input{flex:1;min-width:180px}.tablewrap{overflow:auto;width:100%}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #edf1ee;font-size:11px;vertical-align:top}th{font-size:10px;color:#718178;text-transform:uppercase;letter-spacing:.6px;background:#fafcfb;position:sticky;top:0}td strong{font-size:12px}.tag{display:inline-block;border-radius:30px;padding:5px 8px;background:#eef6f1;color:#17603f;font-size:10px;font-weight:700}.tag.warn{background:#fff5e5;color:#98600a}.tag.bad{background:#fff0ef;color:#a52c25}.empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}.notice{display:none;padding:12px;border-radius:9px;background:#edf7f0;color:#17603f;font-size:12px;line-height:1.5;margin-top:12px;white-space:pre-wrap}.notice.show{display:block}.notice.error{background:#fff0ef;color:#a52c25}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-size:11px;font-weight:750;margin-bottom:6px}.field input,.field textarea{width:100%}.field textarea{min-height:95px;resize:vertical}.field.full{grid-column:1/-1}.checkrow{display:flex;align-items:center;gap:9px;font-size:12px;margin:10px 0}.source-list{display:grid;gap:9px}.source-item{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.source-item strong{font-size:12px}.source-item p{font-size:11px;color:var(--muted);margin:5px 0 0;line-height:1.5}.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#eef6f1,#f7faf8)}.login{width:min(420px,100%);background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 15px 45px #123b2414}.login h1{font-size:25px}.login .field{margin:13px 0}.login .btn{width:100%;padding:13px}.loginbrand{font-weight:900;color:var(--g);letter-spacing:2px}.footer{padding:22px 0;color:#9aa69f;font-size:10px}.modal{position:fixed;inset:0;background:#0b2018a8;z-index:80;display:none;align-items:center;justify-content:center;padding:18px}.modal.show{display:flex}.modalbox{background:#fff;border-radius:15px;width:min(800px,100%);max-height:88vh;overflow:auto;padding:20px}.modalhead{display:flex;justify-content:space-between;gap:12px;align-items:center}.modalhead h2{font-size:17px;margin:0}.xbtn{border:0;background:#f1f5f2;border-radius:8px;padding:8px 11px}.detailgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}.detailgrid div{background:#f8faf9;padding:11px;border-radius:9px}.detailgrid .wide{grid-column:1/-1}.detailgrid small{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}.detailgrid b{font-size:12px;overflow-wrap:anywhere}.evidence-context-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.evidence-context-grid>div{display:flex;align-items:center;gap:12px;min-width:0}.evidence-context-grid small{flex:0 0 auto;margin:0;min-width:76px}.evidence-context-grid b{min-width:0}.agent-contact-card{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#f8faf9;border:1px solid #edf1ee;border-radius:12px;padding:16px;margin:14px 0}.agent-contact-name{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}.agent-contact-name small{color:var(--muted);font-size:11px}.agent-contact-name b{font-size:14px;overflow-wrap:anywhere}.agent-call-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--g);color:#fff;text-decoration:none;border:0;border-radius:30px;min-width:104px;padding:12px 20px;flex:0 0 auto;box-shadow:0 3px 9px #08734f30;font-size:13px;font-weight:800}.agent-call-button svg{width:18px;height:18px;fill:currentColor}.agent-phone-unavailable{font-size:11px;color:var(--muted);font-weight:700}.evidence-link{color:var(--g);font-weight:700;text-decoration:none}
@@ -385,7 +388,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 </section>
 <section class="view" id="view-backup-request">
   <h1>Backup Request</h1>
-  <form id="wardBackupForm" class="panel backup-compose">
+  <form method="post" id="wardBackupForm" class="panel backup-compose">
     <div class="backup-recipient"><small>Send to</small><strong id="backupRecipient">Assigned local government collation agent</strong></div>
     <label for="backupMessage">What support does your ward need?</label>
     <textarea id="backupMessage" rows="6" maxlength="2000" required aria-describedby="backupHelp backupLength"
@@ -446,7 +449,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 <section class="view" id="view-ward-loss-ec8b-upload">
 <div class="eyebrow">SUCCESSFUL WARD COLLATION · EC8B</div><h1>UPLOAD FORM EC8B</h1>
 <p class="sub">Choose a clear photograph of the completed ward EC8B. You can preview it before uploading.</p>
-<form class="panel ward-loss-form" id="wardEc8bEvidenceTemplate" data-document-type="WARD_EC8B" data-evidence-category="ec8b_evidence_of_loss">
+<form method="post" class="panel ward-loss-form" id="wardEc8bEvidenceTemplate" data-document-type="WARD_EC8B" data-evidence-category="ec8b_evidence_of_loss">
 <div class="readonly-context"><strong>Assigned ward details</strong><span id="wardEc8bContext">Loading your assigned state, LGA and ward…</span></div>
 <div class="formgrid">
 <div class="field"><label for="wardEc8bElectionType">Election type</label><input id="wardEc8bElectionType" name="electionType" type="text" readonly placeholder="Loaded from agent assignment"></div>
@@ -461,7 +464,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 <section class="view" id="view-ward-loss-ec8b-eform">
 <div class="eyebrow">Successful Ward Collation</div><h1>Fill EC8B E-Form</h1>
 <p class="sub">Review the polling units in your ward. Reported EC8A figures fill in automatically. Edit a figure to record the value on the ward collation form.</p>
-<form id="manualEc8b" class="panel ec-paper">
+<form method="post" id="manualEc8b" class="panel ec-paper">
 <fieldset id="ec8bEntry" aria-label="Ward EC8B">
 <div id="ec8bSheetHead"></div>
 <div class="ec-scroll ec-results" role="region" tabindex="0" aria-label="EC8B polling unit results">
@@ -478,7 +481,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 <section class="view" id="view-ward-loss-duplicate">
 <div class="eyebrow">SUCCESSFUL WARD COLLATION</div><h1>DUPLICATE EC8B COPY</h1>
 <p class="sub">Submit the duplicate physical copy separately from the main Ward EC8B form. This template accepts an image or PDF copy.</p>
-<form class="panel ward-loss-form" id="wardEc8bDuplicateTemplate" data-document-type="WARD_EC8B_DUPLICATE" data-evidence-category="ec8b_duplicate_evidence">
+<form method="post" class="panel ward-loss-form" id="wardEc8bDuplicateTemplate" data-document-type="WARD_EC8B_DUPLICATE" data-evidence-category="ec8b_duplicate_evidence">
 <div class="readonly-context"><strong>Assigned ward details</strong><span id="wardEc8bDuplicateContext">Loading your assigned state, LGA and ward…</span></div>
 <div class="formgrid">
 <div class="field"><label for="wardEc8bDuplicateElection">Election type</label><input id="wardEc8bDuplicateElection" name="electionType" type="text" readonly placeholder="Loaded from agent assignment"></div>
@@ -492,7 +495,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 </section>
 <section class="view" id="view-successful-ec8b">
 <div class="eyebrow">SUCCESSFUL WARD COLLATION</div><h1>UPLOAD FORM EC8B</h1>
-<form id="wardEc8bForm" class="panel ward-evidence-form" data-outcome="successful" data-kind="ec8b">
+<form method="post" id="wardEc8bForm" class="panel ward-evidence-form" data-outcome="successful" data-kind="ec8b">
 <div class="field"><label for="file-successful-ec8b">Choose a file</label>
 <input id="file-successful-ec8b" name="evidence" type="file" accept="image/*,.pdf" required></div>
 <button class="btn" data-draft-submit data-draft-variant="ec8b-photo" data-draft-key="successful/ec8b" type="submit">Upload file</button>
@@ -502,7 +505,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 </form></section>
 <section class="view" id="view-successful-duplicate">
 <div class="eyebrow">SUCCESSFUL WARD COLLATION</div><h1>UPLOAD DUPLICATE COPY</h1>
-<form class="panel ward-evidence-form" data-outcome="successful" data-kind="duplicate">
+<form method="post" class="panel ward-evidence-form" data-outcome="successful" data-kind="duplicate">
 <div class="field"><label for="file-successful-duplicate">Choose a file</label>
 <input id="file-successful-duplicate" name="evidence" type="file" accept="image/*,.pdf" required></div>
 <button class="btn" data-draft-submit data-draft-variant="ward-storage" data-draft-key="successful/duplicate" type="submit">Upload file</button>
@@ -510,7 +513,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 </form></section>
 <section class="view" id="view-successful-video">
 <div class="eyebrow">SUCCESSFUL WARD COLLATION</div><h1>UPLOAD VIDEO</h1>
-<form class="panel ward-evidence-form" data-outcome="successful" data-kind="video">
+<form method="post" class="panel ward-evidence-form" data-outcome="successful" data-kind="video">
 <div class="field"><label for="file-successful-video">Choose a file</label>
 <input id="file-successful-video" name="evidence" type="file" accept="video/*" required></div>
 <button class="btn" data-draft-submit data-draft-key="successful/video" type="submit">Upload file</button>
@@ -538,7 +541,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 </section>
 <section class="view" id="view-violence-ec40g">
 <div class="eyebrow">VIOLENCE</div><h1>UPLOAD FORM EC40G</h1>
-<form class="panel ward-evidence-form" data-outcome="violence" data-kind="ec40g">
+<form method="post" class="panel ward-evidence-form" data-outcome="violence" data-kind="ec40g">
 <div class="field"><label for="file-violence-ec40g">Choose a file</label>
 <input id="file-violence-ec40g" name="evidence" type="file" accept="image/*,.pdf" required></div>
 <button class="btn" data-draft-submit data-draft-key="violence/ec40g" type="submit">Upload file</button>
@@ -546,7 +549,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 </form></section>
 <section class="view" id="view-violence-eform">
 <div class="eyebrow">VIOLENCE</div><h1>UPLOAD E FORM</h1>
-<form class="panel ward-evidence-form" data-outcome="violence" data-kind="eform">
+<form method="post" class="panel ward-evidence-form" data-outcome="violence" data-kind="eform">
 <div class="field"><label for="file-violence-eform">Choose a file</label>
 <input id="file-violence-eform" name="evidence" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.csv" required></div>
 <button class="btn" data-draft-submit data-draft-key="violence/eform" type="submit">Upload file</button>
@@ -554,7 +557,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 </form></section>
 <section class="view" id="view-violence-duplicate">
 <div class="eyebrow">VIOLENCE</div><h1>UPLOAD DUPLICATE COPY</h1>
-<form class="panel ward-evidence-form" data-outcome="violence" data-kind="duplicate">
+<form method="post" class="panel ward-evidence-form" data-outcome="violence" data-kind="duplicate">
 <div class="field"><label for="file-violence-duplicate">Choose a file</label>
 <input id="file-violence-duplicate" name="evidence" type="file" accept="image/*,.pdf" required></div>
 <button class="btn" data-draft-submit data-draft-key="violence/duplicate" type="submit">Upload file</button>
@@ -562,7 +565,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 </form></section>
 <section class="view" id="view-violence-video">
 <div class="eyebrow">VIOLENCE</div><h1>UPLOAD VIDEO</h1>
-<form class="panel ward-evidence-form" data-outcome="violence" data-kind="video">
+<form method="post" class="panel ward-evidence-form" data-outcome="violence" data-kind="video">
 <div class="field"><label for="file-violence-video">Choose a file</label>
 <input id="file-violence-video" name="evidence" type="file" accept="video/*" required></div>
 <button class="btn" data-draft-submit data-draft-key="violence/video" type="submit">Upload file</button>
@@ -585,7 +588,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 </section>
 <section class="view" id="view-expose-fake">
 <div class="eyebrow">EXPOSE</div><h1>UPLOAD ALTERED/FAKE COPY</h1>
-<form class="panel ward-evidence-form" data-outcome="expose" data-kind="fake">
+<form method="post" class="panel ward-evidence-form" data-outcome="expose" data-kind="fake">
 <div class="field"><label for="file-expose-fake">Choose a file</label>
 <input id="file-expose-fake" name="evidence" type="file" accept="image/*,.pdf" required></div>
 <button class="btn" data-draft-submit data-draft-key="expose/fake" type="submit">Upload file</button>
@@ -593,14 +596,14 @@ header.agent-header{position:sticky;top:0;z-index:60}
 </form></section>
 <section class="view" id="view-expose-original">
 <div class="eyebrow">EXPOSE</div><h1>UPLOAD ORIGINAL COPY</h1>
-<form class="panel ward-evidence-form" data-outcome="expose" data-kind="original">
+<form method="post" class="panel ward-evidence-form" data-outcome="expose" data-kind="original">
 <div class="field"><label for="file-expose-original">Choose a file</label>
 <input id="file-expose-original" name="evidence" type="file" accept="image/*,.pdf" required></div>
 <button class="btn" data-draft-submit data-draft-key="expose/original" type="submit">Upload file</button>
 <p class="muted" role="status" aria-live="polite"></p>
 </form></section>
 <section class="view" id="view-submissions"><div class="panel results-list-panel"><div class="panelhead"><h2 id="submissionListTitle">Submitted polling-unit results</h2><div id="submissionSummary" class="muted">Loading polling units…</div></div><div id="backupRequestPanel" class="backup-request-panel" hidden></div><div id="submissionTable" class="pu-register"><div class="empty">Loading polling units…</div></div></div></section>
-<section class="view" id="view-collation"><div class="eyebrow">Ward collation record</div><h1>Prepare Ward Collation</h1><p class="sub">Create a separate ward-level collation record linked to the source submissions. This does not overwrite EC8A or incident reports.</p><div class="panel"><h2>Source submission summary</h2><div class="stats"><div class="stat"><small>EC8A records</small><strong id="cEc8a">0</strong></div><div class="stat"><small>PU units represented</small><strong id="cUnits">0</strong></div><div class="stat"><small>Incidents</small><strong id="cIncidents">0</strong></div><div class="stat"><small>Evidence files</small><strong id="cEvidence">0</strong></div></div><div id="collationSources" class="source-list"><div class="empty">No source records loaded.</div></div></div><form id="collationForm" class="panel"><h2>Ward collation details</h2><p class="muted">Review the underlying documents before entering any ward-level totals. The system will not automatically declare a winner or resolve disputed results.</p><div class="formgrid" style="margin-top:15px"><div class="field"><label for="collationDate">Collation date and time</label><input id="collationDate" type="datetime-local" required></div><div class="field"><label for="collationStatus">Review status</label><select id="collationStatus"><option value="in_review">In review</option><option value="completed">Completed</option><option value="discrepancy_flagged">Discrepancy flagged</option></select></div><div class="field full"><label for="collationSummary">Collation summary / observations</label><textarea id="collationSummary" placeholder="Record the ward-level collation observations and any unresolved issues…" required></textarea></div><div class="field full"><label for="discrepancies">Discrepancies or missing submissions</label><textarea id="discrepancies" placeholder="List polling units with missing EC8A forms, conflicting entries, over-voting flags, or other issues. Enter none if there are no issues identified."></textarea></div><div class="field full"><label for="totalValidVotes">Ward total valid votes (optional)</label><input id="totalValidVotes" type="number" min="0" step="1" placeholder="Enter only after verification against source forms"></div><div class="field full"><label for="totalRejectedVotes">Ward total rejected ballots (optional)</label><input id="totalRejectedVotes" type="number" min="0" step="1" placeholder="Enter only after verification against source forms"></div></div><label class="checkrow"><input type="checkbox" id="sourceReviewed" required> I have reviewed the available source submissions and supporting evidence.</label><label class="checkrow"><input type="checkbox" id="missingDeclared"> I have documented missing submissions and unresolved discrepancies above, or confirmed none.</label><div class="notice" id="collationNotice"></div><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px"><button class="btn" id="saveCollationBtn">Save ward collation</button><button type="reset" class="btn secondary">Clear form</button></div></form></section>
+<section class="view" id="view-collation"><div class="eyebrow">Ward collation record</div><h1>Prepare Ward Collation</h1><p class="sub">Create a separate ward-level collation record linked to the source submissions. This does not overwrite EC8A or incident reports.</p><div class="panel"><h2>Source submission summary</h2><div class="stats"><div class="stat"><small>EC8A records</small><strong id="cEc8a">0</strong></div><div class="stat"><small>PU units represented</small><strong id="cUnits">0</strong></div><div class="stat"><small>Incidents</small><strong id="cIncidents">0</strong></div><div class="stat"><small>Evidence files</small><strong id="cEvidence">0</strong></div></div><div id="collationSources" class="source-list"><div class="empty">No source records loaded.</div></div></div><form method="post" id="collationForm" class="panel"><h2>Ward collation details</h2><p class="muted">Review the underlying documents before entering any ward-level totals. The system will not automatically declare a winner or resolve disputed results.</p><div class="formgrid" style="margin-top:15px"><div class="field"><label for="collationDate">Collation date and time</label><input id="collationDate" type="datetime-local" required></div><div class="field"><label for="collationStatus">Review status</label><select id="collationStatus"><option value="in_review">In review</option><option value="completed">Completed</option><option value="discrepancy_flagged">Discrepancy flagged</option></select></div><div class="field full"><label for="collationSummary">Collation summary / observations</label><textarea id="collationSummary" placeholder="Record the ward-level collation observations and any unresolved issues…" required></textarea></div><div class="field full"><label for="discrepancies">Discrepancies or missing submissions</label><textarea id="discrepancies" placeholder="List polling units with missing EC8A forms, conflicting entries, over-voting flags, or other issues. Enter none if there are no issues identified."></textarea></div><div class="field full"><label for="totalValidVotes">Ward total valid votes (optional)</label><input id="totalValidVotes" type="number" min="0" step="1" placeholder="Enter only after verification against source forms"></div><div class="field full"><label for="totalRejectedVotes">Ward total rejected ballots (optional)</label><input id="totalRejectedVotes" type="number" min="0" step="1" placeholder="Enter only after verification against source forms"></div></div><label class="checkrow"><input type="checkbox" id="sourceReviewed" required> I have reviewed the available source submissions and supporting evidence.</label><label class="checkrow"><input type="checkbox" id="missingDeclared"> I have documented missing submissions and unresolved discrepancies above, or confirmed none.</label><div class="notice" id="collationNotice"></div><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px"><button class="btn" id="saveCollationBtn">Save ward collation</button><button type="reset" class="btn secondary">Clear form</button></div></form></section>
 <section class="view" id="view-history"><div class="eyebrow">Saved ward records</div><h1>Collation History</h1><p class="sub">Ward collation records previously saved by this ward team.</p><div class="panel"><div id="historyTable" class="tablewrap"><div class="empty">Loading collation history…</div></div></div></section>
 </div></main></div>
 <div class="modal" id="detailModal"><div class="modalbox"><div class="modalhead"><h2 id="detailTitle">Submission details</h2><button class="xbtn" id="closeDetail">Close</button></div><div id="detailContent"></div></div></div>
@@ -2103,15 +2106,6 @@ async function openPuView(code, mode='successful'){
   const allPuRecords=recordsForPu(code);
   const isOverVotingRecord=d=>reportOutcome(d)==='over_voting';
   const records=allPuRecords.filter(d=>reportOutcome(d)===mode);
-  // A discrepancy found on the EC8A keeps the original photo receipt.
-  if(mode==='over_voting'){
-    for(const result of records.filter(d=>d._collection==='ec8aResults' && d.evidenceId)){
-      const photo=allPuRecords.find(d=>d._collection==='evidenceUploads' && d.id===result.evidenceId &&
-        d.agentUid===result.agentUid && d.candidateId===result.candidateId && d.electionType===result.electionType &&
-        d.evidenceType==='successful_ec8a_photo');
-      if(photo&&!records.includes(photo))records.push(photo);
-    }
-  }
   const p=data.pus.map(x=>({...x,_code:String(first(x.pollingUnitCode,x.code,x.unitCode,x.id,''))})).find(x=>puCodesMatch(x._code,code));
   const pu=p||{pollingUnitName:first(records[0]&&nameOf(records[0]),'Polling unit')};
   const title=puNameOf(pu);
@@ -2166,20 +2160,16 @@ async function openPuView(code, mode='successful'){
       if(url&&isVideo)preview=`<video controls playsinline preload="metadata" src="${esc(url)}"></video>`;
       else if(url&&isImage)preview=`<img src="${esc(url)}" alt="${esc(label)}">`;
       const link=url?`<a class="evidence-link" href="${esc(url)}" target="_blank" rel="noopener">Open submitted file</a>`:'<span class="muted">No file URL is available for this record.</span>';
-      const details=[agentName(d),fmt(d.createdAt),d.reportStatus||d.status||'submitted',
-        d.verification?.reason?'Agent correction — '+d.verification.reason:''].filter(Boolean).map(v=>esc(v)).join(' · ');
+      const details=`${esc(agentName(d))} · ${esc(fmt(d.createdAt))} · ${esc(d.status||d.reportStatus||'submitted')}`;
       if(d._collection==='ec8aResults'){
         const ba=d.ballotAccounting||{},parties=Array.isArray(d.partyResults)?d.partyResults:[];
-        const nums=[['Registered voters',ba.voters],['Accredited voters',ba.accreditedVoters],['Ballot papers issued',ba.ballotPapersIssued],['Unused ballot papers',ba.unusedBallotPapers],['Spoilt ballot papers',ba.spoiltBallotPapers],['Rejected ballots',ba.rejectedBallots],['Votes cast',ba.totalVotesCast??ba.totalUsedBallotPapers],['Total used ballot papers',ba.ec8aLine8],['Total valid votes',ba.totalValidVotes],['Excess votes',ba.excessVotes]];
+        const nums=[['Registered voters',ba.voters],['Accredited voters',ba.accreditedVoters],['Ballot papers issued',ba.ballotPapersIssued],['Unused ballot papers',ba.unusedBallotPapers],['Spoilt ballot papers',ba.spoiltBallotPapers],['Rejected ballots',ba.rejectedBallots],['Total used ballot papers',ba.totalUsedBallotPapers],['Total valid votes',ba.totalValidVotes],['Excess votes',ba.excessVotes]];
         return `<div class="evidence-category-item"><strong>${esc(typeLabel(d))}</strong><div class="muted">${details}</div><div class="detailgrid">${nums.filter(x=>x[1]!==undefined&&x[1]!==null).map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b><span class="muted">${esc(numberWords(v))}</span></div>`).join('')}</div>${parties.length?`<div class="tablewrap"><table><thead><tr><th>Party</th><th>Votes</th><th>In words</th></tr></thead><tbody>${parties.map(x=>`<tr><td>${esc(x.party||'—')}</td><td>${esc(x.votes??'—')}</td><td>${esc(first(x.votesInWords,numberWords(x.votes),'—'))}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
       }
       return `<div class="evidence-category-item"><strong>${esc(label)}</strong><div class="muted">${details}</div>${preview}${link}</div>`;
     }).join('');
   };
   const overVotingSource=mode==='over_voting'?ec8a.find(d=>isOverVotingRecord(d)):null;
-  const includesEc8a=mode==='successful'||!!overVotingSource;
-  const includesEc40g=mode!=='successful' && evidence.some(d=>/ec40g/i.test(d.evidenceType));
-  const formLabel=includesEc8a ? (includesEc40g?'EC8A and EC40G':'EC8A') : 'EC40G';
   let priorResolution=null;
   if(overVotingSource){
     try{
@@ -2204,7 +2194,7 @@ async function openPuView(code, mode='successful'){
     ${contactCard(code)}
     <section class="submitted-evidence-grid" aria-label="Submitted evidence">
       <div class="evidence-grid-title">${esc(modalHeading)}</div>
-      <button class="evidence-grid-button" type="button" data-evidence-kind="ec8a"><span>View Form ${formLabel}</span></button>
+      <button class="evidence-grid-button" type="button" data-evidence-kind="ec8a"><span>View Form ${mode==='successful'?'EC8A':'EC40G'}</span></button>
       <button class="evidence-grid-button" type="button" data-evidence-kind="eform"><span>View E-Form</span></button>
       <button class="evidence-grid-button" type="button" data-evidence-kind="media"><span>View Video</span></button>
       <button class="evidence-grid-button" type="button" data-evidence-kind="duplicate"><span>View Duplicate Copy</span></button>
@@ -2214,7 +2204,7 @@ async function openPuView(code, mode='successful'){
   void refreshModalContact();
   document.querySelectorAll('[data-evidence-kind]').forEach(btn=>btn.addEventListener('click',()=>{
     const kind=btn.dataset.evidenceKind;
-    const names={ec8a:'Form '+formLabel,eform:formLabel+' E-Form',media:'Video',duplicate:'Duplicate Copy'};
+    const names={ec8a:mode==='successful'?'Form EC8A':'Form EC40G',eform:mode==='successful'?'EC8A E-Form':'EC40G E-Form',media:'Video',duplicate:'Duplicate Copy'};
     document.querySelectorAll('[data-evidence-kind]').forEach(item=>{
       const active=item===btn;
       item.classList.toggle('active',active);

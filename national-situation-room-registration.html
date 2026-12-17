@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ 'sha256-JNtPVJHc+kmHzqHPj3A+gJqe01HGoH5GmVgOOiFGCjg='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b5138">
 <title>THE EYES | National Situation Room Officer Registration</title>
@@ -99,7 +101,7 @@ button:disabled { cursor: default; opacity: .62 }
     <h1>National Situation Room Officer Registration</h1>
     <p id="intro">Use your private link to create your account. If you started earlier, use the same email and password.</p>
     <noscript>Enable JavaScript to register officers.</noscript>
-    <form id="agentForm" class="panel" autocomplete="off">
+    <form method="post" id="agentForm" class="panel" autocomplete="off">
       <fieldset id="details" disabled>
         <section class="section">
           <dl class="election">
