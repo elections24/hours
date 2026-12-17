@@ -1,108 +1,105 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>THE EYES • Pre-AI security review</title>
+<title>THE EYES | National Situation Room optimisation · Security v2</title>
 <style>
-*{box-sizing:border-box}body{background:#eff4f1;margin:0;color:#192f2b;font:16px/1.55 system-ui,Arial,sans-serif}main{max-width:930px;margin:auto;padding:24px}
-header,section{background:white;border:1px solid #d9e4df;border-radius:15px;margin:0 0 18px;padding:clamp(18px,4vw,36px)}
-header{background:#083f33;color:white;border:0;border-top:5px solid #d8ad55}header p{color:#d6e9e3}h1,h2,h3{line-height:1.22;letter-spacing:-.025em;margin:0 0 .6em}h1{font-size:clamp(29px,5vw,45px);max-width:670px}h2{color:#08523d;font-size:25px}h3{font-size:19px;margin-top:20px}p{margin:8px 0 12px}p:last-child{margin-bottom:0}a{color:#0a5a4b;text-underline-offset:3px}small,.fine{color:#50645f;font-size:14px}
-.brand{letter-spacing:.13em;text-transform:uppercase;font-size:13px;font-weight:750;color:#efd28c;margin-bottom:16px}
-nav{display:flex;flex-wrap:wrap;gap:10px 20px;padding-top:13px}nav a{color:#fff;font-weight:600;font-size:14px}
-article{border-top:1px solid #dae5df;padding:16px 0}article:last-child{padding-bottom:0}article h3{margin:6px 0}
-.tag{color:#934613;background:#fff0dd;border-radius:6px;padding:4px 8px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;display:inline-block}
-.done{color:#09523c;background:#def5ea}.review{color:#2f5170;background:#e6eff6}
-code{background:#f1f5f3;padding:2px 4px;font: .89em/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
-li{padding:3px 0}ul,ol{padding-left:22px}td,th{vertical-align:top;text-align:left;padding:10px 8px;border-bottom:1px solid #dce7e3}th{background:#e8f3ee;color:#154537}td:first-child{width:29%;font-weight:650}table{border-collapse:collapse;width:100%;font-size:15px}.callout{padding:14px 16px;background:#fff6e7;border-left:4px solid #dea950;border-radius:5px;margin:14px 0}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:18px 0}.metrics div{padding:12px;background:#eff6f3;border-radius:9px;font-size:14px}.metrics b{font-size:26px;display:block;color:#0a5b46}section{scroll-margin:12px}
-@media(max-width:600px){main{padding:10px}.metrics{grid-template-columns:1fr 1fr}td,th{font-size:14px;padding:8px 5px}}
-@media print{body{background:white;font-size:10pt}main{padding:0}header,section{border:none;padding:8px 0}header,header p,.brand{background:white;color:#063c32}nav{display:none}article,tr,.callout,.metrics,h3{break-inside:avoid}h2,h3{break-after:avoid}h1{font-size:26pt}h2{font-size:16pt}td,th,.fine,small{font-size:9pt}}
-</style></head><body><main>
-<header><div class="brand">THE EYES &nbsp; / &nbsp; 17 December 2026</div>
-<h1>Security review of the election reporting portal</h1>
-<p>Pre-AI version · Manual EC8A entry · Offline source review</p>
-<nav><a href="#first">Priorities</a><a href="#changes">Changes</a><a href="#checks">Checks</a><a href="#release">Release plan</a></nav></header>
-<section id="first"><h2>Before the next field test</h2>
-<p><strong>Keep this package in a private test environment.</strong> A registration invitation was bundled with the site, and the code contains several ways to register officers and accept evidence. These need a consistent access policy before field use.</p>
-<div class="callout"><b>Open this report first.</b> The website copy still contains the supplied Firebase and Cloudinary connection settings. Opening the site and signing in can reach the original services. Connect an isolated test project and media account before entering any details. This review made no live changes.</div>
-<div class="metrics"><div><b>70</b>Source files</div><div><b>30</b>HTML pages</div><div><b>23</b>JavaScript files</div><div><b>4</b>Rules versions</div></div>
-<p class="fine">Priorities reflect the possible impact on election data. They describe code and packaging observations. The deployed configuration, access history and whether anyone has misused an account remain unknown.</p>
-<article><span class="tag">Immediate · Private access</span>
-<h3>Keep the national invitation out of the website</h3>
-<p>The original ZIP contains a private HTML page with a complete national situation room invitation. Anyone given that archive can read the link. Its current validity depends on the deployed rules and whether it was already redeemed.</p>
-<p><b>Action.</b> If the ZIP or the page was ever publicly accessible or shared outside the intended recipient, revoke the old invitation and verify the national officer record and registration date. Issue a replacement only if needed. Preserve the existing officer assignment and single-use restriction. Review previous site releases and repository history for copies.</p>
-<p><b>Included change.</b> The test package omits the private page. Removing the file alone cannot invalidate a previously shared link.</p></article>
-<article><span class="tag">High · Registration</span>
-<h3>Verify who is entitled to a reporting area</h3>
-<p>Some direct registration flows, including State Situation Room, activate the first eligible submission for an available area. The occupancy check prevents a second claim. It provides no independent confirmation that the person is the appointed officer.</p>
-<p><b>Action.</b> Keep the direct registration experience by matching a verified email to a pre-authorised roster or a single-use invitation. Bind the claim to the election, candidate, role and area, and consume it atomically. Preserve the separate policy that permits multiple national collation agents. Require stronger authentication for administrator and national officer accounts.</p>
-<p class="fine">Source • state-situation-room-registration.html, LGA officer registration and the officer registration helpers in Firestore-Rules-National-Officer.txt. The test copy retains the current self-registration policy pending an owner decision.</p></article>
-<article><span class="tag">High · Duplicate assignments</span>
-<h3>Use one registration path for polling units</h3>
-<p>The polling unit form writes an occupancy marker, both profile records and a ward contact in one batch. The older server function uses a separate transaction for profiles and contact details. Its transaction lacks the same occupancy reservation. The supplied form uses the direct batch. The status of any older deployed function is unknown.</p>
-<p><b>Action.</b> Inventory active registration services. Retire any unused function after confirming compatibility, or make every writer apply the same unique code and ownership checks. Reconcile historical assignments before allowing new claims. Preserve both records for review if two people are already assigned to one code.</p>
-<p class="fine">Source • polling-unit-registration.html, original lines 483–497, index.js, registration transaction, and the PU occupancy rules. Server SDK access also depends on IAM and the server’s own checks. The older function is excluded from this package.</p></article>
-<article><span class="tag">High · Evidence integrity</span>
-<h3>Confirm each upload before accepting it as evidence</h3>
-<p>The browser uploads directly with a Cloudinary preset. Several Firestore checks previously accepted a nonempty media address. A link to the right account alone cannot establish who uploaded a file or which report it belongs to.</p>
-<p><b>Included change.</b> Four checks now require a bounded HTTPS upload address from the configured account. This covers general evidence uploads and three ward/LGA rules. It affects future writes. Existing evidence needs a separate review.</p>
-<p><b>Action.</b> Verify the upload preset’s restrictions and access to originals. Move sensitive uploads to short-lived, server-authorised requests. Validate the provider receipt, asset identity, owner, election, assignment, file type and size before finalising a report. Keep delivery private for sensitive evidence. Retain offline drafts until the server confirms receipt.</p>
-<p class="fine">Source • polling-unit-agent-dashboard.html, device-evidence-sync.js and the ward and LGA collation pages. Check the provider account to establish actual upload limits, quota and delivery restrictions.</p></article>
-<article><span class="tag">High · Administration</span>
-<h3>Use the same active-account check throughout</h3>
-<p>All four supplied rule files check the administrator role in the common helper. The two administrator pages use different active-account conditions. A disabled administrator must lose privileged actions even if a browser has an old session.</p>
-<p><b>Included change.</b> Both administrator pages and the proposed Firestore helper require the Super Admin role, <code>active: true</code> and either an active status or a missing legacy status. The dashboard waits for a committed server profile, watches for changes and closes on a failed verification or loss of server confirmation.</p>
-<p><b>Before publishing.</b> Verify that the authorised administrator records meet those conditions and test recovery access. Keep a separate approved recovery method. Confirm revocation across all relevant documents and active sessions.</p></article>
-<article><span class="tag">High · Firestore</span>
-<h3>Confirm the effective permissions for every role</h3>
-<p>The ZIP has four rules versions. In the broadest version, the user and agent collections each have nine matching blocks. Separate permissions also cover results, incident reports and backup requests. Firestore grants access when any applicable permission allows it. A final catch-all denial cannot cancel an earlier grant.</p>
-<p><b>Action.</b> Compare the proposed file with the rules currently published in Firebase. Run the allow/deny checks below against the combined rules and the exact queries used by the dashboards. Include both user and agent records, geography aliases, disabled profiles and mismatched candidate IDs. Minimise public availability markers to the location codes required by the form.</p></article>
-<article><span class="tag review">Review · Offline data and utilities</span>
-<h3>Protect shared phones and backups</h3>
-<p>The current device store encrypts evidence using a browser-managed AES-GCM key for each assignment. Several dashboards include their own draft code. A signed-in device and its stored files still need protection when agents exchange phones.</p>
-<p><b>Action.</b> Test logout, screen lock, reassignment, lost devices and pending uploads. Confirm another account cannot open earlier drafts. Establish a retention period for confirmed records and keep pending evidence recoverable. The Python geography tools verify backup integrity. Restrict access to their archives, encrypt backups at rest and test restoration in an isolated project.</p>
-<p class="fine">Source • device-evidence-store.js, device-assignment.js, device-evidence-sync.js, embedded dashboard draft modules and __main__.py.</p></article>
+*{box-sizing:border-box}body{margin:0;background:#eff4f1;color:#182e2a;font:16px/1.55 system-ui,sans-serif}
+main{max-width:920px;padding:18px;margin:auto}header,section{padding:clamp(20px,4vw,36px);border:1px solid #d6e3dc;margin:0 0 16px;border-radius:16px;background:white}
+header{background:#073e35;border-top:5px solid #d6ac5f;color:white}h1,h2,h3{line-height:1.2;margin:0 0 .55em;letter-spacing:-.02em}
+h1{font-size:clamp(29px,5vw,43px)}h2{font-size:24px;color:#065441}h3{font-size:18px;margin-top:20px}
+p,ul,ol{margin:.65em 0}ol,ul{padding-left:1.3em}li{padding:4px 0}b,strong{font-weight:680}
+.tag{font-size:13px;letter-spacing:.13em;color:#ffda99;font-weight:700;margin:0 0 16px;text-transform:uppercase}
+nav{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px 20px;font-size:14px}a{color:#085c4b;text-underline-offset:3px}nav a{color:white}
+aside{padding:14px 16px;background:#fff4df;border-left:4px solid #cf963c;border-radius:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}.stats p{margin:0;padding:14px;background:#ecf5f1;border-radius:10px;font-size:14px}
+.stats b{font-size:26px;display:block;color:#0b5e4a}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;vertical-align:top;padding:11px 8px;border-bottom:1px solid #deebe4}th{background:#ebf5f0;color:#0a4c3e}
+td:first-child{width:28%;font-weight:600}code{font: .91em ui-monospace,monospace;overflow-wrap:anywhere;background:#edf3f0;padding:2px 4px}small,.fine{color:#52665f;font-size:14px}
+@media(max-width:560px){main{padding:9px}section{padding:16px}.stats p{font-size:12px;padding:8px}.stats b{font-size:20px}td,th{font-size:14px;padding:10px 5px}}
+@media print{body{background:white;font-size:10pt}header,section,main{padding:5px 0;border:none}header,.tag{color:#093e33;background:white}nav{display:none}tr,aside,li{break-inside:avoid}h2,h3{break-after:avoid}td,th{font-size:10pt}}
+</style></head>
+<body><main>
+<header><p class="tag">THE EYES • Pre-AI edition • 17 December 2026</p>
+<h1>National Situation Room optimisation · Security v2</h1>
+<p>Private test release for the election reporting portal. Manual EC8A entry, public registration and the existing national invitation policies are included.</p>
+<nav><a href="#work">Changes</a><a href="#setup">Activation</a><a href="#checks">Verification</a><a href="#backup">Recovery</a></nav></header>
+<section>
+<h2>Update the National Situation Room</h2>
+<p>For an existing Security v2 test site, open <code>website/public</code> in this package. Upload these two files to the same folder on the site, with the script first.</p>
+<ol><li><code>national-results.js</code> calculates the totals in the background.</li><li><code>national-situation-room-dashboard.html</code> displays the results and receives Firestore updates.</li></ol>
+<p>Keep your configured <code>settings.js</code> and existing Firebase App Check setup. This dashboard update uses the existing v2 rules and sign-in flow. For a fresh installation, follow the activation guide below. Open the hosted page over HTTPS.</p>
+<p>After signing in, check the leading party and valid votes against a known sample. Open a state, LGA, ward and polling unit. Check one backup request and submit a new test result. Confirm that it appears once in the national total. To roll back, restore the previous dashboard page from your v2 backup.</p>
+<h3>Local performance measurements</h3>
+<p>Chromium processed 176,000 synthetic EC8A results across the 36 states and the FCT, using a directory of 176,846 polling units. The national, state and party totals matched the test data, with zero unmatched results.</p>
+<table><tr><th>Calculation on preloaded records</th><th>Security v2</th><th>Optimised dashboard</th></tr>
+<tr><td>Full calculation</td><td>14.91 seconds</td><td>5.45 seconds</td></tr>
+<tr><td>Adding the final result to 175,999</td><td>18.34 seconds</td><td>4.1 milliseconds</td></tr></table>
+<p>A separate browser run included the dashboard, background script and simulated Firestore callbacks. The first 175,999 results and directories were ready in 12.42 seconds. The last result updated the page in 49.8 milliseconds. These measurements cover individual local runs. Live Firebase latency, charges, device memory limits and simultaneous agent traffic require a staging trial.</p>
 </section>
-<section id="changes"><h2>What the test copy changes</h2>
-<table><thead><tr><th>Area</th><th>Change and compatibility</th></tr></thead><tbody>
-<tr><td>Website files</td><td><code>website/public/</code> contains 24 HTML pages and 14 supporting files. The private invitation, setup, unit linking, callback repair, geography import and legacy generic registration pages stay in the original archive. The older State Situation Room address redirects to the main state dashboard. Standalone migration utilities, inactive code and backend files are omitted.</td></tr>
-<tr><td>Administrator login</td><td>The dedicated page accepts registered email and password. This removes the pre-login username directory query. Administrator sessions use browser session storage. Secondary accounts created by an administrator use memory-only authentication. Verification times out after 20 seconds.</td></tr>
-<tr><td>Agent login</td><td>Sign-in fetches the latest profile and assignment from the server. Failed reads stop login. A confirmed missing assignment can still use a legacy user profile. Explicitly inactive or non-active status records are rejected. Destinations use known local pages. Roles with missing dashboard files require a supported assignment. Sign-in fields clear the password after the attempt.</td></tr>
-<tr><td>Browser controls</td><td>All 24 pages include a Content Security Policy with hashes for permitted inline scripts, a referrer policy and restrictions on browser form submissions. Script attributes were replaced with listeners. Inline styles remain permitted for the existing layout. The separate dashboard stylesheet is preserved. The proposed hosting configuration adds framing, content type, referrer, cache and feature controls.</td></tr>
-<tr><td>Offline use</td><td>The shell worker limits cache cleanup to THE EYES shell caches. The evidence shell uses a fresh cache version. Existing IndexedDB drafts are preserved. The app manifest uses paths relative to the website.</td></tr>
-<tr><td>One rules file</td><td><code>website/firestore.rules</code> is based on <code>Firestore-Rules-National-Officer.txt</code>, which includes PU, ward, LGA, state, national collation and officer helpers. Changes cover administrator eligibility and four evidence URL checks. <code>website/firebase.json</code> references this candidate and the public folder. It contains no Functions deployment.</td></tr>
-</tbody></table>
-<div class="callout"><b>Editing limitation.</b> Changes to inline JavaScript, including Firebase settings or spacing, require matching CSP hashes to be regenerated before testing. The current media policy expects the supplied Cloudinary account and standard upload URLs. Test representative PDFs, images, videos and older file names. Adapt the allowlist for your test account.</div>
-<h3>Further browser work</h3>
-<p>Static review counted 111 assignments to <code>innerHTML</code> in the original scripts and 90 in the test site. Some build static tables or use escaping. Each use needs context to assess whether it safely handles data. Prefer text nodes for officer names, locations and report messages. Validate media destinations before creating links. Test map labels, dialogs and offline previews after any changes.</p>
-<p>The site imports Firebase web modules from a pinned CDN version. Review the SDK and locked server dependencies against current advisories before choosing updates. The supplied Firebase project identifiers are client configuration. Keep signing keys, privileged service credentials and invitation values outside all public assets.</p>
+<section>
+<div class="stats"><p><b>71</b>Local tests passed</p><p><b>24</b>Pages checked</p><p><b>12</b>Signed upload paths</p></div>
+<aside><strong>Start in a private test project.</strong> This archive contains a website, server functions, rules and tests. The Firebase connection settings refer to the supplied project. The blank App Check site key deliberately pauses online sign-in until a test configuration is supplied. Publishing the HTML files alone will interrupt sign-in or uploads.</aside>
+<p><strong>Private test build.</strong> The live portal still uses its deployed version. This package needs a staging trial before rollout.</p>
+<p>Version 2 corrects a Firestore rules error that rejected valid EC8A submissions. The rules now check the agent and device once, validate each party as its votes are counted and run the registration checks for the selected role. The final emulator run recorded zero expression-limit warnings.</p>
+<p><strong>Registration policy.</strong> Officers and agents can still register directly under the existing rules. A person who meets the public registration conditions can claim an open area. An occupancy check can reserve a location once. It cannot verify who was appointed to that location. National collation and national situation room registration retain their respective invitation and duplicate policies.</p>
 </section>
-<section id="checks"><h2>Verification completed offline</h2>
-<ul>
-<li>Parsed 30 original pages, 28 inline scripts, 23 JavaScript files, 271 embedded JSON blocks, 44 inline style blocks and the separate stylesheet. Parsed the JSON files and three Python utilities. No Java source files were present.</li>
-<li>Parsed 24 test pages, 29 inline scripts, 10 JavaScript files, 195 embedded JSON blocks, 36 style blocks and the stylesheet. Checked each executable inline script against its page’s policy and verified all 50 static forms use POST. No inline event attributes remain.</li>
-<li>Passed 24 isolated assertions for administrator eligibility, cached and pending profiles, revoked access, late callbacks, login outcomes, timeouts and service worker cache ownership. These used simulated events and local values.</li>
-</ul>
-<p><b>Verification still required.</b> Firestore rules compilation and emulator permission tests, dependency advisory checks, real browser rendering and network flows, live access policies, account history, provider settings and actual mobile uploads remain unverified. No live accounts, reports, hosting or settings were changed.</p>
-<h3>Acceptance tests before release</h3>
-<table><thead><tr><th>Test account or workflow</th><th>Expected result in a private test project</th></tr></thead><tbody>
-<tr><td>Signed out</td><td>Only approved registration data is available. Agent contacts, evidence, results and backup requests remain private.</td></tr>
-<tr><td>Polling unit</td><td>Two simultaneous registrations for the same unit produce one complete assignment. A retry by its owner produces no duplicate. A different unit’s data remains inaccessible.</td></tr>
-<tr><td>Ward and LGA</td><td>Assigned locations and expected reports appear, including requests for backup. Repeat with another ward, LGA and candidate to confirm isolation.</td></tr>
-<tr><td>State and national</td><td>State officers only see their authorised state and election. National officer access requires a valid, unconsumed invitation. National collation agents remain distinct from national officers.</td></tr>
-<tr><td>Account suspension</td><td>Suspension during an active session removes privileged access and prevents new writes. Repeat with either profile inactive and with a missing assignment.</td></tr>
-<tr><td>Evidence and drafts</td><td>Submit a test image, video and permitted document. Confirm receipt, media privacy and ownership. Disconnect, reconnect and retry. One completed report should remain. A second account on the same phone must see only its own records.</td></tr>
-<tr><td>Browser and hosting</td><td>Verify email sign-in, password reset, registration, agent management, maps, camera, reports, manual EC8A, service worker upgrade and logout on Android and desktop. Confirm the actual response headers and review CSP errors.</td></tr>
-</tbody></table></section>
-<section id="release"><h2>Release plan</h2>
+<section id="work"><h2>Changes in this release</h2>
+<table><tr><th>Control</th><th>What the code now does</th></tr>
+<tr><td>Administrator access</td><td>Requires an active profile, verified email and a time-based code from an authenticator app. The administrator dashboard and Firestore both check the second factor. First-time setup requires a new sign-in after enrolment.</td></tr>
+<tr><td>App verification</td><td>Initialises Firebase App Check with reCAPTCHA Enterprise. REST draft sync sends the App Check token. The media service verifies the web app ID, the Firebase session and the assignment. Enable enforcement for other services after checking metrics.</td></tr>
+<tr><td>Manual EC8A</td><td>Checks all 18 party rows in the supplied form, integer counts, party totals, rejected ballots, accreditation and ballot accounting. The same assignment has one deterministic result ID. A conflicting retry reports a different existing result. The rules prevent changes or deletion of submitted PU results through the browser. Ward EC8B retains its separate procedure.</td></tr>
+<tr><td>Over-voting</td><td>When valid plus rejected ballots exceed accredited voters, the successful-result form advises the agent to check the figures or use the existing Over Voting report. The original manual EC40G workflow remains available. An inconsistency is a review flag. No automatic legal finding is made.</td></tr>
+<tr><td>Evidence</td><td>Replaces browser-side unsigned Cloudinary presets with server-issued signatures across 12 upload paths. The server checks the provider signature, version, expected URL, account, role and scope before saving a receipt. Firestore requires matching receipts for covered Cloudinary writes. The upload service limits each account to 60 signing and confirmation requests per minute. Cloudinary must also enforce actual file limits.</td></tr>
+<tr><td>Offline submissions</td><td>Stores the provider proof inside the encrypted draft before confirmation. After an interruption, the queue retries the receipt first. Older unconfirmed uploads can be sent again from the retained copy. Preserve all unsent drafts during rollout. The separate Firebase Storage route for ward evidence requires its own storage policy review.</td></tr>
+<tr><td>Audit and recovery</td><td>Eleven event handlers record changes to accounts, assignments, results, reports and collation records. Audit entries store hashed identifiers, operation and content fingerprints. Client writes are denied. A separate configuration proposes a daily Firestore backup and alerts for selected changes and upload throttling.</td></tr>
+</table>
+<p class="fine">A provider receipt confirms a media reference. It cannot certify that a photographed sheet is genuine, that entered figures match the photograph or that the sender is the appointed officer. AI reading is deferred.</p>
+</section>
+<section id="setup"><h2>Activation sequence</h2>
+<p>Use synthetic test accounts. Keep the original site available until the test release passes. Only <code>website/public/</code> belongs in the public web root. The Firebase configuration in <code>website/</code> connects Hosting, Firestore rules and the server functions. GitHub Pages alone cannot run this backend.</p>
 <ol>
-<li>Retain the original ZIP privately. Capture the current published rules, service settings, active assignments, backup and recovery procedure. Confirm any exposed invitations have been retired.</li>
-<li>Use synthetic users in a separate Firebase project and a separate media environment. Update references and script hashes together. Test the proposed rules in the Firebase Emulator Suite and complete the acceptance table.</li>
-<li>Choose a dedicated HTTPS host with response header control for sign-in and reporting. GitHub Pages guidance advises against handling sensitive transactions such as passwords. The Firebase Hosting configuration here is a proposal. Other hosts need equivalent settings.</li>
-<li>Publish only the contents of <code>website/public/</code> as website assets after validation. Inventory older files at the host so removed tools and private pages cannot remain online. Keep this report, project configuration, rule files and archive outside the public root.</li>
-<li>Introduce changes in a limited pilot. Monitor failed sign-ins, denied reads and writes, unusual upload volumes and duplicate assignments. Keep a tested rollback copy of the previous site and rules with private files removed.</li>
+<li><b>Protect existing records.</b> Save the currently published rules and hosting version. Reconcile duplicate historical assignments and earlier submissions. Check that no older registration service is writing outside the occupancy process. If the original private invitation was shared outside its intended audience, revoke the exposed link and verify the existing assignment.</li>
+<li><b>Create an isolated Firebase web app.</b> Use the default Firestore database and Email/Password authentication. Register the testing domain. In <code>website/public/settings.js</code> replace the entire web configuration with the test app’s public settings and fill <code>appCheckKey</code> with the public reCAPTCHA Enterprise site key registered with Firebase App Check. Keep private keys and server credentials out of all browser files.</li>
+<li><b>Prepare administrator access.</b> Enable Firebase Authentication with Identity Platform and TOTP. Confirm a test administrator’s own user record has <code>role = super_admin</code>, <code>active = true</code> and an active status. Prepare a second authorised recovery administrator. Test the email verification link, authenticator setup and a fresh login. Confirm that removing access closes the session. Ensure access to the email account is protected before enrolment.</li>
+<li><b>Prepare Cloudinary.</b> Create a signed upload preset with no automatic public ID or folder rewriting, no overwrite, strict file formats and size limits of at most 100 MiB. Configure private delivery or expiring access separately for sensitive media. The current dashboards expect standard Cloudinary delivery URLs. Test any delivery restrictions with the viewers before rollout. Retire the old unsigned preset after client migration. Changing the media account requires matching delivery paths, header policies and rule patterns throughout the build.</li>
+<li><b>Configure the backend.</b> The Functions codebase is <code>eyes-security</code> in <code>us-central1</code>, under <code>website/functions/</code>. Set the parameters below and use a service identity with only the access it needs. Firebase Functions deployment requires a Blaze-enabled project. Review costs before enabling any cloud service.</li>
+<li><b>Validate the release privately.</b> Run the checks below and test the actual devices. Deploy the functions, matching rules and Hosting configuration to the test project as a coordinated release. The Hosting rewrite must serve <code>/_eyes/media</code>. Check App Check metrics before enabling enforcement for Firestore, Authentication and Storage. Test existing users and queued evidence again.</li>
 </ol>
-<h3>Reference documentation</h3>
-<p class="fine"><a href="https://firebase.google.com/docs/firestore/security/rules-structure">Firestore matching rules</a> · <a href="https://firebase.google.com/docs/firestore/security/get-started">Server access and IAM</a> · <a href="https://firebase.google.com/docs/rules/unit-tests">Firebase emulator tests</a> · <a href="https://firebase.google.com/docs/projects/api-keys">Firebase client keys</a> · <a href="https://firebase.google.com/docs/hosting/full-config">Hosting headers</a> · <a href="https://cloudinary.com/documentation/upload_images">Cloudinary upload security</a> · <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits">GitHub Pages limits</a></p>
-<p class="fine">Reviewed archive • hours-main (3).zip<br>SHA-256 • <code>58dcf1907f041ec5cd7a0e58b002e73190d3dc17525ba83d945a0e79d724b2ae</code></p>
+<h3>Backend settings</h3>
+<table><tr><th>Name</th><th>Value and location</th></tr>
+<tr><td><code>EYES_WEB_APP_ID</code></td><td>Firebase web app ID from the same settings file. Configure as a Functions parameter.</td></tr>
+<tr><td><code>EYES_MEDIA_CLOUD</code></td><td>Cloudinary account name matching the URLs in the portal and Firestore rules.</td></tr>
+<tr><td><code>EYES_SIGNED_PRESET</code></td><td>Cloudinary signed upload preset name.</td></tr>
+<tr><td><code>EYES_MEDIA_KEY</code></td><td>API key associated with the media account.</td></tr>
+<tr><td><code>EYES_MEDIA_SECRET</code></td><td>Cloudinary API secret. Use Google Secret Manager and restrict access to the upload function.</td></tr>
+</table>
+<p>Apply Firestore TTL to the <code>expiresAt</code> field in <code>mediaTickets</code> and <code>mediaLimits</code>. Keep verified media receipts available for the life of associated evidence. The server checks ticket expiry independently of TTL cleanup.</p>
+</section>
+<section id="checks"><h2>Verification and release gates</h2>
+<p>On 17 December 2026, all 71 automated tests passed locally using Node.js 22. The 28 database tests ran against the Firestore emulator 1.19.8 with synthetic identities and records. The 43 application tests used local fixtures. A pass rate describes the cases run. The likelihood of a breach in production is unmeasured.</p>
+<table><tr><th>Area</th><th>Observed in this release</th></tr>
+<tr><td>Registration</td><td>Two simultaneous claims produced one complete polling unit assignment. The losing write left no Firestore profile or contact. Both the packaged directory and stored geography worked. A second state collation claim and an invalid national invitation were rejected. Firebase Authentication account creation and invitation delivery require staging tests.</td></tr>
+<tr><td>Result integrity</td><td>The emulator accepted a balanced result with votes in all 18 rows. It denied duplicate submissions, altered totals, incorrect assignments, votes exceeding accreditation and writes from suspended accounts or inactive device bindings.</td></tr>
+<tr><td>Report access</td><td>State and LGA queries returned the expected result and evidence records. The emulator denied the tested reads for other areas, candidates and elections. Administrator audit access required the second factor.</td></tr>
+<tr><td>Upload receipts</td><td>The emulator accepted the matching polling unit receipt and rejected absent, mismatched and other-user receipts. Local tests also covered file limits, synthetic signatures and retry behaviour.</td></tr>
+<tr><td>Code and dependencies</td><td>All 24 web pages passed the static checks. The Functions module loaded locally. After updating websocket-driver to 0.8.3 the npm production dependency scan reported zero known advisories in the Functions package.</td></tr>
+<tr><td>Mobile browser</td><td>Separate Chromium checks at a 360-pixel viewport verified polling unit selection, resetting the state and the missing-configuration warning. With simulated Firebase responses, the administrator screen rejected incomplete codes, completed authenticator enrolment and redirected after a fresh sign-in.</td></tr>
+</table>
+<p><strong>Optional checks without terminal commands.</strong> In a private test repository with this package at the root, include the hidden <code>.github/workflows</code> directory. Before customising the release, go to GitHub Actions → THE EYES security checks → Run workflow. It verifies the supplied checksums, runs local tests and Firestore emulator cases, then checks server dependencies. The workflow has read-only repository permissions and no deployment step. For an edited build, review the changes and generate a fresh checksum list. Inline JavaScript changes also require refreshed browser policy hashes.</p>
+<p>Before rollout, verify the hosted workflow, deployed permissions, live multi-factor sign-in, App Check enforcement and Cloudinary configuration in staging. Check real phones, expected election-day traffic, alert delivery and backup restoration. The browser simulations and local Firestore tests cover only the cases described above.</p>
+<ul>
+<li>Test direct registrations at every level. Submit two competing requests for one PU and confirm that only one complete assignment is created. Check existing national invitation and multiple national collation behaviour.</li>
+<li>Confirm every dashboard sees only its assigned election, candidate and geography. Include backup requests, evidence links and administrator suspension.</li>
+<li>Save a consistent manual EC8A. Verify that duplicate, inconsistent and out-of-scope submissions are rejected. Compare the new result with the original signed sheet.</li>
+<li>Test a photo, PDF and video, loss of connectivity during upload and receipt confirmation, then a second user on the same phone. Retain a local copy until the server confirms the submission.</li>
+<li>Verify audit entries, alert routing, backup creation, restoration and rollback. Keep the previous registration tools and private invitation pages outside the public host.</li>
+</ul></section>
+<section id="backup"><h2>Backups and incident recovery</h2>
+<p><code>operations/recovery.tf</code> proposes a 14-day daily backup schedule for the default Firestore database and a Cloud Monitoring alert using an existing verified notification channel. Review the retention period, cloud permissions and costs before applying it. The configuration has not been applied or provider-tested.</p>
+<p>For a console-based setup, open Google Cloud → Firestore → Databases → Scheduled backups → Edit settings. Check for an existing schedule before making changes. Restore a sample backup into a separate test database. Compare a representative selection of results, profiles, assignments and receipts. Plan separate recovery for Firebase Authentication, Cloudinary originals, Firebase Storage objects and signing credentials.</p>
+<p>If a pilot fails, suspend new submissions, preserve queued drafts and the audit trail, restore the matched last approved site and rules, and reconcile receipts before reopening. Maintain the stronger administrator protections throughout recovery.</p>
+<h3>Official references</h3>
+<p class="fine"><a href="https://firebase.google.com/docs/auth/web/totp-mfa">Authenticator setup</a> · <a href="https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider">App Check</a> · <a href="https://firebase.google.com/docs/functions/get-started">Cloud Functions</a> · <a href="https://firebase.google.com/docs/firestore/backups">Scheduled backups</a> · <a href="https://cloudinary.com/documentation/authentication_signatures">Media signatures</a> · <a href="https://firebase.google.com/docs/rules/unit-tests">Rules tests</a></p>
 </section></main></body></html>
