@@ -37,7 +37,15 @@ service cloud.firestore {
     function isSuperAdmin() {
       return signedIn()
         && hasUserDoc(request.auth.uid)
-        && userData(request.auth.uid).role == 'super_admin';
+        && userData(request.auth.uid).role == 'super_admin'
+        && userData(request.auth.uid).get('active', false) == true
+        && userData(request.auth.uid).get('status', 'active') == 'active';
+    }
+
+    function isEvidenceUploadUrl(url) {
+      return url is string && url.size() <= 2048
+        && url.matches('https://res[.]cloudinary[.]com/hjdnytcb/(image|video|raw)/upload/[a-zA-Z0-9_/-][a-zA-Z0-9_./-]*')
+        && !url.matches('.*/[.][.]?(/.*)?');
     }
 
     // ==========================================
@@ -221,8 +229,7 @@ service cloud.firestore {
         && data.lgaCode == wardLgaCode(request.auth.uid)
         && data.candidateId == wardCandidateId(request.auth.uid)
         && data.electionType == wardElectionType()
-        && data.cloudinaryUrl is string
-        && data.cloudinaryUrl.size() > 0;
+        && isEvidenceUploadUrl(data.cloudinaryUrl);
     }
 
     function canWardAgentCreateEc8b(data) {
@@ -242,8 +249,7 @@ service cloud.firestore {
         && data.outcome == 'successful'
         && data.reportType == 'successful_ward_collation'
         && data.evidenceType == 'successful_ec8b_photo'
-        && data.cloudinaryUrl is string
-        && data.cloudinaryUrl.size() > 0;
+        && isEvidenceUploadUrl(data.cloudinaryUrl);
     }
 
     // ==========================================
@@ -536,8 +542,7 @@ service cloud.firestore {
         && data.lgaCode == lgaAgentLgaCode()
         && data.candidateId == agentData(request.auth.uid).candidateId
         && data.electionType == agentData(request.auth.uid).electionType
-        && data.cloudinaryUrl is string
-        && data.cloudinaryUrl.size() > 0;
+        && isEvidenceUploadUrl(data.cloudinaryUrl);
     }
 
     // ==========================================
@@ -1856,8 +1861,11 @@ service cloud.firestore {
 
     match /ec8aResults/{id} {
 
-      // Polling unit EC8A reports go through ec8aAssistant for server-side
-      // arithmetic, assignment, evidence and duplicate checks.
+      allow create: if assignmentMatches(request.resource.data)
+        && request.resource.data.formType == 'EC8A-Polling-Unit'
+        && request.resource.data.reportType
+          in ['successful_election', 'over_voting']
+        && request.resource.data.status == 'submitted';
 
       allow create: if canWardAgentCreateEc8b(
         request.resource.data
@@ -1886,8 +1894,7 @@ service cloud.firestore {
         || canLgaAgentUploadEvidence(request.resource.data)
       )
       && request.resource.data.status == 'uploaded'
-      && request.resource.data.cloudinaryUrl is string
-      && request.resource.data.cloudinaryUrl.size() > 0;
+      && isEvidenceUploadUrl(request.resource.data.cloudinaryUrl);
 
       allow read: if !isRegionalRoomOfficer()
         && (
