@@ -7,7 +7,9 @@ service cloud.firestore {
     // ==========================================
 
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null
+        && (!hasUserDoc(request.auth.uid) || puActive(userData(request.auth.uid)))
+        && (!hasAgentDoc(request.auth.uid) || puActive(agentData(request.auth.uid)));
     }
 
     function userPath(uid) {
@@ -37,9 +39,36 @@ service cloud.firestore {
     function isSuperAdmin() {
       return signedIn()
         && hasUserDoc(request.auth.uid)
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('firebase', {}).get('sign_in_second_factor', '') == 'totp'
         && userData(request.auth.uid).role == 'super_admin'
         && userData(request.auth.uid).get('active', false) == true
         && userData(request.auth.uid).get('status', 'active') == 'active';
+    }
+
+    // Only the server can create media receipts and append audit entries.
+    match /securityAudit/{event} {
+      allow read: if isSuperAdmin();
+    }
+
+    function verifiedAsset(id, url, kind) {
+      let receipt = get(/databases/$(database)/documents/verifiedMedia/$(id));
+      let agent = agentData(request.auth.uid);
+      let geo = agent.get('geography', {});
+      let assigned = agent.get('assignedScope', {});
+      return id.matches('eyes_[a-f0-9]{64}')
+        && receipt != null && receipt.data.uid == request.auth.uid && receipt.data.url == url && receipt.data.type == kind
+        && receipt.data.role == agent.agentRole
+        && receipt.data.candidateId == agent.candidateId && receipt.data.electionType == agent.electionType
+        && receipt.data.stateCode == geo.get('stateCode', assigned.get('stateCode',agent.get('stateCode','')))
+        && (!('lgaCode' in receipt.data) || receipt.data.lgaCode == geo.get('lgaCode', assigned.get('lgaCode',agent.get('lgaCode',''))))
+        && (!('wardCode' in receipt.data) || receipt.data.wardCode == geo.get('wardCode', assigned.get('wardCode',agent.get('wardCode',''))))
+        && (!('pollingUnitCode' in receipt.data) || receipt.data.pollingUnitCode == geo.get('pollingUnitCode', assigned.get('pollingUnitCode',agent.get('pollingUnitCode',''))));
+    }
+
+    function verifiedUpload(d) {
+      return exists(/databases/$(database)/documents/verifiedMedia/$(d.cloudinaryPublicId))
+        && verifiedAsset(d.cloudinaryPublicId, d.cloudinaryUrl, d.cloudinaryResourceType);
     }
 
     function isEvidenceUploadUrl(url) {
@@ -52,61 +81,53 @@ service cloud.firestore {
     // 2. POLLING UNIT AGENT VALIDATION
     // ==========================================
 
-    function isEligiblePollingUnitAgent() {
-      return signedIn()
-        && hasAgentDoc(request.auth.uid)
-        && agentData(request.auth.uid).uid == request.auth.uid
-        && agentData(request.auth.uid).agentRole == 'polling_unit_agent'
-        && agentData(request.auth.uid).active == true
-        && agentData(request.auth.uid).status == 'active'
-        && agentData(request.auth.uid).candidateId is string
-        && agentData(request.auth.uid).electionType is string
-        && agentData(request.auth.uid).geography.stateCode is string
-        && agentData(request.auth.uid).geography.lgaCode is string
-        && agentData(request.auth.uid).geography.wardCode is string
-        && agentData(request.auth.uid).geography.pollingUnitCode is string;
+    // Read the assignment and device once to leave room for ballot validation.
+    function eligiblePollingProfile(profile, uid) {
+      let geo = profile.geography;
+      return [profile.uid,profile.agentRole,profile.active,profile.status]
+          == [uid,'polling_unit_agent',true,'active']
+        && profile.candidateId is string && profile.electionType is string
+        && geo.stateCode is string && geo.lgaCode is string
+        && geo.wardCode is string && geo.pollingUnitCode is string;
     }
 
-    function hasRegisteredDevice() {
-      return signedIn()
-        && exists(
-          /databases/$(database)/documents/agentDeviceBindings/$(request.auth.uid)
-        )
-        && get(
-          /databases/$(database)/documents/agentDeviceBindings/$(request.auth.uid)
-        ).data.uid == request.auth.uid
-        && get(
-          /databases/$(database)/documents/agentDeviceBindings/$(request.auth.uid)
-        ).data.status == 'active'
-        && get(
-          /databases/$(database)/documents/agentDeviceBindings/$(request.auth.uid)
-        ).data.deviceId is string
-        && get(
-          /databases/$(database)/documents/agentDeviceBindings/$(request.auth.uid)
-        ).data.deviceId.matches('^[A-Fa-f0-9-]{32,36}$');
+    function isEligiblePollingUnitAgent() {
+      return signedIn() && hasAgentDoc(request.auth.uid)
+        && eligiblePollingProfile(agentData(request.auth.uid), request.auth.uid);
+    }
+
+    function hasRegisteredDevice(uid) {
+      let binding = get(/databases/$(database)/documents/agentDeviceBindings/$(uid));
+      return binding != null && binding.data.uid == uid && binding.data.status == 'active'
+        && binding.data.deviceId is string
+        && binding.data.deviceId.matches('^[A-Fa-f0-9-]{32,36}$');
     }
 
     function isActivePollingUnitAgent() {
-      return isEligiblePollingUnitAgent()
-        && hasRegisteredDevice();
+      return isEligiblePollingUnitAgent() && hasRegisteredDevice(request.auth.uid);
+    }
+
+    function matchesPollingProfile(data, profile, uid) {
+      let geo = profile.geography;
+      let submitted = data.geography;
+      let location = [geo.stateCode, geo.lgaCode, geo.wardCode, geo.pollingUnitCode];
+      return [data.agentUid, data.userId, data.role, data.agentRole, data.candidateId, data.electionType]
+          == [uid, uid, 'polling_unit_agent', 'polling_unit_agent', profile.candidateId, profile.electionType]
+        && [data.stateCode, data.lgaCode, data.wardCode, data.pollingUnitCode] == location
+        && [submitted.stateCode, submitted.lgaCode, submitted.wardCode, submitted.pollingUnitCode] == location;
+    }
+
+    function pollingAssignment(data, uid) {
+      let agent = get(agentPath(uid));
+      let account = get(userPath(uid));
+      return agent != null && eligiblePollingProfile(agent.data, uid)
+        && (account == null || puActive(account.data))
+        && hasRegisteredDevice(uid)
+        && matchesPollingProfile(data, agent.data, uid);
     }
 
     function assignmentMatches(data) {
-      return isActivePollingUnitAgent()
-        && data.agentUid == request.auth.uid
-        && data.userId == request.auth.uid
-        && data.role == 'polling_unit_agent'
-        && data.agentRole == 'polling_unit_agent'
-        && data.candidateId == agentData(request.auth.uid).candidateId
-        && data.electionType == agentData(request.auth.uid).electionType
-        && data.stateCode == agentData(request.auth.uid).geography.stateCode
-        && data.lgaCode == agentData(request.auth.uid).geography.lgaCode
-        && data.wardCode == agentData(request.auth.uid).geography.wardCode
-        && data.pollingUnitCode == agentData(request.auth.uid).geography.pollingUnitCode
-        && data.geography.stateCode == agentData(request.auth.uid).geography.stateCode
-        && data.geography.lgaCode == agentData(request.auth.uid).geography.lgaCode
-        && data.geography.wardCode == agentData(request.auth.uid).geography.wardCode
-        && data.geography.pollingUnitCode == agentData(request.auth.uid).geography.pollingUnitCode;
+      return request.auth != null && pollingAssignment(data, request.auth.uid);
     }
 
     function canReadOwnSubmission(data) {
@@ -229,12 +250,12 @@ service cloud.firestore {
         && data.lgaCode == wardLgaCode(request.auth.uid)
         && data.candidateId == wardCandidateId(request.auth.uid)
         && data.electionType == wardElectionType()
-        && isEvidenceUploadUrl(data.cloudinaryUrl);
+        && isEvidenceUploadUrl(data.cloudinaryUrl) && verifiedUpload(data);
     }
 
     function canWardAgentCreateEc8b(data) {
-      return isActiveWardCollationAgent()
-        && data.formType == 'EC8B'
+      return data.formType == 'EC8B'
+        && isActiveWardCollationAgent()
         && data.agentUid == request.auth.uid
         && data.userId == request.auth.uid
         && data.createdBy == request.auth.uid
@@ -249,7 +270,7 @@ service cloud.firestore {
         && data.outcome == 'successful'
         && data.reportType == 'successful_ward_collation'
         && data.evidenceType == 'successful_ec8b_photo'
-        && isEvidenceUploadUrl(data.cloudinaryUrl);
+        && isEvidenceUploadUrl(data.cloudinaryUrl) && verifiedUpload(data);
     }
 
     // ==========================================
@@ -340,6 +361,7 @@ service cloud.firestore {
         ]
         && data.description is string
         && validWardEvidenceCloudinary(data)
+        && (data.cloudinaryUrl == '' || verifiedUpload(data))
         && (
           (
             data.documentType == 'WARD_EC8B'
@@ -542,7 +564,7 @@ service cloud.firestore {
         && data.lgaCode == lgaAgentLgaCode()
         && data.candidateId == agentData(request.auth.uid).candidateId
         && data.electionType == agentData(request.auth.uid).electionType
-        && isEvidenceUploadUrl(data.cloudinaryUrl);
+        && isEvidenceUploadUrl(data.cloudinaryUrl) && verifiedUpload(data);
     }
 
     // ==========================================
@@ -814,7 +836,7 @@ service cloud.firestore {
     }
 
     function puNewOwner(uid) {
-      return signedIn() && uid == request.auth.uid
+      return request.auth != null && uid == request.auth.uid
         && request.auth.token.firebase.sign_in_provider == 'password'
         && !exists(userPath(uid)) && !exists(agentPath(uid));
     }
@@ -923,12 +945,11 @@ service cloud.firestore {
     }
 
     function puContactMatches(p, c) {
-      return c.keys().hasOnly(['fullName','phone','candidateId','electionType',
-          'stateCode','lgaCode','wardCode','pollingUnitCode'])
-        && c.fullName == p.fullName && c.phone == p.phone
-        && c.candidateId == p.candidateId && c.electionType == p.electionType
-        && c.stateCode == p.geography.stateCode && c.lgaCode == p.geography.lgaCode
-        && c.wardCode == p.geography.wardCode && c.pollingUnitCode == p.geography.pollingUnitCode;
+      let g = p.geography;
+      return c == {
+        'fullName':p.fullName, 'phone':p.phone, 'candidateId':p.candidateId, 'electionType':p.electionType,
+        'stateCode':g.stateCode, 'lgaCode':g.lgaCode, 'wardCode':g.wardCode, 'pollingUnitCode':g.pollingUnitCode
+      };
     }
 
     function puRegistrationValid(uid,p) {
@@ -938,19 +959,14 @@ service cloud.firestore {
           'agentRoleLabel','active','status','createdAt','createdBy','updatedAt',
           'registrationSource','registrationCandidateId','electionType','electionName',
           'candidateName','candidateId','geography','assignedScope','inecCode'])
-        && p.uid == uid && p.createdBy == uid && p.email == request.auth.token.email
+        && [p.uid,p.createdBy,p.email,p.role,p.agentRole,p.agentRoleLabel,p.active,p.status,p.createdAt,p.updatedAt]
+          == [uid,uid,request.auth.token.email,'agent','polling_unit_agent','Polling Unit Agent',true,'active',request.time,request.time]
         && puField(p.username,80) && puField(p.phone,64) && puField(p.fullName,150)
-        && p.role == 'agent' && p.agentRole == 'polling_unit_agent'
-        && p.agentRoleLabel == 'Polling Unit Agent'
-        && p.active == true && p.status == 'active'
-        && p.createdAt == request.time && p.updatedAt == request.time
         && p.registrationSource in ['pu_direct_v1','pu_directory_v2']
         && p.inecCode.matches('[0-9]{2}/[0-9]{2}/[0-9]{2}/[0-9]{3}')
         && puId(p.registrationCandidateId) && puId(p.candidateId)
         && puId(g.stateCode) && puId(g.lgaCode) && puId(g.wardCode) && puId(g.pollingUnitCode)
-        && a.keys().hasOnly(['stateCode','lgaCode','wardCode','pollingUnitCode'])
-        && a.stateCode == g.stateCode && a.lgaCode == g.lgaCode
-        && a.wardCode == g.wardCode && a.pollingUnitCode == g.pollingUnitCode
+        && a == {'stateCode':g.stateCode,'lgaCode':g.lgaCode,'wardCode':g.wardCode,'pollingUnitCode':g.pollingUnitCode}
         && puAccountPair(p,getAfter(userPath(uid)).data)
         && puContactMatches(p,getAfter(/databases/$(database)/documents/wardPollingContacts/$(uid)).data)
         && (p.registrationSource == 'pu_directory_v2'
@@ -958,17 +974,26 @@ service cloud.firestore {
           : puLocation(g,p.inecCode));
     }
 
+    // Conditional role guards keep unrelated registration checks outside
+    // the evaluation budget of each applicant's atomic write.
+    function newUnitAccount(uid, p) {
+      let paired = getAfter(agentPath(uid)).data;
+      return puAccountPair(paired, p)
+        && (puPresetCandidate(p) || puCandidate(p))
+        && (p.registrationSource == 'pu_directory_v2' ? puVerifiedPath(p.geography, p.directoryProof) : true);
+    }
+
     match /users/{uid} {
-      allow create: if request.resource.data.agentRole == 'polling_unit_agent' && puNewOwner(uid)
-        && puAccountPair(getAfter(agentPath(uid)).data,request.resource.data)
-        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data))
-        && (request.resource.data.registrationSource != 'pu_directory_v2'
-          || puVerifiedPath(request.resource.data.geography, request.resource.data.directoryProof));
+      allow create: if request.resource.data.get('agentRole','') == 'polling_unit_agent'
+        ? (puNewOwner(uid)
+          && newUnitAccount(uid, request.resource.data))
+        : false;
     }
     match /electionAgents/{uid} {
-      allow create: if request.resource.data.agentRole == 'polling_unit_agent' && puNewOwner(uid)
-        && puClaim(request.resource.data.inecCode)
-        && puRegistrationValid(uid,request.resource.data);
+      allow create: if request.resource.data.get('agentRole','') == 'polling_unit_agent'
+        ? (puNewOwner(uid)
+          && (puClaim(request.resource.data.inecCode) ? puRegistrationValid(uid,request.resource.data) : false))
+        : false;
     }
     match /wardPollingContacts/{uid} {
       allow create: if puNewOwner(uid)
@@ -1085,16 +1110,20 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow create: if request.resource.data.agentRole == 'ward_collation_agent' && puNewOwner(uid)
-        && wardAccountPair(getAfter(agentPath(uid)).data,request.resource.data)
-        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data))
-        && (request.resource.data.registrationSource != 'ward_directory_v1'
-          || wardDirectoryProof(request.resource.data.geography, request.resource.data.directoryProof));
+      allow create: if request.resource.data.get('agentRole','') == 'ward_collation_agent'
+        ? (puNewOwner(uid)
+          && wardAccountPair(getAfter(agentPath(uid)).data,request.resource.data)
+          && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data))
+          && (request.resource.data.registrationSource != 'ward_directory_v1'
+            || wardDirectoryProof(request.resource.data.geography, request.resource.data.directoryProof)))
+        : false;
     }
     match /electionAgents/{uid} {
-      allow create: if request.resource.data.agentRole == 'ward_collation_agent' && puNewOwner(uid)
-        && wardClaim(request.resource.data.inecCode)
-        && wardRegistrationValid(uid,request.resource.data);
+      allow create: if request.resource.data.get('agentRole','') == 'ward_collation_agent'
+        ? (puNewOwner(uid)
+          && wardClaim(request.resource.data.inecCode)
+          && wardRegistrationValid(uid,request.resource.data))
+        : false;
     }
     match /lgaWardContacts/{uid} {
       allow create: if puNewOwner(uid)
@@ -1188,16 +1217,20 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow create: if request.resource.data.agentRole == 'local_government_collation_agent' && puNewOwner(uid)
-        && lgaAccountPair(getAfter(agentPath(uid)).data,request.resource.data)
-        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data))
-        && (request.resource.data.registrationSource != 'lga_directory_v1'
-          || lgaDirectoryProof(request.resource.data.geography, request.resource.data.directoryProof));
+      allow create: if request.resource.data.get('agentRole','') == 'local_government_collation_agent'
+        ? (puNewOwner(uid)
+          && lgaAccountPair(getAfter(agentPath(uid)).data,request.resource.data)
+          && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data))
+          && (request.resource.data.registrationSource != 'lga_directory_v1'
+            || lgaDirectoryProof(request.resource.data.geography, request.resource.data.directoryProof)))
+        : false;
     }
     match /electionAgents/{uid} {
-      allow create: if request.resource.data.agentRole == 'local_government_collation_agent' && puNewOwner(uid)
-        && lgaClaim(request.resource.data.inecCode)
-        && lgaRegistrationValid(uid,request.resource.data);
+      allow create: if request.resource.data.get('agentRole','') == 'local_government_collation_agent'
+        ? (puNewOwner(uid)
+          && lgaClaim(request.resource.data.inecCode)
+          && lgaRegistrationValid(uid,request.resource.data))
+        : false;
     }
 
     // Presidential State Collation Agent registration.
@@ -1277,14 +1310,18 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow create: if request.resource.data.agentRole == 'state_collation_agent' && puNewOwner(uid)
-        && request.resource.data == getAfter(agentPath(uid)).data
-        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data));
+      allow create: if request.resource.data.get('agentRole','') == 'state_collation_agent'
+        ? (puNewOwner(uid)
+          && request.resource.data == getAfter(agentPath(uid)).data
+          && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data)))
+        : false;
     }
     match /electionAgents/{uid} {
-      allow create: if request.resource.data.agentRole == 'state_collation_agent' && puNewOwner(uid)
-        && stateClaim(request.resource.data.inecCode)
-        && stateRegistrationValid(uid,request.resource.data);
+      allow create: if request.resource.data.get('agentRole','') == 'state_collation_agent'
+        ? (puNewOwner(uid)
+          && stateClaim(request.resource.data.inecCode)
+          && stateRegistrationValid(uid,request.resource.data))
+        : false;
     }
     // National agents share presidential coverage and register under separate UIDs.
     function presidentialNational(p) {
@@ -1344,15 +1381,21 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow create: if restoreNationalCopy(uid,agentPath(uid));
-      allow create: if request.resource.data.agentRole == 'national_collation_agent' && puNewOwner(uid)
-        && request.resource.data == getAfter(agentPath(uid)).data
-        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data));
+      allow create: if request.resource.data.get('agentRole','') == 'national_collation_agent'
+        ? restoreNationalCopy(uid,agentPath(uid)) : false;
+      allow create: if request.resource.data.get('agentRole','') == 'national_collation_agent'
+        ? (puNewOwner(uid)
+          && request.resource.data == getAfter(agentPath(uid)).data
+          && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data)))
+        : false;
     }
     match /electionAgents/{uid} {
-      allow create: if restoreNationalCopy(uid,userPath(uid));
-      allow create: if request.resource.data.agentRole == 'national_collation_agent' && puNewOwner(uid)
-        && nationalRegistrationValid(uid,request.resource.data);
+      allow create: if request.resource.data.get('agentRole','') == 'national_collation_agent'
+        ? restoreNationalCopy(uid,userPath(uid)) : false;
+      allow create: if request.resource.data.get('agentRole','') == 'national_collation_agent'
+        ? (puNewOwner(uid)
+          && nationalRegistrationValid(uid,request.resource.data))
+        : false;
     }
 
     // An LGA collation agent and a Situation Room officer occupy distinct roles.
@@ -1440,17 +1483,19 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow create: if request.resource.data.get('agentRole','') == 'lga_situation_room_officer'
-        && puNewOwner(uid)
-        && getAfter(agentPath(uid)).data.agentRole == 'lga_situation_room_officer'
-        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data))
-        && request.resource.data.directoryProof is list
-        && request.resource.data.directoryProof.size() == 8
-        && lgaDirectoryProof(request.resource.data.geography,request.resource.data.directoryProof);
+        ? (puNewOwner(uid)
+          && getAfter(agentPath(uid)).data.agentRole == 'lga_situation_room_officer'
+          && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data))
+          && request.resource.data.directoryProof is list
+          && request.resource.data.directoryProof.size() == 8
+          && lgaDirectoryProof(request.resource.data.geography,request.resource.data.directoryProof))
+        : false;
     }
     match /electionAgents/{uid} {
       allow create: if request.resource.data.get('agentRole','') == 'lga_situation_room_officer'
-        && puNewOwner(uid) && officerApplication(uid,request.resource.data)
-        && officerClaim(request.resource.data);
+        ? (puNewOwner(uid) && officerApplication(uid,request.resource.data)
+          && officerClaim(request.resource.data))
+        : false;
     }
 
 
@@ -1493,12 +1538,14 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow create: if request.resource.data.get('agentRole','') == 'state_situation_room_officer'
-        && puNewOwner(uid) && request.resource.data == getAfter(agentPath(uid)).data
-        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data));
+        ? (puNewOwner(uid) && request.resource.data == getAfter(agentPath(uid)).data
+          && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data)))
+        : false;
     }
     match /electionAgents/{uid} {
       allow create: if request.resource.data.get('agentRole','') == 'state_situation_room_officer'
-        && puNewOwner(uid) && validStateOfficer(uid, request.resource.data);
+        ? (puNewOwner(uid) && validStateOfficer(uid, request.resource.data))
+        : false;
     }
 
     function nationalOfficerInvite() {
@@ -1548,12 +1595,14 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow create: if request.resource.data.get('agentRole','') == 'national_situation_room_officer'
-        && puNewOwner(uid) && request.resource.data == getAfter(agentPath(uid)).data
-        && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data));
+        ? (puNewOwner(uid) && request.resource.data == getAfter(agentPath(uid)).data
+          && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data)))
+        : false;
     }
     match /electionAgents/{uid} {
       allow create: if request.resource.data.get('agentRole','') == 'national_situation_room_officer'
-        && puNewOwner(uid) && validNationalOfficer(uid, request.resource.data);
+        ? (puNewOwner(uid) && validNationalOfficer(uid, request.resource.data))
+        : false;
     }
 
     // End THE EYES public registration.
@@ -1859,17 +1908,74 @@ service cloud.firestore {
     // 8. DIGITAL EC8A AND EC8B RESULTS
     // ==========================================
 
+    function ballotCount(n) {
+      return n is int && n >= 0 && n <= 100000000;
+    }
+
+    // Count each row once. A rejected row puts the nonnegative sum above
+    // the maximum valid total. The per-row limit keeps the sum in range.
+    function checkedVotes(row, code) {
+      let votes = row.votes;
+      return row.party == code && votes is int && string(votes).matches('[0-9]{1,9}')
+        ? votes : 100000001;
+    }
+
+    function validCountSheet(rows, b) {
+      // Accreditation, valid and used counts inherit the register's upper bound.
+      return ballotCount(b.voters) && b.accreditedVoters is int
+        && ballotCount(b.ballotPapersIssued) && ballotCount(b.unusedBallotPapers)
+        && ballotCount(b.spoiltBallotPapers) && ballotCount(b.rejectedBallots)
+        && b.totalValidVotes is int && b.totalValidVotes >= 0 && b.totalValidVotes <= 100000000
+        && b.totalUsedBallotPapers is int
+        && b.accreditedVoters <= b.voters
+        && b.totalUsedBallotPapers == b.totalValidVotes + b.rejectedBallots
+        && b.totalUsedBallotPapers <= b.accreditedVoters
+        && b.ballotPapersIssued >= b.unusedBallotPapers + b.spoiltBallotPapers + b.totalUsedBallotPapers
+        && rows is list && rows.size() == 18
+        && b.totalValidVotes == checkedVotes(rows[0], 'A')
+        + checkedVotes(rows[1], 'AA')
+        + checkedVotes(rows[2], 'AAC')
+        + checkedVotes(rows[3], 'ADC')
+        + checkedVotes(rows[4], 'ADP')
+        + checkedVotes(rows[5], 'APC')
+        + checkedVotes(rows[6], 'APGA')
+        + checkedVotes(rows[7], 'APM')
+        + checkedVotes(rows[8], 'APP')
+        + checkedVotes(rows[9], 'BP')
+        + checkedVotes(rows[10], 'LP')
+        + checkedVotes(rows[11], 'NNPP')
+        + checkedVotes(rows[12], 'NRM')
+        + checkedVotes(rows[13], 'PDP')
+        + checkedVotes(rows[14], 'PRP')
+        + checkedVotes(rows[15], 'SDP')
+        + checkedVotes(rows[16], 'YPP')
+        + checkedVotes(rows[17], 'ZLP');
+    }
+
+    // This is the fixed JSON field order used by watchUploads and saveItem.
+    function matchesResultKey(d, id) {
+      let key = '[{"agentUid":"' + d.agentUid + '"'
+        + ',"electionType":"' + d.electionType + '"'
+        + ',"candidateId":"' + d.candidateId + '"'
+        + ',"stateCode":"' + d.stateCode + '"'
+        + ',"lgaCode":"' + d.lgaCode + '"'
+        + ',"wardCode":"' + d.wardCode + '"'
+        + ',"pollingUnitCode":"' + d.pollingUnitCode + '"' + '},"ec8a-form"]';
+      return id == 'pu-' + hashing.sha256(key).toHexString().lower();
+    }
+
     match /ec8aResults/{id} {
 
-      allow create: if assignmentMatches(request.resource.data)
-        && request.resource.data.formType == 'EC8A-Polling-Unit'
-        && request.resource.data.reportType
-          in ['successful_election', 'over_voting']
-        && request.resource.data.status == 'submitted';
+      function validUnitResult(d) {
+        return [d.formType, d.reportType, d.status, d.createdAt]
+            == ['EC8A-Polling-Unit', 'successful_election', 'submitted', request.time]
+          && assignmentMatches(d) && matchesResultKey(d, id)
+          && validCountSheet(d.partyResults, d.ballotAccounting);
+      }
 
-      allow create: if canWardAgentCreateEc8b(
-        request.resource.data
-      );
+      allow create: if request.resource.data.formType == 'EC8B'
+        ? canWardAgentCreateEc8b(request.resource.data)
+        : validUnitResult(request.resource.data);
 
       allow read: if !isRegionalRoomOfficer()
         && (
@@ -1879,7 +1985,10 @@ service cloud.firestore {
           || canLgaAgentReadPollingUnitSubmission(resource.data)
         );
 
-      allow update, delete: if isSuperAdmin();
+      // Keep submitted polling-unit results immutable.
+      allow update: if isSuperAdmin() && resource.data.formType == 'EC8B'
+        && request.resource.data.formType == 'EC8B';
+      allow delete: if isSuperAdmin() && resource.data.formType == 'EC8B';
     }
 
     // ==========================================
@@ -1888,13 +1997,15 @@ service cloud.firestore {
 
     match /evidenceUploads/{id} {
 
-      allow create: if (
-        assignmentMatches(request.resource.data)
-        || canWardAgentUploadEvidence(request.resource.data)
-        || canLgaAgentUploadEvidence(request.resource.data)
-      )
-      && request.resource.data.status == 'uploaded'
-      && isEvidenceUploadUrl(request.resource.data.cloudinaryUrl);
+      function validEvidence(d) {
+        return (d.agentRole == 'polling_unit_agent' && assignmentMatches(d)
+            && isEvidenceUploadUrl(d.cloudinaryUrl) && verifiedUpload(d))
+          || (d.agentRole == 'ward_collation_agent' && canWardAgentUploadEvidence(d))
+          || (d.agentRole == 'local_government_collation_agent' && canLgaAgentUploadEvidence(d));
+      }
+
+      allow create: if request.resource.data.status == 'uploaded'
+        && validEvidence(request.resource.data);
 
       allow read: if !isRegionalRoomOfficer()
         && (
@@ -2043,6 +2154,7 @@ service cloud.firestore {
         && wardEvidenceHasText(request.resource.data.fileName)
         && validWardMediaType(request.resource.data)
         && wardEvidenceHasText(request.resource.data.cloudinaryPublicId)
+        && verifiedUpload(request.resource.data)
         && request.resource.data.cloudinaryUrl.matches(
           'https://res[.]cloudinary[.]com/hjdnytcb/'
           + request.resource.data.cloudinaryResourceType
@@ -2285,6 +2397,9 @@ service cloud.firestore {
 
       allow create: if assignmentMatches(request.resource.data)
         && request.resource.data.alertType is string
+        && (!request.resource.data.keys().hasAny(['evidenceUrl','evidencePublicId','evidenceResourceType'])
+          || (request.resource.data.evidenceResourceType == 'image'
+            && verifiedAsset(request.resource.data.evidencePublicId, request.resource.data.evidenceUrl, 'image')))
         && request.resource.data.details is string
         && request.resource.data.status == 'submitted';
 
@@ -2448,6 +2563,7 @@ service cloud.firestore {
             + d.media.cloudinaryResourceType + '/upload/.+'
           )
           && wardEvidenceHasText(d.media.cloudinaryPublicId)
+          && verifiedUpload(d.media)
           && wardEvidenceHasText(d.media.fileName)
           && d.media.fileType is string
           && d.media.fileSize is int
@@ -2615,6 +2731,7 @@ service cloud.firestore {
             + d.media.cloudinaryResourceType + '/upload/.+'
           )
           && wardEvidenceHasText(d.media.cloudinaryPublicId)
+          && verifiedUpload(d.media)
           && wardEvidenceHasText(d.media.fileName)
           && d.media.fileType is string
           && (

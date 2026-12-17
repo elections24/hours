@@ -34,6 +34,22 @@
           }
         ]
       }
+    ],
+    "rewrites": [
+      {
+        "source": "/_eyes/media",
+        "function": {
+          "functionId": "eyesMedia",
+          "region": "us-central1"
+        }
+      }
     ]
-  }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "eyes-security",
+      "runtime": "nodejs22"
+    }
+  ]
 }
