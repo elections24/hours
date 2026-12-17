@@ -1,0 +1,2751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08734f">
+<title>THE EYES | Polling Unit Agent Dashboard</title>
+<style>
+:root{--green:#08734f;--green-dark:#07543b;--mint:#e8f4ee;--bg:#f3f7f5;--ink:#20372d;--muted:#78877f;--line:#e1eae5;--white:#fff;--gold:#dcae43;--red:#b42318;--shadow:0 3px 14px rgba(18,55,37,.055)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
+.app{display:flex;min-height:100vh;width:100%}
+.sidebar{width:19%;max-width:290px;min-width:220px;flex:0 0 19%;background:#fff;border-right:1px solid var(--line);padding:2.2% 1.2%;display:flex;flex-direction:column;min-height:100vh;transition:transform .22s ease,width .22s ease,flex-basis .22s ease}
+.sidebar.collapsed{width:0;min-width:0;flex-basis:0;padding-left:0;padding-right:0;overflow:hidden;border:0}
+.brand{display:flex;align-items:center;gap:10px;padding:0 7% 11%;color:var(--green);font-weight:900;letter-spacing:2px;font-size:clamp(15px,1.5vw,20px);white-space:nowrap}
+.brand-mark{width:clamp(28px,3vw,36px);height:clamp(28px,3vw,36px);flex:0 0 auto;background:var(--mint);border-radius:11px;display:grid;place-items:center}
+.brand-mark svg{width:82%;height:82%}
+.profile-mini{background:#f8faf9;border:1px solid #edf1ee;border-radius:15px;padding:8%;margin-bottom:11%}
+.profile-mini .caption{font-size:clamp(8px,.7vw,10px);text-transform:uppercase;letter-spacing:1.1px;color:#6e9b84;font-weight:800;margin-bottom:9px}
+.profile-mini strong{display:block;font-size:clamp(11px,1vw,14px);margin-bottom:6px;overflow-wrap:anywhere}
+.profile-mini small{color:var(--muted);line-height:1.5;font-size:clamp(9px,.8vw,11px)}
+.nav{display:grid;gap:5px}
+.nav button{border:0;background:transparent;text-align:left;padding:clamp(9px,.9vw,13px) 7%;border-radius:10px;color:#6e7e75;font-size:clamp(11px,.95vw,13px);font-weight:650;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.nav button:hover,.nav button.active{background:#eaf5ef;color:var(--green)}
+.nav .nav-icon{width:18px;flex:0 0 18px;text-align:center;font-size:15px}
+.sidebar-bottom{margin-top:auto;padding:14% 7% 0;color:#9aa59e;font-size:clamp(9px,.75vw,11px);line-height:1.7}
+.main{min-width:0;flex:1;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:60;width:100%;min-height:clamp(58px,6.5vw,76px);flex-shrink:0;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 2.7%;gap:2%}
+.topbar-left{display:flex;align-items:center;gap:14px;min-width:0}
+.menu-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;color:var(--green);border-radius:9px;padding:clamp(7px,.8vw,11px) clamp(10px,1.2vw,15px);font-weight:700;font-size:clamp(11px,1vw,14px)}
+.topbar-title{font-weight:750;font-size:clamp(12px,1.1vw,15px);white-space:nowrap}
+.top-actions{display:flex;align-items:center;gap:10px}
+.top-logout{border:0;background:var(--green);color:#fff;border-radius:9px;padding:8px 13px;font-size:12px;font-weight:750;box-shadow:0 2px 7px rgba(8,115,79,.16)}
+.top-logout:active{background:var(--green-dark);transform:translateY(1px)}
+.tag{font-size:clamp(8px,.7vw,10px);letter-spacing:.8px;text-transform:uppercase;color:#6b9b83;background:#f0f8f3;border:1px solid #dceee3;border-radius:30px;padding:8px 12px;white-space:nowrap}
+.content{width:100%;max-width:1500px;padding:2.5% 3% 4%;margin:0 auto}
+.view-section{display:none}.view-section.active{display:block}
+.role-label{font-size:clamp(9px,.8vw,11px);font-weight:800;letter-spacing:1.5px;color:#6c8f7c;text-transform:uppercase}
+h1{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.2px;margin:8px 0 10px;line-height:1.15}
+.subtitle{color:var(--muted);font-size:clamp(12px,1.05vw,15px);margin:0 0 2.3%;line-height:1.6}
+.assigned-card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:2.1%;box-shadow:var(--shadow);margin-bottom:2.5%}
+.assigned-card .label{font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:#6d9a82;font-weight:800;margin-bottom:7px}
+.assigned-card h3{font-size:clamp(13px,1.15vw,16px);margin:0 0 7px;line-height:1.45}
+.assigned-card p{font-size:clamp(11px,.9vw,13px);color:var(--muted);margin:0;line-height:1.6}
+.context-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:16px}
+.context-scroll{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;margin-top:16px;padding-bottom:8px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#9fcab4 #edf4f0}
+.context-grid-horizontal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(92px,auto));grid-auto-columns:minmax(190px, min(42vw,250px));grid-template-columns:none;gap:9px;margin-top:0;width:max-content;min-width:100%}
+.context-grid-horizontal .context-item{min-height:92px;display:flex;flex-direction:column;justify-content:flex-start}
+.context-scroll::-webkit-scrollbar{height:5px}
+.context-scroll::-webkit-scrollbar-track{background:#edf4f0;border-radius:10px}
+.context-scroll::-webkit-scrollbar-thumb{background:#9fcab4;border-radius:10px}
+.context-item{background:#f8faf9;border:1px solid #edf1ee;border-radius:10px;padding:10px 12px;min-width:0}
+.context-item small{display:block;color:var(--muted);font-size:9px;margin-bottom:5px}
+.context-item strong{display:block;font-size:clamp(10px,.9vw,12px);overflow-wrap:anywhere;line-height:1.4}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.action-card{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:15px;padding:clamp(13px,1.4vw,19px);min-height:clamp(72px,8vw,88px);color:inherit;box-shadow:var(--shadow);transition:.15s}
+.action-card:hover{transform:translateY(-2px);border-color:#c4dfd0;box-shadow:0 8px 20px rgba(20,50,35,.06)}
+.action-card.primary{background:var(--green);color:white;border-color:var(--green)}
+.action-card.primary:hover{background:var(--green-dark)}
+.action-icon{width:clamp(34px,3.3vw,42px);height:clamp(34px,3.3vw,42px);flex:0 0 auto;border-radius:11px;background:var(--mint);color:var(--green);display:grid;place-items:center;font-size:18px;font-weight:800}
+.primary .action-icon{background:rgba(255,255,255,.15);color:white}
+.action-text{min-width:0;flex:1}
+.action-text strong{display:block;font-size:clamp(12px,1vw,14px);margin-bottom:5px}
+.action-text small{display:block;font-size:clamp(10px,.82vw,12px);color:#85938b;line-height:1.45}
+.primary .action-text small{color:rgba(255,255,255,.72)}
+.chevron{color:#70b8a1;font-size:20px}
+.primary .chevron{color:#c4e6d6}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2vw,24px);margin-top:18px;box-shadow:var(--shadow)}
+.panel h2{font-size:clamp(16px,1.4vw,19px);margin:0 0 6px}
+.panel p.desc{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 18px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.field.full{grid-column:1/-1}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:7px}
+.field input,.field select,.field textarea{width:100%;border:1px solid #dfe8e2;background:#fbfcfb;border-radius:10px;padding:12px;color:var(--ink);outline:none}
+.field textarea{min-height:110px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#64a886;box-shadow:0 0 0 3px #eaf5ef}
+.btn{border:0;border-radius:10px;background:var(--green);color:#fff;padding:12px 17px;font-weight:750;font-size:12px}
+.btn.secondary{background:#edf5f0;color:var(--green)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
+.notice{margin-top:14px;padding:12px;border-radius:10px;background:#f0f8f3;color:#17603f;font-size:12px;display:none;line-height:1.5;white-space:pre-wrap}
+.notice.show{display:block}.notice.error{background:#fff0ef;color:#9e2923}
+.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#ec8aPartyRows td{padding:7px 9px;border-bottom:1px solid #e7eee9;vertical-align:middle}
+#ec8aPartyRows input{width:100%;min-width:90px;border:1px solid #dfe8e2;border-radius:7px;padding:9px;background:#fff;color:var(--ink)}
+#ec8aPartyRows .words{color:#687970;min-width:95px}
+
+.profile-item{background:#f8faf9;border-radius:11px;padding:14px;min-width:0}
+.profile-item small{display:block;color:var(--muted);font-size:10px;margin-bottom:7px}
+.profile-item strong{font-size:13px;overflow-wrap:anywhere}
+.footer{padding:24px 0 0;color:#9aa59e;font-size:10px}
+.loading{color:var(--muted);font-size:13px;padding:12px 0}
+.overlay{display:none}
+@media(max-width:900px){.sidebar{width:23%;flex-basis:23%;min-width:190px}.context-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content{padding:3% 2.5% 5%}}
+@media(max-width:650px){
+ .app{display:block}.sidebar{display:none;position:fixed;z-index:40;left:0;top:0;bottom:0;width:78%;max-width:310px;min-width:0;flex-basis:auto;box-shadow:15px 0 40px #102b1c22;padding:22px 15px;overflow-y:auto}
+ .sidebar.open{display:flex}.overlay.show{display:block;position:fixed;inset:0;background:#102b1c55;z-index:30}
+ .topbar{min-height:58px;padding:0 3%}.topbar-left{gap:9px}.menu-btn{padding:8px 10px}.topbar-title{font-size:12px}.tag{display:none}
+ .content{padding:5% 4% 8%}h1{font-size:clamp(27px,8vw,34px)}.subtitle{margin-bottom:5%}
+ .assigned-card{padding:5%;margin-bottom:5%}.context-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cards{grid-template-columns:1fr;gap:10px}.action-card{min-height:74px}
+ .form-grid,.profile-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:5%}
+}
+
+.evidence-panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:clamp(14px,1.8vw,21px);margin-top:16px;box-shadow:var(--shadow)}
+.evidence-panel h2{font-size:clamp(14px,1.2vw,17px);margin:0 0 6px}
+.evidence-panel .hint{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 13px}
+.evidence-preview{display:none;margin-top:13px;border:1px dashed #cbded2;background:#f8fbf9;border-radius:12px;padding:12px;overflow:hidden}
+.evidence-preview.show{display:block}
+.evidence-preview img,.evidence-preview video{display:block;width:100%;max-height:390px;object-fit:contain;border-radius:8px;background:#17231d}
+.evidence-preview iframe{width:100%;height:390px;border:0;border-radius:8px;background:#fff}
+.file-meta{font-size:12px;color:#5e7066;line-height:1.6;overflow-wrap:anywhere;margin-top:9px}
+.file-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.file-actions .btn{font-size:11px}
+.file-state{font-size:11px;color:#17603f;background:#eef8f1;border-radius:8px;padding:8px 10px;margin-top:10px}
+@media(max-width:650px){.evidence-preview iframe{height:300px}.evidence-preview img,.evidence-preview video{max-height:300px}}
+
+
+.evidence-upload-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2vw,24px);margin-top:18px;box-shadow:var(--shadow)}
+.evidence-upload-card label{display:block;font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text)}
+.evidence-upload-card input[type=file]{display:block;width:100%;max-width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px}
+.evidence-upload-card .btn{width:100%;margin-top:18px;min-height:46px}
+.evidence-upload-help{font-size:13px;line-height:1.6;color:var(--muted);margin:8px 0 18px}
+#sharedEvidencePreview{display:none;margin-top:14px;padding:12px;border:1px dashed var(--line);border-radius:10px;background:#f8fbf9}
+#sharedEvidencePreview.show{display:block}
+#sharedEvidencePreview img,#sharedEvidencePreview video{width:100%;max-height:360px;object-fit:contain;border-radius:8px;background:#17231d}
+#sharedEvidencePreview iframe{width:100%;height:340px;border:0}
+#sharedEvidenceStatus{font-size:13px;line-height:1.5;margin-top:12px;overflow-wrap:anywhere}
+
+.context-item .election-status-label{border-top:1px solid #dbe5df;margin-top:10px;padding-top:8px}
+#ctxElectionStatus{color:#086548}
+@media(min-width:651px){#view-dashboard .cards .action-card[data-open="backup"]{grid-column:1}}
+.page-dashboard-action{width:100%;}
+.page-dashboard-action .btn{min-width:190px;}
+.action-card:disabled{opacity:.65;cursor:default}.receipt-label:not(:empty){display:block;color:#465c55;font-weight:700;margin-top:5px}
+</style>
+<style>
+[data-drafts-header]{display:inline-flex;align-items:center;max-width:100%;background:transparent;padding:0;border:0}
+button.draft-sync{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;width:auto;min-width:44px;min-height:44px;max-width:100%;margin:0;padding:5px 0;background:transparent;border:0;box-shadow:none;color:#164936;font:600 .82rem/1.2 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.draft-sync .sync-face{display:inline-flex;align-items:center;gap:.48rem;min-height:32px;box-sizing:border-box;border:1px solid #cdded5;border-radius:999px;background:#f1f6f3;color:#315c49;padding:.35rem .75rem}
+.draft-sync .sync-glyph{box-sizing:border-box;display:grid;place-items:center;width:16px;height:16px;flex:none;font:700 15px/1 system-ui}
+.draft-sync .sync-glyph::before{content:'↑'}
+.draft-sync[data-state=empty] .sync-glyph::before{content:'✓'}
+.draft-sync[data-state=offline] .sync-glyph::before{content:'↓'}
+.draft-sync[data-state=unavailable] .sync-glyph::before{content:'!'}
+.draft-sync[data-state=ready] .sync-face{background:#086346;color:white;border-color:#086346}
+.draft-sync[data-state=ready]:enabled:hover .sync-face{background:#064d38}
+.draft-sync[data-state=ready]:active .sync-face{background:#043f2d}
+.draft-sync .sync-count{min-width:1.35rem;box-sizing:border-box;border-radius:999px;padding:.12rem .35rem;text-align:center;background:#dbeae2;color:#154632;font-size:.74rem;font-variant-numeric:tabular-nums}
+.draft-sync[data-state=ready] .sync-count{background:white;color:#07563b}
+.draft-sync[data-state=sending] .sync-glyph,.draft-sync[data-state=loading] .sync-glyph{width:14px;height:14px;border:2px solid #a9cabb;border-top-color:#215b40;border-radius:50%;animation:draft-sync-turn 1s linear infinite}
+.draft-sync:is([data-state=sending],[data-state=loading]) .sync-glyph::before{content:none}
+button.draft-sync:disabled{opacity:1;cursor:default}
+button.draft-sync:focus-visible{outline:2px solid #087551;outline-offset:2px;border-radius:999px}
+.draft-sync .sync-count[hidden]{display:none}
+@keyframes draft-sync-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.draft-sync .sync-glyph{animation:none!important}}
+[data-drafts-header][hidden],.draft-state[hidden],#draftFeedback[hidden]{display:none}
+.draft-state{display:block;font:600 .85rem/1.4 system-ui;color:#23583d;margin:.25rem 0 .55rem;text-align:start}
+.draft-feedback{font:.9rem/1.5 system-ui;color:#163f2e;background:#edf5ef;padding:.5rem 1rem;margin:0;overflow-wrap:anywhere}
+.draft-wrapper{display:grid;align-content:start;min-width:0}
+@media(max-width:720px){header.topbar:has([data-drafts-header]){height:auto;display:flex;flex-wrap:wrap;gap:.35rem .65rem}header.topbar [data-drafts-header]{order:10;margin-inline-start:auto}}
+.evidence-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:.5rem;margin-block:.7rem .25rem}
+.evidence-actions>button.btn{width:auto;max-width:100%;min-height:44px;margin:0;flex:0 1 auto}
+.evidence-actions>.draft-save{border:1px solid #9dbbad;background:#eff6f2;color:#155039}
+.evidence-actions>.draft-save:disabled{opacity:.6}
+@media(max-width:520px){.evidence-actions>button.btn{flex:1 1 7rem}}
+</style>
+
+
+
+
+<style>
+header.agent-header{display:block!important;height:auto;min-height:0;padding:0!important;background:#fff;color:#173b2c;border-bottom:1px solid #d6e3dc;box-shadow:none;box-sizing:border-box}
+.agent-header .agent-bar{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"identity controls" "actions actions";align-items:center;gap:.45rem .8rem;padding:.6rem clamp(.85rem,2.4vw,2rem)}
+.agent-header .agent-identity{grid-area:identity;min-width:0;border-inline-start:3px solid #14694c;padding-inline-start:.7rem;display:grid;gap:.2rem}
+.agent-header .dashboard-name{font:750 clamp(1.03rem,2vw,1.3rem)/1.22 system-ui,sans-serif;letter-spacing:-.025em;color:#193b2e}
+.agent-header .signed-agent{font:600 .92rem/1.28 system-ui,sans-serif;color:#43594f;overflow-wrap:anywhere}
+.agent-header .signed-agent:empty,.agent-header [hidden]{display:none!important}
+.agent-header .agent-controls{grid-area:controls;display:flex;flex-direction:column;align-items:flex-end;gap:.22rem;position:relative}
+.agent-header .agent-controls .header-menu,.agent-header .agent-controls .header-logout,.agent-header .header-back{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.27rem;min-height:44px;line-height:1.2;margin:0;border-radius:.65rem;font:700 .82rem/1.2 system-ui,sans-serif;cursor:pointer}
+.agent-header .agent-controls .header-menu{padding:.4rem .65rem;background:#fff;color:#176345;border:1px solid #d3ded8}
+.agent-header .agent-controls .header-logout{padding:.45rem .88rem;background:#08704e;color:white;border:1px solid #08704e;box-shadow:0 2px 5px #164e3815}
+.agent-header .draft-nav{grid-area:actions;display:grid;grid-template-columns:minmax(0,1.54fr) minmax(0,1fr);width:min(100%,32rem);align-items:stretch;gap:.55rem}
+.agent-header .draft-nav [data-drafts-header]{min-width:0;width:100%;order:0;margin:0}
+.agent-header .draft-nav button{box-sizing:border-box;width:100%;height:auto;min-height:44px;margin:0;border-radius:.7rem;font:650 .86rem/1.2 system-ui,sans-serif}
+.agent-header .draft-nav .draft-sync{padding:0;background:transparent;border:0;box-shadow:none}
+.agent-header .draft-nav .sync-face{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:.48rem;width:100%;min-height:44px;padding:.42rem .5rem;border-radius:.7rem;white-space:normal}
+.agent-header .draft-nav .draft-sync[data-state=empty] .sync-face{border:1px solid #cddbd4;background:#f0f6f2;color:#315243}
+.agent-header .draft-nav .header-back{border:1px solid #becec5;background:#fff;color:#20503c;padding:.45rem .65rem;gap:.48rem}
+.agent-header .header-back::before{content:'←'}
+.agent-header .draft-nav .header-back:disabled{opacity:1;color:#627269;background:#f7f9f8;border-color:#dce3df;cursor:default}
+.agent-header :is(button,summary):focus-visible{outline:2px solid #087451;outline-offset:2px}
+.agent-header summary{list-style:none}.agent-header summary::-webkit-details-marker{display:none}
+.agent-header .header-links{position:absolute;z-index:70;right:0;top:44px;display:grid;min-width:10.5rem;background:white;border:1px solid #cbdcd2;border-radius:.65rem;padding:.25rem;box-shadow:0 .4rem 1rem #16382d20}
+.agent-header .header-links button{font:600 .86rem/1.2 system-ui,sans-serif;color:#20503c;background:white;border:0;border-radius:.4rem;text-align:start;min-height:44px;padding:.5rem .75rem;cursor:pointer}
+.agent-header .header-links button:hover{background:#eef5f0}
+.agent-header.national-header .agent-bar{max-width:1250px;margin-inline:auto}
+@media(max-width:650px){.agent-header .draft-nav{width:100%}}
+
+</style>
+<style>
+#ec8aForm [hidden]{display:none!important}
+#ec8aForm fieldset{border:0;padding:0;margin:0;min-width:0}
+#sheetPhotoLink{display:block;color:#115844;font-weight:700;margin:16px 0}
+#sheetPhoto{display:block;max-width:100%;max-height:48vh;border-radius:10px;margin:0 auto 12px;object-fit:contain}
+#sheetDetails,#sheetStatus,#sheetDifferences{color:#38554a;overflow-wrap:anywhere;line-height:1.55}
+#sheetOutcome{background:#eff7f4;color:#134a37;padding:14px;border-radius:12px;font-weight:650;line-height:1.55;margin-top:16px}
+#sheetOutcome.warning{background:#fff2de;color:#783d08}
+#ec8aForm .check-figure{background:#fff7e6;border:2px solid #af7010}
+#sheetReasonBox{margin:16px 0}
+#sheetReason{min-height:88px;width:100%}
+#ec8aForm .sheet-confirm{display:flex;gap:12px;align-items:flex-start;line-height:1.5;margin:20px 0}
+#ec8aForm #sheetConfirm{min-width:22px;width:22px;min-height:22px;height:22px;flex-shrink:0;accent-color:#085739;margin:2px 0 0}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><span class="brand-mark"><svg viewBox="0 0 64 64" fill="none"><path d="M5 32C12 20 21 14 32 14s20 6 27 18C52 44 43 50 32 50S12 44 5 32Z" stroke="#08734f" stroke-width="4"/><circle cx="32" cy="32" r="11" stroke="#dcae43" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#08734f"/></svg></span> THE EYES</div>
+  <div class="profile-mini"><div class="caption">Authenticated role</div><strong id="sideRole">Polling Unit Agent</strong><small id="sideLocation">Loading assigned location…</small></div>
+  <nav class="nav">
+    <button class="active" data-view="dashboard"><span class="nav-icon">▦</span> Dashboard</button>
+    <button data-view="upload"><span class="nav-icon">↑</span> Upload</button>
+  </nav>
+  <div class="sidebar-bottom">THE EYES · Election Monitoring &amp; Reporting System<br>Authorized polling unit reporting portal</div>
+</aside>
+<div class="overlay" id="overlay"></div>
+<main class="main">
+<header class="agent-header topbar" aria-label="Polling Unit Dashboard"><div class="agent-bar"><div class="agent-identity"><strong class="dashboard-name">Polling Unit Dashboard</strong><span class="signed-agent" id="headerAgentName"></span><span id="topTitle" hidden></span></div><div class="agent-controls"><button class="header-menu" type="button" id="menuBtn" aria-label="Toggle navigation" aria-controls="sidebar"><span aria-hidden="true">☰</span> Menu</button><button class="header-logout" id="topLogoutBtn" type="button">Log out <span aria-hidden="true">↗</span></button></div><div class="draft-nav" role="group" aria-label="Drafts and navigation"><div data-drafts-header hidden><button class="draft-sync" type="button" data-state="loading" disabled><span class="sync-face"><span class="sync-glyph" aria-hidden="true"></span><span class="sync-label">Checking drafts</span><span class="sync-count" aria-hidden="true" hidden></span></span></button></div><button type="button" class="header-back" id="headerBack" aria-label="Go back" disabled>Back</button></div></div></header><p class="draft-feedback" id="draftFeedback" role="status" hidden></p>
+<div class="content">
+<section class="view-section active" id="view-dashboard">
+  <h1>Welcome, <span id="welcomeName">…</span>.</h1>
+  <div class="assigned-card">
+    <h3 id="assignedUnit">Loading assigned polling unit…</h3>
+    <p id="assignedAddress">Loading ward, local government and state…</p>
+    <div class="context-scroll" aria-label="Assigned polling unit details. Swipe horizontally to view all details">
+    <div class="context-grid context-grid-horizontal">
+      <div class="context-item"><small>Election</small><strong id="ctxElection">—</strong></div>
+      <div class="context-item"><small>Candidate</small><strong id="ctxCandidate">—</strong></div>
+      <div class="context-item"><small>State</small><strong id="ctxState">—</strong></div>
+      <div class="context-item"><small>Senatorial Zone / Constituency</small><strong id="ctxDistrict">—</strong></div>
+      <div class="context-item"><small>Local Government</small><strong id="ctxLga">—</strong></div>
+      <div class="context-item"><small>Ward</small><strong id="ctxWard">—</strong></div>
+      <div class="context-item"><small>Polling Unit Code</small><strong id="ctxPuCode">—</strong></div>
+      <div class="context-item"><small>Agent Status</small><strong id="ctxStatus">—</strong>
+        <small class="election-status-label">Election Status</small>
+        <strong id="ctxElectionStatus" aria-live="polite">Loading…</strong></div>
+    </div>
+    </div>
+  </div>
+  <div class="cards">
+    <button class="action-card primary" data-open="upload"><span class="action-icon">↑</span><span class="action-text"><strong>Upload</strong><small>Submit election results and evidence</small></span><span class="chevron">›</span></button>
+
+    <button class="action-card" data-open="upload-report"><span class="action-icon">▤</span><span class="action-text"><strong>Election Status</strong><small>Update the stage reached at your polling unit</small></span><span class="chevron">›</span></button>
+    <button class="action-card" data-open="backup"><span class="action-icon" aria-hidden="true">⚑</span><span class="action-text"><strong>Backup Request</strong><small>Describe the support you need</small></span><span class="chevron">›</span></button>
+    <button class="action-card" data-open="vote-alert"><span class="action-icon" aria-hidden="true">!</span><span class="action-text"><strong>Vote Buying Alert</strong><small>Report suspected vote buying at your polling unit</small></span><span class="chevron">›</span></button>
+  </div>
+</section>
+
+<section class="view-section" id="view-upload">
+  <div class="role-label">Polling unit reporting</div><h1>Upload</h1>
+  <div class="cards">
+    <button class="action-card" data-open="successful"><span class="action-icon">▣</span><span class="action-text"><strong>Successful Election</strong><small>Submit the polling-unit EC8A result</small></span><span class="chevron">›</span></button>
+    <button class="action-card" data-open="over-voting"><span class="action-icon">▣</span><span class="action-text"><strong>Over Voting</strong><small>Report an over-voting incident</small></span><span class="chevron">›</span></button>
+    <button class="action-card" data-open="violence"><span class="action-icon">▣</span><span class="action-text"><strong>Violence</strong><small>Report violence or disruption</small></span><span class="chevron">›</span></button>
+  </div>
+</section>
+
+
+<section class="view-section" id="view-evidence-upload">
+  <div class="role-label">Evidence submission</div>
+  <h1 id="sharedEvidenceTitle">Upload evidence</h1>
+  <p class="subtitle" id="sharedEvidenceSubtitle">Select a file from your phone, then submit it.</p>
+  <div class="evidence-upload-card">
+    <label for="sharedEvidenceFileInput">Evidence file</label>
+    <input id="sharedEvidenceFileInput" type="file" accept="image/*">
+    <p class="evidence-upload-help" id="sharedEvidenceHelp">Choose a photo or video from your phone gallery. After selecting it, tap Submit or Save as draft.</p>
+    <div id="sharedEvidencePreview"><div id="sharedEvidencePreviewContent"></div><div class="file-meta" id="sharedEvidenceFileMeta"></div></div>
+    <div id="sharedEvidenceStatus" aria-live="polite"></div>
+    <div class="evidence-actions">
+      <button class="btn" type="button" id="sharedEvidenceSubmit" data-draft-submit>Submit</button>
+      <button class="btn secondary draft-save" type="button" disabled>Save as draft</button>
+    </div>
+  </div>
+  <div class="form-actions"></div>
+</section>
+
+<section class="view-section" id="view-successful">
+  <div class="role-label">Successful election</div><h1>Successful Election</h1>
+  <div class="cards">
+    <div class="draft-wrapper"><button class="action-card" data-draft-key="ec8a" data-action="ec8a-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Form EC8A</strong><small>Upload a clear photo to fill the E-form automatically</small></span><span class="chevron">›</span></button></div>
+    <button class="action-card" data-open="ec8a-form"><span class="action-icon">☷</span><span class="action-text"><strong>Review EC8A E-form</strong><small>Check the scanned figures or enter them manually</small></span><span class="chevron">›</span></button>
+    <div class="draft-wrapper"><button class="action-card" data-draft-key="video" data-action="video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong></span><span class="chevron">›</span></button></div>
+    <div class="draft-wrapper"><button class="action-card" data-draft-key="duplicate" data-action="duplicate-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Duplicate Copy</strong><small>Open the upload page, choose a duplicate copy, then submit</small></span><span class="chevron">›</span></button></div>
+  </div>
+  <input id="ec8aFileInput" type="file" accept="image/*" hidden>
+  <input id="videoFileInput" type="file" accept="video/*" hidden>
+  <input id="duplicateFileInput" type="file" accept="image/*,.pdf" hidden>
+
+  
+  
+  
+  <div class="notice" id="successfulNotice"></div>
+</section>
+
+<section class="view-section" id="view-ec8a-form">
+  <div class="role-label">Structured result entry</div><h1 id="ec8aHeading">Presidential Election</h1>
+  <div class="panel">
+    <h2>Election information</h2>
+    <div class="context-grid">
+      <div class="context-item"><small>Structured form</small><strong>EC8A - Polling Unit</strong></div>
+      <div class="context-item"><small>Election</small><strong id="ec8aElection">—</strong></div>
+      <div class="context-item"><small>State</small><strong id="ec8aState">—</strong></div>
+      <div class="context-item"><small>Local Government Area / Ward</small><strong id="ec8aLgaWard">—</strong></div>
+      <div class="context-item"><small>Polling Unit</small><strong id="ec8aPollingUnit">—</strong></div>
+      <div class="context-item"><small>Polling Unit Code</small><strong id="ec8aPollingCode">—</strong></div>
+      <div class="context-item"><small>Candidate</small><strong id="ec8aCandidate">—</strong></div>
+    </div>
+  </div>
+  <form id="ec8aForm">
+    <fieldset>
+    <section class="panel" aria-labelledby="sheetTitle">
+      <h2 id="sheetTitle">Check the original EC8A</h2>
+      <p id="sheetStatus" role="status">Checking uploaded sheets…</p>
+      <p id="sheetDetails"></p>
+      <a id="sheetPhotoLink" target="_blank" rel="noopener noreferrer" hidden>
+        <img id="sheetPhoto" alt="Uploaded polling unit EC8A result sheet">Open full photo
+      </a>
+      <button type="button" id="sheetRetry" class="btn secondary" hidden>Retry reading</button>
+      <div id="sheetOutcome" aria-live="polite"></div>
+    </section>
+    <div class="panel">
+      <h2>Ballot accounting</h2>
+      <div class="form-grid">
+        <div class="field"><label for="ec8aVoters">Registered voters</label><input id="ec8aVoters" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="ec8aAccredited">Number of accredited voters</label><input id="ec8aAccredited" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="ec8aIssued">Number of ballot papers issued to the polling unit</label><input id="ec8aIssued" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="ec8aUnused">Number of unused ballot papers</label><input id="ec8aUnused" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="ec8aSpoilt">Number of spoilt ballot papers</label><input id="ec8aSpoilt" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="ec8aRejected">Number of rejected ballots</label><input id="ec8aRejected" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="ec8aUsed">Total number of used ballot papers</label><input id="ec8aUsed" type="number" readonly value="0"></div>
+        <div class="field"><label for="ec8aValid">Total valid votes</label><input id="ec8aValid" type="number" readonly value="0"></div>
+        <div class="field"><label for="ec8aCast">Votes cast (valid + rejected)</label><input id="ec8aCast" type="number" readonly></div>
+      </div>
+      <div class="notice" id="ec8aAccountingNotice"></div>
+    </div>
+    <div class="panel">
+      <h2>Political-party results</h2>
+      <p class="desc">Enter the votes recorded for each political party and the polling agent's name.</p>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:680px;font-size:12px">
+          <thead><tr style="background:#f0f7f3;text-align:left"><th style="padding:11px">S/N</th><th style="padding:11px">Political Party</th><th style="padding:11px">Votes in Figures</th><th style="padding:11px">Votes in Words</th><th style="padding:11px">Name of Polling Agent</th></tr></thead>
+          <tbody id="ec8aPartyRows"></tbody>
+          <tfoot><tr style="background:#f0f7f3;font-weight:800"><td colspan="2" style="padding:12px">Total valid votes</td><td id="ec8aPartyTotal" style="padding:12px">0</td><td id="ec8aPartyTotalWords" style="padding:12px;font-weight:600">ZERO</td><td></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Certification</h2>
+      <div class="form-grid">
+        <div class="field"><label for="ec8aOfficer">Name of Presiding Officer</label><input id="ec8aOfficer" required placeholder="Enter presiding officer's name"></div>
+        <div class="field"><label for="ec8aSignature">Presiding Officer signature / confirmation</label><input id="ec8aSignature" required placeholder="Type name as confirmation"></div>
+        <div class="field"><label for="ec8aDate">Form date</label><input id="ec8aDate" type="date" required></div>
+        <div class="field"><label>Report status</label><input id="ec8aStatus" readonly></div>
+      </div>
+      <div class="field" id="sheetReasonBox" hidden>
+        <p id="sheetDifferences"></p>
+        <label for="sheetReason">Explain the differences from the scanned figures</label>
+        <textarea id="sheetReason" minlength="5" maxlength="500" aria-describedby="sheetDifferences"></textarea>
+      </div>
+      <label class="sheet-confirm"><input type="checkbox" id="sheetConfirm" required>
+        I checked the election, polling unit, ballot figures and party scores against the original EC8A.
+      </label>
+      <div class="form-actions"><button class="btn" id="saveEc8aBtn" type="submit">Save EC8A</button></div>
+      <div class="notice" id="ec8aNotice"></div>
+    </div>
+  </fieldset>
+  </form>
+</section>
+
+<section class="view-section" id="view-ov-ec8a-form">
+  <div class="role-label">INEC polling unit form</div>
+  <h1>Form EC40G (PU)</h1>
+  <p class="subtitle">Record of election not held/cancelled at polling unit level.</p>
+  <form id="ovEc8aForm">
+    <div class="panel" style="border-top:5px solid var(--green)">
+      <div style="text-align:center;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px">
+        <div style="font-weight:900;color:var(--green);font-size:clamp(16px,4vw,22px);letter-spacing:.3px">INDEPENDENT NATIONAL ELECTORAL COMMISSION</div>
+        <div style="font-weight:900;color:#a52d2d;font-size:clamp(12px,3vw,15px);line-height:1.4">RECORD OF ELECTION NOT HELD/CANCELLED AT POLLING UNIT LEVEL</div>
+        <div style="font-weight:800;margin-top:8px">FORM EC40G (PU)</div>
+      </div>
+      <div class="field"><label for="ec40gSerial">Form serial number (if available)</label><input id="ec40gSerial" type="text" placeholder="Enter serial number shown on physical form"></div>
+      <div class="field" style="margin-top:14px"><label for="ec40gElection">Election to</label><input id="ec40gElection" required></div>
+      <div class="form-grid" style="margin-top:14px">
+        <div class="field"><label for="ec40gConstituency">Constituency</label><input id="ec40gConstituency"></div>
+        <div class="field"><label for="ec40gConstituencyCode">Constituency code</label><input id="ec40gConstituencyCode"></div>
+        <div class="field"><label for="ec40gState">State</label><input id="ec40gState" readonly></div>
+        <div class="field"><label for="ec40gStateCode">State code</label><input id="ec40gStateCode" readonly></div>
+        <div class="field"><label for="ec40gLga">Local Government Area</label><input id="ec40gLga" readonly></div>
+        <div class="field"><label for="ec40gLgaCode">LGA code</label><input id="ec40gLgaCode"></div>
+        <div class="field"><label for="ec40gRegistrationArea">Registration Area</label><input id="ec40gRegistrationArea" readonly></div>
+        <div class="field"><label for="ec40gRegistrationCode">Registration Area code</label><input id="ec40gRegistrationCode"></div>
+        <div class="field full"><label for="ec40gPollingUnit">Name of Polling Unit</label><input id="ec40gPollingUnit" readonly></div>
+        <div class="field full"><label for="ec40gPollingCode">Polling Unit code</label><input id="ec40gPollingCode" readonly></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Voter information</h2>
+      <div class="form-grid">
+        <div class="field"><label for="ec40gRegistered">Total number of registered voters (figures)</label><input id="ec40gRegistered" type="number" min="0" step="1" required placeholder="Enter number"></div>
+        <div class="field"><label for="ec40gRegisteredWords">Registered voters (in words)</label><input id="ec40gRegisteredWords" readonly placeholder="Automatically written in words"></div>
+        <div class="field"><label for="ec40gPvc">Total number of PVCs collected (figures)</label><input id="ec40gPvc" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="ec40gPvcWords">PVCs collected (in words)</label><input id="ec40gPvcWords" readonly value="ZERO"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 style="color:#a52d2d">Reasons for election not held/cancelled (tick)</h2>
+      <p class="desc">Select the reason(s) recorded on the physical EC40G (PU) form.</p>
+      <div class="form-grid" style="grid-template-columns:1fr">
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px">
+          <input type="checkbox" name="ec40gReason" value="Over Voting" style="width:20px;height:20px;accent-color:var(--green)">
+          <strong>Over Voting</strong>
+        </label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px">
+          <input type="checkbox" name="ec40gReason" value="BVAS Not Replaced After Failure" style="width:20px;height:20px;accent-color:var(--green)">
+          <strong>BVAS Not Replaced After Failure</strong>
+        </label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px">
+          <input type="checkbox" name="ec40gReason" value="Declared Emergency / Disruption" style="width:20px;height:20px;accent-color:var(--green)">
+          <strong>Declared Emergency / Disruption</strong>
+        </label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px">
+          <input type="checkbox" name="ec40gReason" value="Unable to Deploy Men and Material" style="width:20px;height:20px;accent-color:var(--green)">
+          <strong>Unable to Deploy Men and Material</strong>
+        </label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Presiding Officer certification</h2>
+      <div class="form-grid">
+        <div class="field full"><label for="ec40gOfficer">Name of Presiding Officer</label><input id="ec40gOfficer" required placeholder="Enter presiding officer's full name"></div>
+        <div class="field"><label for="ec40gDate">Date</label><input id="ec40gDate" type="date" required></div>
+        <div class="field"><label for="ec40gTime">Time</label><input id="ec40gTime" type="time" required></div>
+        <div class="field full"><label for="ec40gSignature">Signature / typed confirmation</label><input id="ec40gSignature" required placeholder="Type presiding officer's name as signature"></div>
+        <div class="field full"><label for="ec40gStamp">Stamp details (optional)</label><input id="ec40gStamp" placeholder="Enter stamp details or reference"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn" id="saveOvEc8aBtn" type="submit">Submit Form EC40G (PU)</button>
+      </div>
+      <div class="notice" id="ovEc8aNotice"></div>
+    </div>
+  </form>
+</section>
+
+<section class="view-section" id="view-over-voting">
+  <div class="role-label">Election result reporting</div><h1>Over Voting</h1>
+  <p class="subtitle"></p>
+  <div class="cards">
+    <div class="draft-wrapper"><button class="action-card" data-draft-key="ov-ec8a" data-action="ov-ec8a-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Form EC40G (PU)</strong><small>Upload a photo of the physical EC40G polling-unit form</small></span><span class="chevron">›</span></button></div>
+    <button class="action-card" data-open="ov-ec8a-form"><span class="action-icon">☷</span><span class="action-text"><strong>Fill E-Form</strong><small>Complete the digital Form EC40G (PU)</small></span><span class="chevron">›</span></button>
+    <div class="draft-wrapper"><button class="action-card" data-draft-key="ov-video" data-action="ov-video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong></span><span class="chevron">›</span></button></div>
+    <div class="draft-wrapper"><button class="action-card" data-draft-key="ov-duplicate" data-action="ov-duplicate-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Duplicate Copy</strong><small>Open the upload page, choose a duplicate copy, then submit</small></span><span class="chevron">›</span></button></div>
+  </div>
+  <input id="ovEc8aFileInput" type="file" accept="image/*" hidden>
+  <input id="ovVideoFileInput" type="file" accept="video/*" hidden>
+  <input id="ovDuplicateFileInput" type="file" accept="image/*,.pdf" hidden>
+  
+  
+  
+  <div class="notice" id="overVotingUploadNotice"></div>
+</section>
+
+<section class="view-section" id="view-violence">
+  <div class="role-label">Incident evidence and reporting</div>
+  <h1>Violence</h1>
+  <p class="subtitle"></p>
+  <div class="cards">
+    <div class="draft-wrapper"><button class="action-card" data-draft-key="violence-ec40g" data-action="violence-ec40g-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Form EC40G</strong><small>Open the upload page, choose an EC40G photo, then submit</small></span><span class="chevron">›</span></button></div>
+    <button class="action-card" data-open="violence-eform"><span class="action-icon">☷</span><span class="action-text"><strong>Fill E-Form</strong><small>Open the digital violence incident report</small></span><span class="chevron">›</span></button>
+    <div class="draft-wrapper"><button class="action-card" data-draft-key="violence-video" data-action="violence-video-file"><span class="action-icon">▶</span><span class="action-text"><strong>Upload Video</strong></span><span class="chevron">›</span></button></div>
+    <div class="draft-wrapper"><button class="action-card" data-draft-key="violence-duplicate" data-action="violence-duplicate-file"><span class="action-icon">⇧</span><span class="action-text"><strong>Upload Duplicate Copy</strong><small>Open the upload page, choose a duplicate copy, then submit</small></span><span class="chevron">›</span></button></div>
+  </div>
+</section>
+
+<section class="view-section" id="view-violence-eform">
+  <div class="role-label">Digital incident reporting</div>
+  <h1>Violence E-Form</h1>
+  <p class="subtitle">Record violence, threats or disruption affecting your assigned polling unit.</p>
+  <form id="violenceForm">
+    <div class="panel" style="border-top:5px solid #a52d2d">
+      <div style="text-align:center;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px">
+        <div style="font-weight:900;color:#a52d2d;font-size:clamp(16px,4vw,22px);letter-spacing:.3px">THE EYES</div>
+        <div style="font-weight:900;color:#a52d2d;font-size:clamp(12px,3vw,15px);line-height:1.4">VIOLENCE / INCIDENT REPORT</div>
+        <div style="font-weight:800;margin-top:8px">POLLING UNIT AGENT E-FORM · EC40G STRUCTURE</div>
+      </div>
+      <div class="field"><label for="vEc40gSerial">Form serial number (if available)</label><input id="vEc40gSerial" type="text" placeholder="Enter serial number shown on physical form"></div>
+      <div class="field" style="margin-top:14px"><label for="vEc40gElection">Election to</label><input id="vEc40gElection" required></div>
+      <div class="form-grid" style="margin-top:14px">
+        <div class="field"><label for="vEc40gConstituency">Constituency</label><input id="vEc40gConstituency"></div>
+        <div class="field"><label for="vEc40gConstituencyCode">Constituency code</label><input id="vEc40gConstituencyCode"></div>
+        <div class="field"><label for="vEc40gState">State</label><input id="vEc40gState" readonly></div>
+        <div class="field"><label for="vEc40gStateCode">State code</label><input id="vEc40gStateCode" readonly></div>
+        <div class="field"><label for="vEc40gLga">Local Government Area</label><input id="vEc40gLga" readonly></div>
+        <div class="field"><label for="vEc40gLgaCode">LGA code</label><input id="vEc40gLgaCode"></div>
+        <div class="field"><label for="vEc40gRegistrationArea">Registration Area</label><input id="vEc40gRegistrationArea" readonly></div>
+        <div class="field"><label for="vEc40gRegistrationCode">Registration Area code</label><input id="vEc40gRegistrationCode"></div>
+        <div class="field full"><label for="vEc40gPollingUnit">Name of Polling Unit</label><input id="vEc40gPollingUnit" readonly></div>
+        <div class="field full"><label for="vEc40gPollingCode">Polling Unit code</label><input id="vEc40gPollingCode" readonly></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Voter information</h2>
+      <div class="form-grid">
+        <div class="field"><label for="vEc40gRegistered">Total number of registered voters (figures)</label><input id="vEc40gRegistered" type="number" min="0" step="1" required placeholder="Enter number"></div>
+        <div class="field"><label for="vEc40gRegisteredWords">Registered voters (in words)</label><input id="vEc40gRegisteredWords" readonly placeholder="Automatically written in words"></div>
+        <div class="field"><label for="vEc40gPvc">Total number of PVCs collected (figures)</label><input id="vEc40gPvc" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="vEc40gPvcWords">PVCs collected (in words)</label><input id="vEc40gPvcWords" readonly value="ZERO"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 style="color:#a52d2d">Reasons for election not held/cancelled (tick)</h2>
+      <p class="desc">Select the reason(s) recorded on the physical EC40G (PU) form in relation to this violence/incident report.</p>
+      <div class="form-grid" style="grid-template-columns:1fr">
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px"><input type="checkbox" name="violenceEc40gReason" value="Over Voting" style="width:20px;height:20px;accent-color:var(--green)"><strong>Over Voting</strong></label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px"><input type="checkbox" name="violenceEc40gReason" value="BVAS Not Replaced After Failure" style="width:20px;height:20px;accent-color:var(--green)"><strong>BVAS Not Replaced After Failure</strong></label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px"><input type="checkbox" name="violenceEc40gReason" value="Declared Emergency / Disruption" style="width:20px;height:20px;accent-color:var(--green)"><strong>Declared Emergency / Disruption</strong></label>
+        <label class="field" style="display:flex;align-items:center;gap:12px;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:13px"><input type="checkbox" name="violenceEc40gReason" value="Unable to Deploy Men and Material" style="width:20px;height:20px;accent-color:var(--green)"><strong>Unable to Deploy Men and Material</strong></label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Presiding Officer certification</h2>
+      <div class="form-grid">
+        <div class="field full"><label for="vEc40gOfficer">Name of Presiding Officer</label><input id="vEc40gOfficer" required placeholder="Enter presiding officer's full name"></div>
+        <div class="field full"><label for="vEc40gSignature">Signature / typed confirmation</label><input id="vEc40gSignature" required placeholder="Type presiding officer's name as signature"></div>
+        <div class="field full"><label for="vEc40gStamp">Stamp details (optional)</label><input id="vEc40gStamp" placeholder="Enter stamp details or reference"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn" id="submitViolenceFormBtn" type="submit">Submit violence report</button>
+      </div>
+      <div class="notice" id="violenceNotice"></div>
+    </div>
+  </form>
+</section>
+
+
+<section class="view-section" id="view-upload-report">
+  <div class="role-label">Polling unit</div><h1>Election Status</h1>
+  <div class="panel"><h2>Update election status</h2>
+    <form id="reportForm"><div class="form-grid">
+      <div class="field"><label for="reportCategory">Election stage</label><select id="reportCategory" required><option value="">Select election stage</option><option>Opening of Polls</option><option>Accreditation</option><option>Voting Process</option><option>Vote Counting</option><option>Result Announcement</option><option>Closing of Polls</option></select></div>
+      <div class="field"><label for="reportTime">Observation time</label><input id="reportTime" type="datetime-local" required></div>
+    </div><div class="form-actions"><button class="btn" id="stageSendOnce" type="submit">Save election status</button></div><div class="notice" role="status" id="reportNotice"></div></form>
+  </div>
+</section>
+
+<section class="view-section" id="view-backup">
+  <div class="role-label">Field assistance</div><h1>Backup request</h1>
+  <div class="panel"><h2>Request response support</h2>
+  <form id="backupForm"><div class="form-grid">
+    <div class="field full"><label for="backupDetails">Request details</label><textarea id="backupDetails" required placeholder="Describe the issue, current situation, and support needed…"></textarea></div>
+    <div class="field full"><label for="backupPhone">Your phone number (for the Ward Collation Agent to contact you)</label><input id="backupPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="64" required placeholder="Enter your active phone number"></div>
+    <div class="field full"><label for="backupOpenedAt">Time request opened</label><input id="backupOpenedAt" type="text" readonly aria-readonly="true" value="Waiting for request page to open…"></div>
+  </div><div class="form-actions"><button class="btn" id="backupSendOnce" type="submit">Submit backup request</button></div><div class="notice" role="status" id="backupNotice"></div></form></div>
+</section>
+
+<section class="view-section" id="view-vote-alert">
+  <div class="role-label">Incident reporting</div><h1>Vote buying alert</h1><p class="subtitle">Submit a factual report of suspected vote buying or inducement.</p>
+  <div class="panel"><h2>Suspected vote buying</h2><p class="desc">Report only what you directly observed or what was reported to you. Clearly distinguish firsthand observation from hearsay. Do not confront suspected individuals.</p>
+  <form id="alertForm"><div class="form-grid">
+    <div class="field"><label for="alertType">Observation type</label><select id="alertType" required><option value="">Select type</option><option>Cash or money distribution</option><option>Distribution of gifts or goods</option><option>Promise of reward or benefit</option><option>Other suspected inducement</option></select></div>
+    <div class="field"><label for="alertTime">Time observed</label><input id="alertTime" type="datetime-local" required></div>
+    <div class="field"><label for="alertSource">Source of information</label><select id="alertSource" required><option>Direct observation</option><option>Reported by another person</option></select></div>
+    <div class="field"><label for="alertEvidence">Other evidence available</label><select id="alertEvidence"><option value="">None</option><option>Video</option><option>Witness details</option><option>Other documentation</option></select></div>
+    <div class="field full"><label for="alertDetails">Incident description</label><textarea id="alertDetails" required placeholder="Describe the observed activity, location, and relevant details…"></textarea></div>
+    <div class="field full"><label for="alertPhoto">Attach a photo (optional)</label><input type="file" id="alertPhoto" accept="image/*"></div>
+  </div><div class="form-actions"><button class="btn" id="alertSendOnce" type="submit">Submit alert</button></div><div class="notice" role="status" id="alertNotice"></div></form></div>
+</section>
+
+<section class="view-section" id="view-profile">
+  <div class="role-label">Account information</div><h1>User profile</h1><p class="subtitle">Review your account and assigned election-monitoring location.</p>
+  <div class="panel"><h2>Registration details</h2><div class="profile-grid">
+    <div class="profile-item"><small>Full name</small><strong id="profileName">—</strong></div>
+    <div class="profile-item"><small>Username</small><strong id="profileUsername">—</strong></div>
+    <div class="profile-item"><small>Email</small><strong id="profileEmail">—</strong></div>
+    <div class="profile-item"><small>Phone</small><strong id="profilePhone">—</strong></div>
+    <div class="profile-item"><small>Role</small><strong id="profileRole">—</strong></div>
+    <div class="profile-item"><small>Election</small><strong id="profileElection">—</strong></div>
+    <div class="profile-item"><small>Candidate</small><strong id="profileCandidate">—</strong></div>
+    <div class="profile-item"><small>State</small><strong id="profileState">—</strong></div>
+    <div class="profile-item"><small>Senatorial Zone / Constituency</small><strong id="profileDistrict">—</strong></div>
+    <div class="profile-item"><small>Local Government Area</small><strong id="profileLga">—</strong></div>
+    <div class="profile-item"><small>Ward</small><strong id="profileWard">—</strong></div>
+    <div class="profile-item"><small>Polling unit</small><strong id="profilePollingUnit">—</strong></div>
+    <div class="profile-item"><small>Polling unit code</small><strong id="profilePollingUnitCode">—</strong></div>
+    <div class="profile-item"><small>Account status</small><strong id="profileStatus">—</strong></div>
+  </div></div>
+</section>
+<div class="footer">THE EYES · Election Monitoring &amp; Reporting System</div>
+</div>
+</main>
+</div>
+
+<script type="module">
+
+
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,doc,getDoc,getDocFromServer,setDoc,updateDoc,collection,addDoc,serverTimestamp,onSnapshot,where,query} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// device-evidence-store.js
+const evidenceStore = (() => {
+// An evidence item, its encrypted file and its queue state commit in one transaction.
+const CHUNK=6*1024*1024;
+const utf8=new TextEncoder();
+let database;
+const changes=typeof window!=='undefined'&&typeof BroadcastChannel!=='undefined'?new BroadcastChannel('eyes-field-drafts'):null;
+if(changes)changes.onmessage=()=>window.dispatchEvent(new Event('drafts-changed'));
+function openStore(){
+  if(!database)database=new Promise((resolve,reject)=>{
+    const r=indexedDB.open('the-eyes-field-evidence',1);
+    r.onupgradeneeded=()=>{
+      const db=r.result;
+      db.createObjectStore('profiles',{keyPath:'id'});
+      const jobs=db.createObjectStore('jobs',{keyPath:'id'});
+      jobs.createIndex('owner','owner');
+      jobs.createIndex('slot',['owner','slot'],{unique:true});
+      db.createObjectStore('files');
+    };
+    r.onsuccess=()=>resolve(r.result);r.onerror=()=>{database=null;reject(r.error)};
+  });
+  return database;
+}
+async function transaction(names,mode,work){
+  const db=await openStore();
+  return new Promise((resolve,reject)=>{
+    const t=db.transaction(names,mode);
+    let result;
+    t.oncomplete=()=>{
+      resolve(result?.result);
+      if(mode==='readwrite'&&names.includes('jobs')&&typeof window!=='undefined'){
+        window.dispatchEvent(new Event('drafts-changed'));
+        changes?.postMessage('refresh');
+      }
+    };
+    t.onabort=()=>reject(t.error||Error('Device storage could not save this change.'));
+    try{result=work(t)}catch(e){t.abort();reject(e)}
+  });
+}
+// Store one browser-managed, non-exportable key for each signed-in assignment.
+async function deviceKey(id){
+  const read=()=>transaction(['profiles'],'readonly',t=>t.objectStore('profiles').get(id));
+  const existing=await read();
+  if(existing)return existing.key;
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  try{
+    await transaction(['profiles'],'readwrite',t=>t.objectStore('profiles').add({id,key}));
+  }catch(e){
+    if(e.name!=='ConstraintError')throw e;
+    return (await read()).key;
+  }
+  navigator.storage?.persist?.().catch(()=>{});
+  return key;
+}
+const jobsFor=owner=>transaction(['jobs'],'readonly',t=>t.objectStore('jobs').index('owner').getAll(owner));
+const fileFor=id=>transaction(['files'],'readonly',t=>t.objectStore('files').get(id));
+const checkpoint=j=>transaction(['jobs'],'readwrite',t=>t.objectStore('jobs').put(j));
+const addJob=(j,file)=>transaction(['jobs','files'],'readwrite',t=>{
+  t.objectStore('files').add(file,j.id);t.objectStore('jobs').add(j);
+});
+const finishJob=j=>transaction(['jobs','files'],'readwrite',t=>{
+  t.objectStore('jobs').put({...j,status:'Submitted',media:null,offset:j.size});t.objectStore('files').delete(j.id);
+});
+const discard=id=>transaction(['jobs','files'],'readwrite',t=>{
+  t.objectStore('jobs').delete(id);t.objectStore('files').delete(id);
+});
+const bytes=n=>crypto.getRandomValues(new Uint8Array(n));
+async function seal(key,plain,context){
+  const iv=bytes(12);
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:utf8.encode(context)},key,plain);
+  return new Blob([iv,data]);
+}
+async function unseal(key,blob,context){
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:await blob.slice(0,12).arrayBuffer(),additionalData:utf8.encode(context)},key,await blob.slice(12).arrayBuffer());
+}
+async function pack(file,key,id){
+  const parts=[];
+  for(let pos=0;pos<file.size;pos+=CHUNK){
+    parts.push(await seal(key,await file.slice(pos,pos+CHUNK).arrayBuffer(),id+'/'+pos));
+  }
+  return new Blob(parts);
+}
+async function unpackChunk(blob,key,id,offset,size){
+  const start=offset+28*(offset/CHUNK);
+  return unseal(key,blob.slice(start,start+Math.min(CHUNK,size-offset)+28),id+'/'+offset);
+}
+async function digest(value){
+  const hash=await crypto.subtle.digest('SHA-256',typeof value==='string'?utf8.encode(value):value);
+  return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+}
+  return {CHUNK, openStore, deviceKey, jobsFor, fileFor, checkpoint, addJob, finishJob, discard, bytes, seal, unseal, pack, unpackChunk, digest};
+})();
+
+// manual-evidence-types.js
+const evidenceTypes = (() => {
+const {digest} = evidenceStore;
+const roles={polling_unit_agent:'pu',ward_collation_agent:'ward',ward_collation:'ward',local_government_collation_agent:'lga',local_government_collation:'lga',lga_collation_agent:'lga',state_collation_agent:'state',state_collation:'state'};
+const levelName={pu:'Polling unit',ward:'Ward',lga:'Local government',state:'State'};
+const depth={pu:4,ward:3,lga:2,state:1};
+const pu=[
+ ['ec8a','Successful · Form EC8A','successful_ec8a_photo'],['duplicate','Successful · Duplicate copy','successful_ec8a_duplicate'],['video','Successful · Video','successful_election_video'],
+ ['ov-ec8a','Over-voting · Form EC40G','over_voting_ec40g_pu_photo'],['ov-duplicate','Over-voting · Duplicate copy','over_voting_ec8a_duplicate'],['ov-video','Over-voting · Video','over_voting_video'],
+ ['violence-ec40g','Violence · Form EC40G','violence_ec40g_photo'],['violence-duplicate','Violence · Duplicate copy','violence_ec40g_duplicate'],['violence-video','Violence · Video','violence_video']
+];
+function slots(role){
+  if(role==='pu')return pu.map(([key,label,type])=>({key,label,type,video:key.endsWith('video'),pdf:key.includes('duplicate')}));
+  const form={ward:'ec8b',lga:'ec8c',state:'ec8d'}[role];
+  if(!form)throw Error('Unsupported agent role.');
+  const groups=[['successful',form,'Successful · Form '+form.toUpperCase()],['successful','duplicate','Successful · Duplicate copy'],['successful','video','Successful · Video'],['violence','ec40g','Violence · Form EC40G'],['violence','duplicate','Violence · Duplicate copy'],['violence','video','Violence · Video'],['expose','original','Expose · Original copy'],['expose',role==='ward'?'fake':'altered','Expose · Altered copy']];
+  const wardTypes=['WARD_EC8B','WARD_EC8B_DUPLICATE','WARD_SUCCESSFUL_VIDEO','WARD_VIOLENCE_EC40G','WARD_VIOLENCE_DUPLICATE','WARD_VIOLENCE_VIDEO','WARD_EXPOSE_ORIGINAL','WARD_EXPOSE_ALTERED_COPY'];
+  const result=groups.map(([group,action,label],i)=>({key:group+'/'+action,group,action,label,type:role==='ward'?wardTypes[i]:null,flexVideo:role==='ward'&&group==='successful'&&['duplicate',form].includes(action),template:role==='ward'&&group==='successful'&&action===form,video:action==='video',pdf:action!=='video'&&!(role==='ward'&&i<=1)}));
+  if(role==='ward')result.push({key:'violence/eform',group:'violence',action:'eform',label:'Violence · E-Form document',storageRoute:true,pdf:true,office:true});
+  return result;
+}
+const geoFields=['stateCode','lgaCode','wardCode','pollingUnitCode'];
+function identity(p){return JSON.stringify([p.uid,p.role,p.electionType,p.candidateId,...geoFields.slice(0,depth[p.role]).map(k=>p[k])]);}
+async function destination(p,s,fileHash){
+  const {uid,electionType,candidateId,stateCode,lgaCode,wardCode,pollingUnitCode}=p;
+  if(p.role==='pu'){
+    const scope={agentUid:uid,electionType,candidateId,stateCode,lgaCode,wardCode,pollingUnitCode};
+    return {table:'evidenceUploads',id:'pu-'+await digest(JSON.stringify([scope,s.key])),scope,match:{evidenceType:s.type,status:'uploaded'}};
+  }
+  if(p.role==='ward'){
+    const scope={agentUid:uid,stateCode,lgaCode,wardCode,electionType,candidateId};
+    if(s.type==='WARD_EC8B'&&!s.template)return {scope,table:'ec8aResults',id:'ec8b-'+await digest('botas:ward-ec8b:'+JSON.stringify(scope)+':'+fileHash),match:{formType:'EC8B',status:'uploaded'}};
+    const prefix=s.template||s.type==='WARD_EC8B_DUPLICATE'?'':'media-';
+    return {scope,table:'wardEvidenceOfLoss',id:prefix+await digest(JSON.stringify([scope,s.type])),match:{documentType:s.type,status:'submitted'}};
+  }
+  const scope={stateCode,...(p.role==='lga'?{lgaCode}:{}),electionType,candidateId,createdBy:uid,category:s.group,action:s.action};
+  return {scope,table:p.role==='lga'?'lgaEvidenceUploads':'stateEvidenceUploads',id:await digest(JSON.stringify(scope)),match:{}};
+}
+function record(p,s,d,m,now){
+  const {cloudinaryFormat,...media}=m;
+  if(p.role==='lga'||p.role==='state')return {...d.scope,media,createdAt:now};
+  const role=p.role==='ward'?'ward_collation_agent':'polling_unit_agent';
+  const common={...d.scope,userId:p.uid,fullName:p.name,role,agentRole:role,state:p.state,lga:p.lga,ward:p.ward,...m,createdAt:now};
+  if(p.role==='pu')return {...common,pollingUnit:p.pollingUnit,geography:p.geography,email:p.email,electionName:p.electionName,candidateName:p.candidateName,evidenceType:s.type,reportType:s.key.startsWith('ov-')?'over_voting':s.key.startsWith('violence-')?'violence':'successful_election',status:'uploaded'};
+  const ward={...common,createdBy:p.uid};
+  if(s.type==='WARD_EC8B'&&!s.template)return {...ward,submissionId:d.id,outcome:'successful',reportType:'successful_ward_collation',evidenceType:'successful_ec8b_photo',formType:'EC8B',status:'uploaded'};
+  const info={...ward,createdByName:p.name,electionName:p.electionName,documentType:s.type,documentName:s.label,status:'submitted',uploadProvider:'cloudinary'};
+  if(s.template)return {...info,recordType:'ward_evidence_of_loss',evidenceCategory:'ec8b_evidence_of_loss',documentName:'Ward EC8B Form',documentReference:'',description:'',formDate:'',updatedAt:now};
+  if(s.type==='WARD_EC8B_DUPLICATE')return {...info,recordType:'ward_evidence_of_loss',evidenceCategory:'ec8b_duplicate_evidence',documentName:'Ward EC8B Duplicate Copy',documentReference:'',description:'',formDate:'',updatedAt:now};
+  return {...info,submissionId:d.id,recordType:'ward_media_evidence',outcome:s.group,evidenceCategory:s.action};
+}
+  return {roles, levelName, depth, slots, geoFields, identity, destination, record};
+})();
+
+// device-assignment.js
+const deviceAssignment = (() => {
+// Only temporary routing data is handed to the setup screen. File contents,
+// encryption keys stay out of session storage.
+const {depth,geoFields} = evidenceTypes;
+const storageKey='the-eyes:offline-setup:v1';
+
+
+function forgetSetup(){
+  try{sessionStorage.removeItem(storageKey);}catch{}
+}
+
+function usable(p){
+  if(!p||!Object.hasOwn(depth,p.role))return false;
+  const fields=['uid','candidateId','electionType',...geoFields.slice(0,depth[p.role])];
+  return fields.every(field=>typeof p[field]==='string'&&p[field].trim());
+}
+
+function offerSetup(profile){
+  forgetSetup();
+  if(!usable(profile))return;
+  const fields=['uid','role','username','electionType','candidateId','electionName'];
+  for(const code of geoFields.slice(0,depth[profile.role]))fields.push(code,code.slice(0,-4));
+  const p=Object.fromEntries(fields.filter(k=>typeof profile[k]==='string').map(k=>[k,profile[k]]));
+  try{sessionStorage.setItem(storageKey,JSON.stringify({p,at:Date.now()}));}catch{}
+}
+
+function recentSetup(uid){
+  let saved;
+  try{saved=JSON.parse(sessionStorage.getItem(storageKey));}catch{}
+  const age=Date.now()-saved?.at;
+  if(!Number.isFinite(age)||age<0||(navigator.onLine&&age>600000)||!usable(saved.p)||saved.p.uid!==uid){
+    forgetSetup();return null;
+  }
+  return saved.p;
+}
+  return {forgetSetup, offerSetup, recentSetup};
+})();
+
+// agent-evidence-transfer.js
+const evidenceTransfer = (() => {
+const {recentSetup} = deviceAssignment;
+const {roles,depth,geoFields,identity,destination,record} = evidenceTypes;
+const {CHUNK,checkpoint,finishJob,fileFor,seal,unseal,unpackChunk} = evidenceStore;
+const project='election-8e790',database='projects/'+project+'/databases/(default)',root='https://firestore.googleapis.com/v1/'+database+'/documents';
+const encoder=new TextEncoder(),decoder=new TextDecoder();
+let login;
+async function signedIn(){
+  if(!login)login=(async()=>{
+    const [app,authSdk]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js')]);
+    const target=app.getApps().length?app.getApp():app.initializeApp({apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"});
+    const auth=authSdk.getAuth(target);await auth.authStateReady();return auth;
+  })().catch(e=>{login=null;throw e});
+  const auth=await login;
+  if(!auth.currentUser)throw Error('Sign in online with your agent account, then reopen Offline evidence in the same browser tab.');
+  return auth;
+}
+function value(v){
+  if(typeof v==='string')return {stringValue:v};
+  if(typeof v==='number')return {integerValue:String(v)};
+  if(typeof v==='boolean')return {booleanValue:v};
+  return {mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,n])=>[k,value(n)]))}};
+}
+function readValue(v){
+  if(v.mapValue)return fields(v.mapValue.fields);
+  return v.stringValue??v.booleanValue??v.integerValue??null;
+}
+function fields(data={}){return Object.fromEntries(Object.entries(data).map(([k,v])=>[k,readValue(v)]));}
+async function request(user,path,body,absent=false){
+  if((await signedIn()).currentUser?.uid!==user.uid)throw Error('Sign in with the account that saved this evidence.');
+  const response=await fetch(root+path,{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await user.getIdToken(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(35000)});
+  if(absent&&response.status===404)return null;
+  if(response.status===429)throw serviceLimit(response,path);
+  const data=await response.json();
+  if(!response.ok&&data.error?.status==='RESOURCE_EXHAUSTED')throw serviceLimit(response,path);
+  if(!response.ok)throw Error(data.error?.status==='PERMISSION_DENIED'?'Your account does not have permission for this evidence. It is still on the device.':data.error?.message||'The server could not confirm this request.');
+  return data;
+}
+function serviceLimit(response,path){
+  const stage=path==='media'?'file transfer':path===':commit'?'submission confirmation':path===':runQuery'?'receipt check':'agent verification';
+  const service=path==='media'?'The file service':'Firestore';
+  const error=Error(service+' has temporarily limited the '+stage+'.');
+  const hint=response.headers.get('Retry-After');
+  if(hint){
+    const seconds=/^\d+$/.test(hint)?Number(hint):(Date.parse(hint)-Date.now())/1000;
+    if(Number.isFinite(seconds)&&seconds>=0)error.retryAfterMs=seconds*1000;
+  }
+  error.code='field/service-limit';return error;
+}
+async function assignmentForSetup(){
+  const auth=await signedIn(),uid=auth.currentUser.uid;
+  const recent=recentSetup(uid);
+  const p=recent||(await verify()).p;
+  if(auth.currentUser?.uid!==uid)throw Error('Your signed-in account changed. Open the dashboard for the agent who is setting up this phone.');
+  return {p,stillSignedIn:()=>auth.currentUser?.uid===uid};
+}
+async function verify(registrationDocuments){
+  const auth=await signedIn(),user=auth.currentUser;
+  const uid=encodeURIComponent(user.uid);
+  const live=registrationDocuments?.(user.uid);
+  const account=live?live.account:(await request(user,'/users/'+uid,null,true))?.fields;
+  const agent=live?live.agent:(await request(user,'/electionAgents/'+uid,null,true))?.fields;
+  const u=live?(account||{}):fields(account),a=live?(agent||{}):fields(agent);
+  if(!account&&!agent)throw Error('The agent registration could not be verified.');
+  if([u,a].some(r=>r.active===false||r.status&&r.status!=='active'))throw Error('This agent account is inactive.');
+  const role=roles[a.agentRole||a.role||u.agentRole||u.role];
+  if(!role||role==='pu'&&!agent||a.uid&&a.uid!==user.uid)throw Error('This account has no verified field-agent assignment.');
+  const src=role==='pu'?[a]:[a,u];
+  function pick(...keys){
+    for(const obj of src)for(const sub of [obj.geography,obj.assignedScope,obj])for(const k of keys){
+      if(typeof sub?.[k]==='string'&&sub[k].trim())return sub[k].trim();
+    }
+    return '';
+  }
+  const p={uid:user.uid,role,electionType:pick('electionType'),candidateId:pick('candidateId')||a.candidate?.id||'',name:u.fullName||a.fullName||user.displayName||'',username:u.username||a.username||user.email||user.uid,email:user.email||'',electionName:pick('electionName'),candidateName:pick('candidateName'),geography:{}};
+  for(const k of geoFields.slice(0,depth[role])){
+    const label=k.slice(0,-4);p[k]=pick(k);p[label]=pick(label,label+'Name');p.geography[k]=p[k];p.geography[label]=p[label];
+    if(!p[k])throw Error('Your registration is missing '+label+' assignment details.');
+  }
+  if(!p.electionType||!p.candidateId)throw Error('Your election or candidate assignment is missing.');
+  if(role==='pu'){
+    const binding=live?(live.binding||{}):fields((await request(user,'/agentDeviceBindings/'+uid,null,true))?.fields);
+    if(binding.uid!==user.uid||binding.status!=='active'||!binding.deviceId||binding.deviceId!==localStorage.getItem('theEyesRegisteredDevice:'+user.uid))throw Error('Open the polling-unit dashboard online on your registered phone before using offline evidence.');
+  }
+  return {p,user};
+}
+async function prior(user,d){
+  const filters=Object.entries({...d.scope,...d.match}).map(([k,v])=>({fieldFilter:{field:{fieldPath:k},op:'EQUAL',value:value(v)}}));
+  const result=await request(user,':runQuery',{structuredQuery:{from:[{collectionId:d.table}],where:{compositeFilter:{op:'AND',filters}},limit:1}});
+  return result.find(r=>r.document)?.document;
+}
+function mediaUrl(m,type){return typeof m?.secure_url==='string'&&m.secure_url.startsWith('https://res.cloudinary.com/hjdnytcb/'+type+'/upload/')&&m.resource_type===type&&m.public_id;}
+async function transfer(j,meta,key,p,s,onProgress,user){
+  const payload=await fileFor(j.id);
+  if(!payload)throw Error('The saved evidence file is missing from this browser.');
+  const type=meta.type.startsWith('video/')?'video':'image';
+  while(j.offset<j.size){
+    if((await signedIn()).currentUser?.uid!==user.uid)throw Error('The signed-in account changed.');
+    const pos=j.offset,next=Math.min(pos+CHUNK,j.size);
+    const part=await unpackChunk(payload,key,j.id,pos,j.size);
+    const data=new FormData();data.append('file',new Blob([part],{type:meta.type}),meta.name);
+    data.append('upload_preset','Obaestate');
+    data.append('folder',p.role==='pu'?'the-eyes/election-evidence':'botas-photo/'+p.role+'-evidence');
+    const headers=j.size>CHUNK?{'X-Unique-Upload-Id':j.transferId,'Content-Range':'bytes '+pos+'-'+(next-1)+'/'+j.size}:{};
+    onProgress('Sending '+meta.name+' · '+Math.floor(100*pos/j.size)+'%');
+    const response=await fetch('https://api.cloudinary.com/v1_1/hjdnytcb/'+type+'/upload',{method:'POST',headers,body:data,signal:AbortSignal.timeout(300000)});
+    if(response.status===420||response.status===429)throw serviceLimit(response,'media');
+    const result=await response.json();
+    if(!response.ok){
+      const message=result.error?.message||'The media service declined this transfer.';
+      if(pos&&response.status===400&&/range|chunk|offset|expire|upload id/i.test(message)){
+        j.offset=0;j.transferId=crypto.randomUUID();await checkpoint(j);
+        throw Error('The media service expired this partial transfer. Tap Upload file to start it again.');
+      }
+      throw Error(message);
+    }
+    if(next===j.size){
+      if(!mediaUrl(result,type))throw Error('Waiting for a valid receipt from the media service. Retry when connected.');
+      const media={cloudinaryUrl:result.secure_url,cloudinaryPublicId:result.public_id,cloudinaryResourceType:type,cloudinaryFormat:result.format||'',fileName:meta.name,fileType:meta.type,fileSize:j.size};
+      j.media=await seal(key,encoder.encode(JSON.stringify(media)),j.id+'/media');
+    }else if(result.done!==false)throw Error('The media service did not acknowledge this part. The evidence is still queued.');
+    j.offset=next;await checkpoint(j);
+  }
+}
+async function send(j,key,owner,s,onProgress,registrationDocuments,receiptStatus){
+  const {p,user}=await verify(registrationDocuments);
+  if(identity(p)!==identity(owner))throw Error('This evidence belongs to a different agent or assignment. Sign in with the original account.');
+  const meta=JSON.parse(decoder.decode(await unseal(key,j.meta,j.id+'/metadata')));
+  if(s.storageRoute&&p.role==='ward'){
+    const {getStorage,ref,uploadBytesResumable}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js');
+    const storage=getStorage((await signedIn()).app);
+    const path=['wardEvidence',p.wardCode,p.electionType,user.uid,s.group,s.action,j.id].map(encodeURIComponent).join('/');
+    const encrypted=await fileFor(j.id),parts=[];
+    for(let pos=0;pos<j.size;pos+=CHUNK)parts.push(await unpackChunk(encrypted,key,j.id,pos,j.size));
+    const customMetadata={wardCode:p.wardCode,electionType:p.electionType,uploadedBy:user.uid,outcome:s.group,kind:s.action,originalFileName:meta.name};
+    if((await signedIn()).currentUser?.uid!==user.uid)throw Error('Sign in with the account that saved this evidence.');
+    const task=uploadBytesResumable(ref(storage,path),new Blob(parts),{contentType:meta.type||'application/octet-stream',customMetadata});
+    task.on('state_changed',progress=>onProgress('Uploading '+Math.floor(100*progress.bytesTransferred/progress.totalBytes)+'%…'));
+    await task;
+    await finishJob(j);
+    return;
+  }
+  const d=await destination(p,s,meta.fileHash);
+  const confirmedAbsent=p.role==='pu'&&!j.media&&receiptStatus?.(d.scope,s.key)===false;
+  const lookup=confirmedAbsent?null:await prior(user,d);
+  const getMedia=async()=>JSON.parse(decoder.decode(await unseal(key,j.media,j.id+'/media')));
+  if(lookup){
+    const old=fields(lookup.fields),url=old.media?.cloudinaryUrl||old.cloudinaryUrl;
+    if(j.media&&lookup.name.endsWith('/'+d.id)&&url===(await getMedia()).cloudinaryUrl){await finishJob(j);return;}
+    j.status='Already submitted online · review local copy';await checkpoint(j);return;
+  }
+  if(!j.media)await transfer(j,meta,key,p,s,onProgress,user);
+  const current=await verify(registrationDocuments);
+  if(identity(current.p)!==identity(owner))throw Error('The assignment changed during transfer. Your evidence is still queued.');
+  onProgress('Confirming the submission…');
+  const media=await getMedia(),body=record(p,s,d,media,null);
+  const timestamps=Object.keys(body).filter(k=>k==='createdAt'||k==='updatedAt');
+  for(const k of timestamps)delete body[k];
+  const write={update:{name:database+'/documents/'+d.table+'/'+d.id,fields:Object.fromEntries(Object.entries(body).map(([k,v])=>[k,value(v)]))},currentDocument:{exists:false},updateTransforms:timestamps.map(fieldPath=>({fieldPath,setToServerValue:'REQUEST_TIME'}))};
+  const result=await request(user,':commit',{writes:[write]});
+  if(!result.commitTime||!result.writeResults?.[0]?.updateTime)throw Error('The server receipt could not be confirmed. Tap Upload file again to check it.');
+  await finishJob(j);
+}
+  return {signedIn, assignmentForSetup, verify, send};
+})();
+
+// evidence-video.js
+const evidenceVideo = (() => {
+const VIDEO_LIMIT = 50_000_000;
+async function prepareAgentVideo(file, progress, isCurrent = () => true) {
+  if (!file?.size) throw Error('Choose a non-empty video.');
+  if (file.size <= VIDEO_LIMIT) return file;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  const canvas = document.createElement('canvas');
+  if (!window.MediaRecorder || !canvas.captureStream || !Audio) {
+    throw Error('This browser cannot compress this video. Choose a video of 50 MB or less, or use a browser with video recording support.');
+  }
+  const mimeType = ['video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  if (!mimeType) throw Error('No compatible video encoder is available. Choose a video of 50 MB or less.');
+  for (const fraction of [0.78,0.48]) {
+    const media = document.createElement('video');
+    media.playsInline = true;
+    media.preload = 'auto';
+    const url = URL.createObjectURL(file);
+    let audio,stream,audioOutput,recorder,timer,frame,cancelMetadata;
+    try {
+      audio = new Audio();
+      const audioReady = Promise.race([audio.resume(), new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('Your browser paused media processing. Tap Submit to retry.')),8000);
+      })]);
+      const source = audio.createMediaElementSource(media);
+      audioOutput = audio.createMediaStreamDestination();
+      source.connect(audioOutput);
+      // Routing only to the recorder preserves the soundtrack without playing it through the speaker.
+      await Promise.all([audioReady,new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(Error('Video preparation timed out. Try another video.')),15000);
+        cancelMetadata=()=>clearTimeout(timeout);
+        media.onloadeddata=()=>{clearTimeout(timeout);resolve();};
+        media.onerror=()=>{clearTimeout(timeout);reject(Error('This video cannot be decoded by your browser.'));};
+        media.src=url;
+      })]);
+      clearTimeout(timer);
+      if(!isCurrent() || document.hidden)throw Error('Keep this page open and try again.');
+      const duration=media.duration;
+      if (!Number.isFinite(duration) || duration<=0 || !media.videoWidth) throw Error('The video duration could not be read. Choose another video.');
+      const budget=Math.floor(VIDEO_LIMIT*8*fraction/duration);
+      const audioRate=Math.min(64000,Math.floor(budget/4));
+      if(budget-audioRate<40000)throw Error('This video is too long to compress reliably. Choose a shorter recording.');
+      const side=budget>700000?720:budget>250000?480:320;
+      const scale=Math.min(1,side/Math.max(media.videoWidth,media.videoHeight));
+      canvas.width=Math.max(2,2*Math.floor(media.videoWidth*scale/2));
+      canvas.height=Math.max(2,2*Math.floor(media.videoHeight*scale/2));
+      const ctx=canvas.getContext('2d');
+      stream=canvas.captureStream(20);
+      for(const track of audioOutput.stream.getAudioTracks())stream.addTrack(track);
+      recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:Math.min(2400000,budget-audioRate),audioBitsPerSecond:audioRate});
+      const chunks=[];
+      let bytes=0,overflow=false;
+      await new Promise((resolve,reject)=>{
+        let advanced=performance.now(),last=-1;
+        const abort=msg=>reject(Error(msg));
+        media.onerror=()=>abort('The browser could not read the entire video.');
+        recorder.onerror=()=>abort('The video encoder stopped. Please retry.');
+        recorder.ondataavailable=e=>{
+          bytes+=e.data.size;
+          if(bytes>VIDEO_LIMIT){overflow=true;if(recorder.state==='recording')recorder.stop();}
+          else if(e.data.size)chunks.push(e.data);
+        };
+        recorder.onstop=()=>overflow || media.ended ? resolve() : abort('Video processing stopped before the end. Please retry.');
+        media.onended=()=>{if(recorder.state==='recording')recorder.stop();};
+        function draw(){ctx.drawImage(media,0,0,canvas.width,canvas.height);frame=requestAnimationFrame(draw);}
+        timer=setInterval(()=>{
+          if(!isCurrent() || document.hidden){abort('Video preparation interrupted. Keep this page open and try again.');return;}
+          if(last!==media.currentTime){last=media.currentTime;advanced=performance.now();}
+          if(performance.now()-advanced>20000){abort('Video preparation stalled. Please retry.');return;}
+          progress('Compressing video · '+Math.min(99,Math.floor(100*media.currentTime/duration))+'% · keep this page open');
+        },500);
+        progress('Compressing video · keep this page open');
+        recorder.start(500);
+        draw();
+        media.play().catch(()=>abort('The browser could not play this video for compression.'));
+      });
+      if(!overflow && bytes>0 && bytes<=VIDEO_LIMIT){
+        const type=recorder.mimeType.split(';')[0];
+        return new File(chunks,file.name.replace(/\.[^.]+$/,'')+(type==='video/mp4'?'.mp4':'.webm'),{type,lastModified:file.lastModified});
+      }
+    } finally {
+      cancelMetadata?.();clearInterval(timer);cancelAnimationFrame(frame);
+      if(recorder?.state==='recording')recorder.stop();
+      media.pause();media.onloadeddata=media.onerror=media.onended=null;
+      media.removeAttribute('src');media.load();
+      stream?.getTracks().forEach(track=>track.stop());
+      audioOutput?.stream.getTracks().forEach(track=>track.stop());
+      if(audio && audio.state!=='closed')await audio.close().catch(()=>{});
+      URL.revokeObjectURL(url);
+    }
+  }
+  throw Error('The compressed video is still above 50 MB. Choose a shorter recording.');
+}
+  return {prepareAgentVideo};
+})();
+
+// agent-evidence-queue.js
+const evidenceQueue = (() => {
+const {jobsFor,addJob,checkpoint,pack,seal,digest,deviceKey} = evidenceStore;
+const {slots,identity} = evidenceTypes;
+const enc=new TextEncoder();
+const isPending=job=>job.status==='Queued on device';
+const draftLabel=job=>!job?'':isPending(job)?'Saved as draft':job.status==='Submitted'?'Submitted':'Review local copy';
+async function deviceContext(p){
+  const legacyId=await digest(identity(p));
+  const id='device:'+legacyId;
+  return {id,legacyId,p};
+}
+async function olderDrafts(context,rows){
+  const legacy=await jobsFor(context.legacyId);
+  return legacy.filter(j=>isPending(j)&&!rows.some(row=>row.slot===j.slot));
+}
+function withQueueLock(id,work){
+  return navigator.locks.request('eyes-evidence-'+id,{ifAvailable:true},lock=>{
+    if(!lock)throw Error('Another tab is saving or sending evidence. Try again shortly.');
+    return work();
+  });
+}
+function paused(job,role){
+  const action=role==='pu'?'Submit':'Upload file';
+  const when=new Date(job.retryAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const error=Error(job.retryReason+' Your pending drafts are saved on this device. Tap '+action+' again after '+when+'.');
+  error.code='field/waiting-to-retry';error.retryAt=job.retryAt;
+  return error;
+}
+async function uploadDraft(context,slotKey,progress){
+  return withQueueLock(context.id,async()=>{
+    const job=(await jobsFor(context.id)).find(row=>row.slot===slotKey);
+    if(!job)throw Error('There is no saved draft in this category.');
+    return sendLockedDraft(context,job,progress);
+  });
+}
+
+async function sendLockedDraft(context,job,progress){
+  if(context.isCurrent&&!context.isCurrent())throw Error('Sign in with the account that saved this evidence.');
+  if(!isPending(job))return job.status;
+  if(!navigator.onLine)throw Error('You’re offline. Your draft is saved on this device.');
+  if(job.retryAt>Date.now())throw paused(job,context.p.role);
+  const slot=slots(context.p.role).find(row=>row.key===job.slot);
+  if(!slot)throw Error('This evidence category is unavailable for the current assignment.');
+  context.key??=await deviceKey(context.id);
+  const {send}=evidenceTransfer;
+  try{
+    await send(job,context.key,context.p,{...slot,template:job.template,storageRoute:slot.storageRoute||job.storageRoute},progress,context.registrationDocuments,context.receiptStatus);
+  }catch(err){
+    if(err.code!=='field/service-limit')throw err;
+    job.limitAttempts=Math.min((job.limitAttempts||0)+1,8);
+    const delay=Math.min(1800000,60000*2**(job.limitAttempts-1))+Math.floor(Math.random()*5000);
+    job.retryAt=Date.now()+Math.max(delay,err.retryAfterMs||0);
+    job.retryReason=err.message;
+    await checkpoint(job);
+    throw paused(job,context.p.role);
+  }
+  const saved=(await jobsFor(context.id)).find(row=>row.id===job.id);
+  if(!saved || isPending(saved))throw Error('The submission is still awaiting confirmation.');
+  return saved.status;
+}
+
+async function submitPendingDrafts(context,progress){
+  return withQueueLock(context.id,async()=>{
+    const drafts=(await jobsFor(context.id)).filter(isPending).sort((a,b)=>a.time-b.time);
+    if(!drafts.length)return 'There are no pending drafts for this assignment.';
+    if(!navigator.onLine)return 'You’re offline. Your drafts are saved on this device. Tap Sync drafts when you’re connected.';
+    let submitted=0,review=0;
+    for(const [index,job] of drafts.entries()){
+      const label='Draft '+(index+1)+' of '+drafts.length;
+      progress(label+' · Checking submission…');
+      try{
+        const status=await sendLockedDraft(context,job,message=>progress(label+' · '+message));
+        if(status==='Submitted')submitted++;
+        else review++;
+      }catch(error){
+        const remaining=drafts.length-submitted-review;
+        throw Error(submitted+' submitted · '+(review?review+' for review · ':'')+remaining+' pending. '+(error.message||'Upload interrupted. Tap Sync drafts to retry.'));
+      }
+    }
+    return submitted+' '+(submitted===1?'draft submitted.':'drafts submitted.')+(review?' '+review+' already submitted online. Local copies kept for review.':'');
+  });
+}
+
+async function smallerPhoto(f){
+  const img=await createImageBitmap(f);
+  try{
+    const scale=Math.min(1,2200/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+    const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));
+    return b&&b.size<f.size?new File([b],f.name.replace(/\.[^.]+$/,'')+'-copy.jpg',{type:'image/jpeg'}):f;
+  }finally{img.close();}
+}
+
+async function saveEvidence(context,s,original,compact,say){
+  return withQueueLock(context.id,async()=>{
+    if(context.isCurrent&&!context.isCurrent())throw Error('Sign in with the account that saved this evidence.');
+    if((await jobsFor(context.id)).some(j=>j.slot===s.key))throw Error('This evidence category already has a saved item.');
+    if(!original?.size)throw Error('Select a non-empty file.');
+    let file=original;let type=file.type.toLowerCase();
+    if(!type||type==='application/octet-stream')type=({mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'})[file.name.split('.').pop().toLowerCase()]||'';
+    const permitted=type.startsWith('video/')?(s.video||s.flexVideo):
+      !s.video&&(type.startsWith('image/')||(s.pdf&&type==='application/pdf'));
+    const office=s.office&&/\.(docx?|xlsx?|od[st]|csv)$/i.test(file.name);
+    if(!permitted&&!office)throw Error('Select a file that matches the evidence category.');
+    if(file.type!==type)file=new File([file],file.name,{type});
+    if(type.startsWith('video/')&&file.size>(context.p.role==='lga'?104857600:50000000)){const {prepareAgentVideo}=evidenceVideo;file=await prepareAgentVideo(file,say);}
+    else if(compact&&/^image\/(jpeg|png|webp)$/.test(type)){say('Preparing the smaller photo…');file=await smallerPhoto(file);}
+    if(file.size>104857600)throw Error('Choose an evidence copy of 100 MiB or less.');
+    context.key??=await deviceKey(context.id);
+    say('Saving evidence on this device…');
+    const id=crypto.randomUUID(),payload=await pack(file,context.key,id);
+    const fileHash=s.type==='WARD_EC8B'&&!s.template?await digest(await file.arrayBuffer()):null;
+    const meta=await seal(context.key,enc.encode(JSON.stringify({name:file.name,type:file.type,fileHash})),id+'/metadata');
+    if(context.isCurrent&&!context.isCurrent())throw Error('Your session changed. Sign in again to save the file.');
+    await addJob({id,owner:context.id,slot:s.key,template:s.template||false,storageRoute:!!s.storageRoute,meta,size:file.size,offset:0,time:Date.now(),status:'Queued on device',transferId:crypto.randomUUID()},payload);
+  });
+}
+  return {isPending, draftLabel, deviceContext, olderDrafts, withQueueLock, uploadDraft, submitPendingDrafts, saveEvidence};
+})();
+
+// agent-evidence-actions.js
+const evidenceActions = (() => {
+const {offerSetup,forgetSetup} = deviceAssignment;
+const {jobsFor} = evidenceStore;
+const {slots} = evidenceTypes;
+const {isPending,draftLabel,saveEvidence,uploadDraft,submitPendingDrafts,deviceContext,olderDrafts} = evidenceQueue;
+
+function paintSyncButton(button, pending, {sending=false, busy=false, unavailable=false}={}){
+  const state = unavailable ? 'unavailable' : sending ? 'sending' : pending == null ? 'loading'
+    : pending === 0 ? 'empty' : navigator.onLine ? 'ready' : 'offline';
+  const labels = {ready:'Sync drafts', sending:'Syncing', empty:'No pending drafts',
+    offline:'Saved offline', loading:'Checking drafts', unavailable:'Drafts unavailable'};
+  const label = labels[state];
+  const hasCount = pending > 0;
+  const count = button.querySelector('.sync-count');
+  count.textContent = hasCount ? String(pending) : '';
+  count.hidden = !hasCount;
+  button.querySelector('.sync-label').textContent = label;
+  button.dataset.state = state;
+  button.disabled = state !== 'ready' || busy;
+  button.setAttribute('aria-busy', String(sending));
+  const quantity = pending+' pending '+(pending===1?'draft':'drafts');
+  const description = state==='ready' ? 'Sync drafts. Submit '+quantity
+    : hasCount ? label+'. '+quantity : label;
+  button.setAttribute('aria-label', description);
+  button.title = description;
+}
+
+let context, records=[], running=false, serial=0, readVersion=0;
+const header=document.querySelector('[data-drafts-header]');
+let syncing=null;
+const refreshButton=header.querySelector('button');
+const feedback=document.getElementById('draftFeedback');
+let currentUid=()=>null;
+const live=c=>c&&context===c&&currentUid()===c.p.uid;
+const report=msg=>{feedback.textContent=msg;feedback.hidden=!msg;};
+const slotOf=key=>context&&slots(context.p.role).find(s=>s.key===key);
+const errorText=e=>e.name==='QuotaExceededError'?'Device storage is full. Free some space and save the file again.':e.message||'Unable to complete this action.';
+
+function paintDrafts(){
+  if(!live(context))return;
+  paintSyncButton(refreshButton,context.ready?records.filter(isPending).length:null,
+    {sending:syncing===context,busy:running,unavailable:context.storageUnavailable});
+  for(const button of document.querySelectorAll('[data-draft-key]')){
+    const key=button.dataset.draftKey;
+    const row=records.find(j=>j.slot===key);
+    let anchor=button;
+    if(button.hasAttribute('data-draft-submit')){
+      let pair=button.parentElement;
+      if(!pair.classList.contains('evidence-actions')){
+        pair=document.createElement('div');
+        pair.className='evidence-actions';
+        button.before(pair);
+        const secondary=document.createElement('button');
+        secondary.type='button';
+        secondary.className='btn secondary draft-save';
+        secondary.textContent='Save as draft';
+        pair.append(button,secondary);
+      }
+      const saveButton=pair.querySelector('.draft-save');
+      if(!saveButton.dataset.bound){
+        saveButton.addEventListener('click',()=>save(button));
+        saveButton.dataset.bound='1';
+      }
+      saveButton.disabled=running||!!row;
+      anchor=pair;
+    }
+    let badge=anchor.nextElementSibling;
+    if(badge?.classList.contains('draft-state')){
+      badge.textContent=draftLabel(row);
+      badge.hidden=!row;
+    }else if(row){
+      badge=document.createElement('small');
+      badge.className='draft-state';badge.setAttribute('aria-live','polite');
+      badge.textContent=draftLabel(row);anchor.after(badge);
+    }
+  }
+}
+async function read(c){
+  const n=++readVersion;
+  const rows=await jobsFor(c.id);
+  const legacy=await olderDrafts(c,rows);
+  if(!live(c)||n!==readVersion)return;
+  c.legacy=legacy;
+  records=rows;c.ready=true;
+  paintDrafts();
+}
+function inputFor(button){
+  return (button.closest('form')||button.closest('.evidence-upload-card'))?.querySelector('input[type=file]');
+}
+async function uploadSaved(c,key){
+  running=true;paintDrafts();
+  try{
+    if(!live(c))return;
+    const result=await uploadDraft(c,key,msg=>{if(live(c))report(msg);});
+    if(live(c))report(result==='Submitted'?'Submitted successfully.':'This category already has an online submission. Open Offline evidence to review your local copy.');
+  }catch(e){if(live(c))report(errorText(e));}
+  finally{running=false;if(live(c))await read(c).catch(e=>report(errorText(e)));}
+}
+async function save(control){
+  const c=context;
+  if(!live(c))return;
+  if(running){report('Another draft is being saved or sent. Keep your file selected and try again shortly.');return;}
+  const slot=slotOf(control.dataset.draftKey);
+  if(!slot)return;
+  if(control.matches(':disabled')){report('This upload is already submitted or in progress.');return;}
+  if(records.some(row=>row.slot===slot.key))return;
+  const input=inputFor(control),file=input?.files?.[0];
+  if(!file){report('Choose a file to save as a draft.');return;}
+  running=true;refreshButton.disabled=true;
+  try{
+    if(!live(c))return;
+    const variant=control.dataset.draftVariant;
+    const format=variant?{...slot,template:false,pdf:true,storageRoute:variant==='ward-storage'}:slot;
+    await saveEvidence(c,format,file,false,msg=>{if(live(c))report(msg);});
+    if(live(c)){if(input.files?.[0]===file){input.value='';input.dispatchEvent(new Event('change',{bubbles:true}));}await read(c);report('Saved as draft. When you’re online, tap '+(c.p.role==='pu'?'Submit':'the upload button')+' to send it, or tap Sync drafts to send all.');}
+  }catch(e){if(live(c))report(errorText(e));}
+  finally{running=false;refreshButton.disabled=false;if(live(c))paintDrafts();}
+}
+function intercept(event,control){
+  if(!control)return;
+  const c=context;
+  const stop=()=>{event.preventDefault();event.stopImmediatePropagation();};
+  if(live(c)&&c.storageUnavailable&&navigator.onLine)return;
+  if(!live(c)||!c.ready){
+    stop();report('Checking the drafts saved for this assignment. Please try again in a moment.');return;
+  }
+  const key=control.dataset.draftKey;
+  if(!slotOf(key))return;
+  const row=records.find(item=>item.slot===key);
+  if(running){stop();report('Please wait for the current file to finish.');return;}
+  if(!navigator.onLine){
+    stop();report(row?'You’re offline. Your draft is saved on this device.':'You’re offline. Tap Save as draft to keep this file on this device.');return;
+  }
+  if(!row&&control.dataset.receiptCheck){stop();report('The previous submission is still being checked. You can save this file as a draft.');return;}
+  if(!row)return; // A fresh selection uses the dashboard's existing online upload.
+  stop();
+  if(!isPending(row)){report(draftLabel(row));return;}
+  if(inputFor(control)?.files?.length){
+    report('A draft is already saved here. Reopen this category to upload the saved file, or discard it in Offline evidence before choosing a replacement.');return;
+  }
+  uploadSaved(c,key);
+}
+document.addEventListener('click',e=>intercept(e,e.target.closest('button[data-draft-submit]')),true);
+document.addEventListener('submit',e=>intercept(e,e.target.querySelector('[data-draft-submit]')),true);
+function refresh(){
+  const c=context;
+  if(live(c))read(c).catch(e=>report(errorText(e)));
+}
+refreshButton.onclick=async()=>{
+  const c=context;
+  if(!live(c)||running)return;
+  running=true;
+  syncing=c;
+  paintDrafts();
+  try{
+    const result=await submitPendingDrafts(c,message=>{if(live(c))report(message);});
+    if(live(c))report(result);
+  }catch(error){if(live(c))report(errorText(error));}
+  finally{
+    running=false;syncing=null;
+    if(live(c))await read(c).catch(error=>report(errorText(error)));
+  }
+};
+for(const name of ['focus','online','offline'])addEventListener(name,refresh);
+addEventListener('drafts-changed',()=>{
+  const c=context;if(live(c))read(c).catch(e=>report(errorText(e)));
+});
+function resetDrafts(){
+  forgetSetup();
+  serial++;context=null;records=[];header.hidden=true;
+  report('');
+  document.querySelectorAll('.draft-state').forEach(el=>el.remove());
+}
+async function startDrafts(profile,getUid,registrationDocuments,receiptStatus){
+  resetDrafts();
+  const version=serial;currentUid=getUid;
+  try{
+    const c=await deviceContext(profile);
+    if(version!==serial||getUid()!==profile.uid)return;
+    c.isCurrent=()=>live(c);c.registrationDocuments=registrationDocuments;c.receiptStatus=receiptStatus;context=c;
+    offerSetup(profile);
+    if(new URLSearchParams(location.search).get('offline')==='1'){
+      location.replace('device-evidence.html');return;
+    }
+    header.hidden=false;paintDrafts();
+    await read(c);
+    if(!live(c))return;
+    if(c.legacy?.length)report('Some older drafts need the original file. Choose each original again and tap Save as draft.');
+    else if(records.some(isPending))report('Saved drafts are on this device. Tap Sync drafts to submit them all.');
+    if(navigator.serviceWorker&&navigator.onLine)navigator.serviceWorker.register('./agent-evidence-sw.js').catch(()=>{if(live(c))report('Offline reopening is unavailable. Keep this dashboard open while saving drafts.');});
+  }catch(e){if(version===serial){if(context){context.storageUnavailable=true;paintDrafts();}report('Unable to open drafts on this device. '+errorText(e));}}
+}
+  return {paintDrafts, resetDrafts, startDrafts};
+})();
+
+// pu-registration-feed.js
+const registrationModule = (() => {
+// Retain only acknowledged server snapshots for the current signed-in dashboard.
+function registrationFeed(subscribe,isCurrent){
+  const confirmed=new Map(),stops=[],waiting=new Set();
+  let closed=false;
+  function invalidate(){confirmed.clear();}
+  addEventListener('offline',invalidate);
+  function watch(name){
+    return new Promise((resolve,reject)=>{
+      if(closed||!isCurrent()){reject(Error('The agent session changed.'));return;}
+      waiting.add(reject);
+      const stop=subscribe(name,snap=>{
+        if(closed||!isCurrent())return;
+        const authoritative=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;
+        if(authoritative&&navigator.onLine)confirmed.set(name,snap);
+        else confirmed.delete(name);
+        // A cached miss is not proof that a phone needs a new registration.
+        if(!authoritative&&!navigator.onLine&&!snap.exists()){
+          waiting.delete(reject);reject(Error('Connect to load this agent registration on this device.'));return;
+        }
+        if(authoritative||snap.exists()&&!snap.metadata.hasPendingWrites){
+          waiting.delete(reject);resolve(snap);
+        }
+      },error=>{confirmed.delete(name);waiting.delete(reject);reject(error);});
+      stops.push(stop);
+    });
+  }
+  function documents(uid){
+    if(closed||!isCurrent(uid)||!navigator.onLine)return null;
+    const account=confirmed.get('users'),agent=confirmed.get('electionAgents'),phone=confirmed.get('agentDeviceBindings');
+    if(!account||!agent||!phone||[account,agent,phone].some(doc=>doc.id!==uid))return null;
+    return {account:account.data(),agent:agent.data(),binding:phone.data()};
+  }
+  function close(){
+    closed=true;invalidate();removeEventListener('offline',invalidate);
+    for(const stop of stops)stop();
+    for(const reject of waiting)reject(Error('The agent session changed.'));
+    waiting.clear();
+  }
+  return {watch,documents,close};
+}
+  return {registrationFeed};
+})();
+
+const {startDrafts,resetDrafts,paintDrafts} = evidenceActions;
+const {registrationFeed} = registrationModule;
+
+const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
+const $=id=>document.getElementById(id);
+let currentUser=null,currentProfile=null,currentAgent=null,assignment={},backupRequestOpenedAt=null;
+
+const electionNames={presidential:"Presidential Election",gubernatorial:"Gubernatorial Election",senatorial:"Senatorial Election",house_of_representatives:"House of Representatives Election"};
+const roleNames={polling_unit_agent:"Polling Unit Agent",agent:"Election Agent",observer:"Polling Unit Agent"};
+function text(id,value){const el=$(id);if(el)el.textContent=value??"—"}
+function notice(id,message,isError=false){const el=$(id);el.textContent=message;el.className="notice show"+(isError?" error":"")}
+// Firestore rejects undefined values. Remove undefined object properties recursively
+// while preserving Firestore Timestamp/FieldValue instances and other SDK objects.
+function stripUndefined(value){
+  if(Array.isArray(value))return value.map(item=>item===undefined?null:stripUndefined(item));
+  if(value&&typeof value==="object"){
+    const proto=Object.getPrototypeOf(value);
+    if(proto!==Object.prototype&&proto!==null)return value;
+    const clean={};
+    for(const [key,item] of Object.entries(value)){if(item!==undefined)clean[key]=stripUndefined(item)}
+    return clean;
+  }
+  return value;
+}
+function addCleanDoc(collectionRef,data){return addDoc(collectionRef,stripUndefined(data))}
+function first(...values){return values.find(v=>v!==undefined&&v!==null&&String(v).trim()!=="")}
+function asText(v){return typeof v==="string"?v:(v==null?"":String(v))}
+function getNested(obj,path){return path.split(".").reduce((v,k)=>v&&v[k]!==undefined?v[k]:undefined,obj)}
+function geoValue(key,...paths){
+  // Assignment data is read only from electionAgents/{uid}, the authoritative agent profile.
+  const sources=[currentAgent?.geography,currentAgent?.assignedScope,currentAgent,assignment];
+  for(const src of sources){for(const path of paths){const v=getNested(src,path);if(v!==undefined&&v!==null&&v!=="")return v}}
+  return "";
+}
+
+function agentCandidateId(){
+  return first(
+    currentAgent?.candidateId,
+    currentAgent?.assignedScope?.candidateId,
+    currentAgent?.candidate?.id,
+    ""
+  );
+}
+function agentCandidateName(){
+  return first(
+    currentAgent?.candidateName,
+    currentAgent?.assignedScope?.candidateName,
+    currentAgent?.candidate?.name,
+    ""
+  );
+}
+function normalStatus(p){return p?.active===false||p?.status==="disabled"?"Disabled":(p?.status||"Active")}
+function roleText(p){return p?.agentRoleLabel||roleNames[p?.agentRole]||roleNames[p?.role]||p?.role||"Polling Unit Agent"}
+
+async function readGeoDoc(collectionName,id){
+  if(!id)return null;
+  try{const snap=await getDoc(doc(db,collectionName,String(id)));return snap.exists()?{id:snap.id,...snap.data()}:null}
+  catch(e){console.warn("Could not resolve "+collectionName,e);return null}
+}
+function recordName(record){return first(record?.name,record?.stateName,record?.lgaName,record?.wardName,record?.pollingUnitName,record?.unitName,record?.title,record?.label)}
+let displayUnitCode = "";
+let displayCandidate = "";
+async function hydrateAssignment(){
+  const stateCode=geoValue("stateCode","stateCode"),zoneCode=geoValue("senatorialZoneCode","senatorialZoneCode"),constCode=geoValue("federalConstituencyCode","federalConstituencyCode"),lgaCode=geoValue("lgaCode","lgaCode"),wardCode=geoValue("wardCode","wardCode"),puCode=geoValue("pollingUnitCode","pollingUnitCode");
+  const [stateDoc,zoneDoc,constDoc,lgaDoc,wardDoc,puDoc,candidateDoc]=await Promise.all([
+    readGeoDoc("geographyStates",stateCode),readGeoDoc("geographySenatorialZones",zoneCode),readGeoDoc("geographyFederalConstituencies",constCode),
+    readGeoDoc("geographyLGAs",lgaCode),readGeoDoc("geographyWards",wardCode),readGeoDoc("geographyPollingUnits",puCode),
+    readGeoDoc("candidates",currentAgent.registrationCandidateId || agentCandidateId())
+  ]);
+  const storedGeo=currentAgent?.geography||{};
+  // Only change the displayed code. Reports and drafts use the original document key.
+  const isUnitCode = value => typeof value === "string" && /^\d{2}\/\d{2}\/\d{2}\/\d{3}$/.test(value);
+  const linkedCode = [puDoc?.inecCode, puDoc?.code].find(isUnitCode);
+  const savedCode = [storedGeo.inecCode, currentAgent.inecCode].find(isUnitCode);
+  if (linkedCode && savedCode && linkedCode !== savedCode && currentAgent.registrationSource === "pu_direct_v1") {
+    throw new Error("Your polling unit code has changed. Please ask your coordinator to verify your assignment.");
+  }
+  displayUnitCode = linkedCode || savedCode || "";
+  const matchesCandidate = candidateDoc && candidateDoc.electionType === currentAgent.electionType
+    && (candidateDoc.candidateId ?? candidateDoc.id) === agentCandidateId();
+  displayCandidate = matchesCandidate
+    ? first(candidateDoc.candidateName, candidateDoc.name, agentCandidateName())
+    : agentCandidateName();
+  assignment={
+    state:first(storedGeo.state,storedGeo.stateName,currentAgent?.state,recordName(stateDoc)),
+    stateCode,
+    senatorialZone:first(storedGeo.senatorialZone,currentAgent?.senatorialZone,currentProfile?.senatorialZone,recordName(zoneDoc)),
+    senatorialZoneCode:zoneCode,
+    federalConstituency:first(storedGeo.federalConstituency,currentAgent?.federalConstituency,currentProfile?.federalConstituency,recordName(constDoc)),
+    federalConstituencyCode:constCode,
+    lga:first(storedGeo.lga,currentAgent?.lga,recordName(lgaDoc)),
+    lgaCode,
+    ward:first(storedGeo.ward,currentAgent?.ward,currentProfile?.ward,recordName(wardDoc)),
+    wardCode,
+    pollingUnit:first(storedGeo.pollingUnit,storedGeo.pollingUnitName,currentAgent?.pollingUnit,currentAgent?.pollingUnitName,currentProfile?.pollingUnit,currentProfile?.pollingUnitName,recordName(puDoc)),
+    pollingUnitCode:first(puCode,puDoc?.code,puDoc?.serialCode,puDoc?.pollingUnitCode)
+  };
+}
+function displayAssignment(){
+  const district=first(assignment.senatorialZone,assignment.federalConstituency,"—");
+  const districtLabel=assignment.senatorialZone?"Senatorial Zone":(assignment.federalConstituency?"Federal Constituency":"Senatorial Zone / Constituency");
+  text("headerAgentName",first(currentProfile?.fullName,currentAgent?.fullName,currentProfile?.name,currentUser?.displayName,currentProfile?.username,currentAgent?.username,currentUser?.email,""));
+  text("welcomeName",first(currentProfile?.fullName,currentProfile?.name,currentAgent?.fullName,currentUser?.displayName,"Polling Agent").split(/\s+/)[0]);
+  text("sideRole",roleText(currentAgent||currentProfile));
+  text("sideLocation",[assignment.lga,assignment.state].filter(Boolean).join(" · ")||"Assigned polling unit");
+  const unitName = assignment.pollingUnit || "Polling unit not found in registration profile";
+  text("assignedUnit",displayUnitCode && !unitName.includes(displayUnitCode) ? displayUnitCode + " · " + unitName : unitName);
+  text("assignedAddress",[assignment.ward,assignment.lga,assignment.state].filter(Boolean).join(" · ")||"Location details are not available");
+  text("ctxElection",first(currentAgent?.electionName,electionNames[currentAgent?.electionType]));
+  text("ctxCandidate",first(displayCandidate,"Not assigned"));
+  text("ctxState",assignment.state);
+  text("ctxDistrict",district);
+  text("ctxLga",assignment.lga);
+  text("ctxWard",assignment.ward);
+  text("ctxPuCode",displayUnitCode || assignment.pollingUnitCode);
+  text("ctxStatus",normalStatus(currentAgent||currentProfile));
+  text("profileName",first(currentProfile?.fullName,currentAgent?.fullName,currentUser?.displayName));
+  text("profileUsername",first(currentProfile?.username,currentAgent?.username,currentUser?.email?.split("@")[0]));
+  text("profileEmail",first(currentProfile?.email,currentAgent?.email,currentUser?.email));
+  text("profilePhone",first(currentProfile?.phone,currentAgent?.phone));
+  text("profileRole",roleText(currentAgent||currentProfile));
+  text("profileElection",first(currentAgent?.electionName,electionNames[currentAgent?.electionType]));
+  text("profileCandidate",first(displayCandidate,"Not assigned"));
+  text("profileState",assignment.state);
+  text("profileDistrict",district);
+  text("profileLga",assignment.lga);
+  text("profileWard",assignment.ward);
+  text("profilePollingUnit",assignment.pollingUnit);
+  text("profilePollingUnitCode",displayUnitCode || assignment.pollingUnitCode);
+  text("profileStatus",normalStatus(currentAgent||currentProfile));
+}
+const DEVICE_BINDING_COLLECTION="agentDeviceBindings";
+function deviceStorageKey(uid){return `theEyesRegisteredDevice:${uid}`}
+function createInstallationId(){
+  if(globalThis.crypto?.randomUUID)return globalThis.crypto.randomUUID();
+  const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+  return [...bytes].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function verifyOrRegisterThisDevice(user,feed){
+  const localKey=deviceStorageKey(user.uid);
+  let localDeviceId="";
+  try{localDeviceId=localStorage.getItem(localKey)||"";}
+  catch(e){throw new Error("This browser cannot securely retain the device registration. Enable site storage and try again.");}
+  const bindingRef=doc(db,DEVICE_BINDING_COLLECTION,user.uid);
+  const bindingSnap=await feed.watch(DEVICE_BINDING_COLLECTION);
+  if(auth.currentUser!==user||feed!==activeRegistration)throw Error('The agent session changed.');
+  if(bindingSnap.exists()){
+    const binding=bindingSnap.data();
+    if(binding.status!=="active"||!localDeviceId||binding.deviceId!==localDeviceId||binding.uid!==user.uid){
+      throw new Error("This account is already registered to another phone, or its device registration was reset. Contact the Super Admin to authorize this phone. Do not clear this app's data.");
+    }
+    return;
+  }
+  // A previously registered installation must never silently reclaim a reset binding.
+  if(localDeviceId){
+    throw new Error("Your registered device authorization has been reset by the Super Admin. This phone is locked. Sign in on the replacement phone to register it.");
+  }
+  const newDeviceId=createInstallationId();
+  try{
+    // Save locally first. If storage is unavailable, do not create an orphaned server binding.
+    localStorage.setItem(localKey,newDeviceId);
+    await setDoc(bindingRef,{uid:user.uid,deviceId:newDeviceId,status:"active",createdAt:serverTimestamp()});
+  }catch(error){
+    try{localStorage.removeItem(localKey)}catch(_){}
+    throw new Error("Device registration could not be completed. Check your internet connection and Firestore device-binding rules, then try again. Details: "+(error.message||error));
+  }
+}
+
+let activeRegistration;
+async function loadAuthenticatedProfile(user){
+  currentUser=user;
+  const feed=registrationFeed(
+    (name,next,fail)=>onSnapshot(doc(db,name,user.uid),{includeMetadataChanges:true},next,fail),
+    (uid=user.uid)=>auth.currentUser===user&&uid===user.uid&&activeRegistration===feed
+  );
+  activeRegistration=feed;
+  const [userSnap,agentSnap]=await Promise.all([feed.watch('users'),feed.watch('electionAgents')]);
+  if(activeRegistration!==feed||auth.currentUser!==user)return;
+  if(!agentSnap.exists())throw new Error("No electionAgents profile was found for this account. Ask the Super Admin to create the agent profile.");
+  currentProfile=userSnap.exists()?userSnap.data():{};
+  currentAgent=agentSnap.data();
+  // Never fall back to users/{uid} for assignment, candidate or election data.
+  if(String(currentAgent.uid||agentSnap.id)!==String(user.uid))throw new Error("The agent profile UID does not match the signed-in account.");
+  if(currentAgent.active===false||String(currentAgent.status||"").toLowerCase()==="disabled")throw new Error("This agent account is disabled. Contact the Super Admin.");
+  if(String(currentAgent.agentRole||"").toLowerCase()!=="polling_unit_agent")throw new Error("This account is not assigned as a Polling Unit Agent.");
+  if(!currentAgent.candidateId||!currentAgent.electionType)throw new Error("The Super Admin agent profile is missing its candidate or election assignment.");
+  await verifyOrRegisterThisDevice(user,feed);
+  await hydrateAssignment();
+  if(!assignment.stateCode||!assignment.lgaCode||!assignment.wardCode||!assignment.pollingUnitCode||!assignment.pollingUnit)throw new Error("Your electionAgents profile does not contain a complete State, LGA, Ward and Polling Unit assignment. Contact the Super Admin.");
+  displayAssignment();
+  if(auth.currentUser?.uid!==user.uid)return;
+  startDrafts({...assignment,uid:user.uid,role:'pu',electionType:currentAgent.electionType,candidateId:agentCandidateId(),username:currentAgent.username||user.email||user.uid},()=>auth.currentUser?.uid,feed.documents,hasCurrentEvidenceReceipt);
+  watchElectionStatus(user.uid);
+  watchUploads(user.uid);
+}
+
+// Each visited screen has its own history entry. Store only navigation metadata.
+let navigationUid = "";
+function startNavigation(uid) {
+  navigationUid = uid;
+  const saved = history.state;
+  if (saved?.puAgent === uid && saved.path?.length) {
+    renderRoute(saved);
+    return;
+  }
+  history.replaceState({puAgent:uid, homeBoundary:true}, "");
+  const home = {puAgent:uid, path:["dashboard"]};
+  history.pushState(home, "");
+  renderRoute(home);
+}
+
+function renderRoute(route) {
+  const view = route.path[route.path.length - 1];
+  if (view === "evidence-upload" && route.evidence !== activeEvidenceKey) configureEvidence(route.evidence);
+  if (view === "ec8a-form") prepareEc8a();
+  if (view === "ov-ec8a-form") prepareOvEc8a();
+  if (view === "violence-eform") prepareViolenceEc40g();
+  renderView(view);
+  syncTopNavigationAction();
+  $("sidebar").classList.toggle("open", Boolean(route.menu));
+  $("overlay").classList.toggle("show", Boolean(route.menu));
+}
+
+function showView(view, evidence) {
+  const current = history.state;
+  if (!navigationUid || current?.puAgent !== navigationUid || !current.path) return;
+  if(current.path.at(-1)===view && (view!=='evidence-upload' || evidence===current.evidence)){
+    if(current.menu)history.back();
+    return;
+  }
+  const route = {puAgent:navigationUid, path:[...current.path, view], evidence};
+  if (current.menu) history.replaceState(route, "");
+  else history.pushState(route, "");
+  renderRoute(route);
+}
+
+window.addEventListener("popstate", event => {
+  const route = event.state;
+  if (!navigationUid || route?.puAgent !== navigationUid) return;
+  if (route.homeBoundary) {
+    renderView("dashboard");
+    syncTopNavigationAction();
+    closeMenu();
+    history.forward();
+  } else if (route.path?.length) renderRoute(route);
+});
+
+function syncTopNavigationAction(){
+  const route=history.state;
+  $("headerBack").disabled=!(navigationUid && route?.puAgent===navigationUid && (route.menu || route.path?.length>1));
+}
+$("headerBack").addEventListener("click",()=>{
+  if (!$("headerBack").disabled) history.back();
+});
+
+function renderView(view){
+  document.querySelectorAll(".view-section").forEach(section=>section.classList.toggle("active",section.id===`view-${view}`));
+  if(view==="backup"){
+    backupRequestOpenedAt=new Date();
+    const openedField=$("backupOpenedAt");
+    if(openedField)openedField.value=backupRequestOpenedAt.toLocaleString(undefined,{year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    const phoneField=$("backupPhone");
+    if(phoneField && !phoneField.value) phoneField.value=first(currentAgent?.phone,currentAgent?.phoneNumber,currentAgent?.mobile,currentAgent?.contactPhone,currentProfile?.phone,currentProfile?.phoneNumber,currentProfile?.mobile,"");
+  }
+  document.querySelectorAll(".nav button[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
+  const titles={dashboard:"Polling Unit Agent",upload:"Upload","upload-report":"Election Status","evidence-upload":"Upload evidence",successful:"Successful Election","ec8a-form":"Digital EC8A","ov-ec8a-form":"Over Voting E-Form","over-voting":"Over Voting",violence:"Violence","violence-eform":"Violence E-Form",backup:"Backup request","vote-alert":"Vote buying alert",profile:"User profile"};
+  text("topTitle",titles[view]||"Operations overview");
+  syncTopNavigationAction();
+  const timeInput = view === "upload-report" ? $("reportTime") : view === "vote-alert" ? $("alertTime") : null;
+  if (timeInput && !timeInput.value) {
+    const now = new Date();
+    timeInput.value = new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  }
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function closeMenu(){$("sidebar").classList.remove("open");$("overlay").classList.remove("show")}
+document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
+document.querySelectorAll("[data-open]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.open)));
+$("topLogoutBtn").addEventListener("click",logout);
+$("menuBtn").addEventListener("click",()=>{
+  if(window.matchMedia("(max-width:650px)").matches){
+    const current = history.state;
+    if (!navigationUid || current?.puAgent !== navigationUid || !current.path) return;
+    if (current.menu) history.back();
+    else {
+      const menu = {...current, menu:true};
+      history.pushState(menu, "");
+      renderRoute(menu);
+    }
+  }
+  else{$("sidebar").classList.toggle("collapsed")}
+});
+document.querySelectorAll('[data-back]').forEach(button=>button.addEventListener('click',()=>{
+  const route=history.state;
+  if(route?.puAgent===navigationUid && (route.menu || route.path?.length>1))history.back();
+}));
+function dismissMenu() {
+  if (navigationUid && history.state?.menu) history.back();
+}
+$("overlay").addEventListener("click",dismissMenu);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")dismissMenu()});
+
+async function logout(){
+  navigationUid = "";
+  try{await signOut(auth)}finally{window.location.replace("index.html")}
+}
+let stopElectionStatus = () => {};
+let savedStage = "Loading…";
+function displayStage() {
+  const selected = $("reportCategory").value;
+  text("ctxElectionStatus", selected ? selected + " (unsaved)" : savedStage);
+}
+$("reportCategory").addEventListener("change", displayStage);
+$("reportForm").addEventListener("reset", () => queueMicrotask(displayStage));
+
+function watchElectionStatus(uid) {
+  const allowed = new Set(Array.from($("reportCategory").options, option => option.value).filter(Boolean));
+  const scope = {agentUid:uid, electionType:currentAgent.electionType, candidateId:agentCandidateId(),
+    stateCode:assignment.stateCode, lgaCode:assignment.lgaCode, wardCode:assignment.wardCode, pollingUnitCode:assignment.pollingUnitCode};
+  const feed = query(collection(db,"pollingUnitReports"), ...Object.entries(scope).map(([k,v])=>where(k,"==",v)));
+  stopElectionStatus = onSnapshot(feed, {includeMetadataChanges:true}, snapshot => {
+    if (auth.currentUser?.uid !== uid || snapshot.metadata.hasPendingWrites) return;
+    let latest;
+    for (const doc of snapshot.docs) {
+      const {category, createdAt} = doc.data();
+      if (!allowed.has(category) || !createdAt) continue;
+      const item = {category, time:createdAt.toMillis(), id:doc.id};
+      if (!latest || item.time > latest.time || (item.time === latest.time && item.id > latest.id)) latest = item;
+    }
+    savedStage = latest ? latest.category : snapshot.metadata.fromCache ? "Checking saved status…" : "Awaiting first update";
+    displayStage();
+  }, () => {
+    savedStage = "Saved status unavailable";
+    displayStage();
+  });
+}
+onAuthStateChanged(auth,async user=>{$('headerAgentName').textContent='';activeRegistration?.close();activeRegistration=null;resetDrafts();
+  stopElectionStatus();
+  uploadState?.stops.forEach(stop=>stop());uploadState=null;
+  clearEc8a();
+  savedStage = "Loading…";
+  $("reportForm").reset();
+  if(!user){navigationUid = "";window.location.replace("index.html");return}
+  try{await loadAuthenticatedProfile(user);if(auth.currentUser?.uid === user.uid)startNavigation(user.uid)}
+  catch(error){if(auth.currentUser!==user)return;console.error("Polling Unit Agent profile error:",error);alert(error.message||"Could not load your assigned profile.");await signOut(auth);window.location.replace("index.html")}
+});
+
+
+// Cloudinary unsigned uploads for the three Successful Election evidence types.
+const CLOUDINARY_CLOUD_NAME="hjdnytcb";
+const CLOUDINARY_UPLOAD_PRESET="Obaestate";
+const evidenceConfig={
+  ec8a:{input:"ec8aFileInput",preview:"ec8aPreview",content:"ec8aPreviewContent",meta:"ec8aFileMeta",label:"EC8A photo",kind:"image",resource:"image"},
+  video:{input:"videoFileInput",preview:"videoPreview",content:"videoPreviewContent",meta:"videoFileMeta",label:"Video evidence",kind:"video",resource:"video"},
+  duplicate:{input:"duplicateFileInput",preview:"duplicatePreview",content:"duplicatePreviewContent",meta:"duplicateFileMeta",label:"Duplicate copy",kind:"document",resource:"image"},
+  "ov-ec8a":{input:"ovEc8aFileInput",preview:"ovEc8aPreview",content:"ovEc8aPreviewContent",meta:"ovEc8aFileMeta",label:"Over Voting EC8A photo",kind:"image",resource:"image"},
+  "ov-video":{input:"ovVideoFileInput",preview:"ovVideoPreview",content:"ovVideoPreviewContent",meta:"ovVideoFileMeta",label:"Over Voting video evidence",kind:"video",resource:"video"},
+  "ov-duplicate":{input:"ovDuplicateFileInput",preview:"ovDuplicatePreview",content:"ovDuplicatePreviewContent",meta:"ovDuplicateFileMeta",label:"Over Voting duplicate copy",kind:"document",resource:"image"}
+};
+
+const evidenceUrls={};
+function formatFileSize(bytes){
+  if(bytes<1024)return `${bytes} B`;
+  if(bytes<1024*1024)return `${(bytes/1024).toFixed(1)} KB`;
+  return `${(bytes/(1024*1024)).toFixed(2)} MB`;
+}
+let activeEvidenceKey="";
+let activeEvidenceReturnView="successful";
+const sharedEvidenceInput=$("sharedEvidenceFileInput");
+const sharedEvidencePreview=$("sharedEvidencePreview");
+const sharedEvidencePreviewContent=$("sharedEvidencePreviewContent");
+const sharedEvidenceStatus=$("sharedEvidenceStatus");
+const sharedEvidenceSubmit=$("sharedEvidenceSubmit");
+
+const evidencePageSettings={
+  ec8a:{title:"Upload Form EC8A",subtitle:"",accept:"image/*",resource:"image",type:"successful_ec8a_photo",returnView:"successful"},
+  video:{title:"Upload Video",subtitle:"",accept:"video/*",resource:"video",type:"successful_election_video",returnView:"successful"},
+  duplicate:{title:"Upload Duplicate Copy",subtitle:"",accept:"image/*,.pdf",resource:"image",type:"successful_ec8a_duplicate",returnView:"successful"},
+  "ov-ec8a":{title:"Upload Form EC40G (PU) — Over Voting",subtitle:"",accept:"image/*",resource:"image",type:"over_voting_ec40g_pu_photo",returnView:"over-voting"},
+  "ov-video":{title:"Upload Video — Over Voting",subtitle:"Select video evidence for the Over Voting report.",accept:"video/*",resource:"video",type:"over_voting_video",returnView:"over-voting"},
+  "ov-duplicate":{title:"Upload Duplicate Copy — Over Voting",subtitle:"",accept:"image/*,.pdf",resource:"image",type:"over_voting_ec8a_duplicate",returnView:"over-voting"},
+  "violence-ec40g":{title:"Upload Form EC40G",subtitle:"",accept:"image/*",resource:"image",type:"violence_ec40g_photo",returnView:"violence"},
+  "violence-video":{title:"Upload Video — Violence",subtitle:"",accept:"video/*",resource:"video",type:"violence_video",returnView:"violence"},
+  "violence-duplicate":{title:"Upload Duplicate Copy — Violence",subtitle:"",accept:"image/*,.pdf",resource:"image",type:"violence_ec40g_duplicate",returnView:"violence"}
+};
+
+const formItems = {
+  backup:['backupRequests','backupSendOnce'],
+  'vote-alert':['voteBuyingAlerts','alertSendOnce'],
+  'upload-report':['pollingUnitReports','stageSendOnce'],
+  'ec8a-form': ['ec8aResults','saveEc8aBtn'],
+  'ov-ec8a-form': ['pollingUnitReports','saveOvEc8aBtn'],
+  'violence-eform': ['pollingUnitReports','submitViolenceFormBtn']
+};
+let uploadState = null;
+function receiptItem(collectionName, row) {
+  if (collectionName==='evidenceUploads' && row.status==='uploaded') {
+    return Object.keys(evidencePageSettings).find(key=>evidencePageSettings[key].type===row.evidenceType);
+  }
+  if(row.status!=='submitted')return;
+  if(collectionName==='backupRequests')return 'backup';
+  if(collectionName==='voteBuyingAlerts')return 'vote-alert';
+  if(collectionName==='pollingUnitReports' && Array.from($('reportCategory').options).some(o=>o.value && o.value===row.category))return 'upload-report';
+  if(collectionName==='ec8aResults' && ['successful_election','over_voting'].includes(row.reportType) && row.formType==='EC8A-Polling-Unit')return 'ec8a-form';
+  if(row.category==='over_voting_ec40g_pu' && row.reportType==='over_voting')return 'ov-ec8a-form';
+  if(row.category==='violence_ec40g_pu' && row.reportType==='violence')return 'violence-eform';
+}
+function itemStatus(key) {
+  const source=formItems[key]?.[0] || 'evidenceUploads';
+  if(!uploadState || uploadState.uid!==auth.currentUser?.uid)return 'Checking…';
+  if(uploadState.saved.get(source)?.has(key) || uploadState.legacy.has(key))return 'Submitted';
+  if(uploadState.busy.has(key))return 'Saving…';
+  if(uploadState.errors.has(source))return 'Unable to verify · reload';
+  return uploadState.saved.has(source)?'':'Checking…';
+}
+function paintUploads() {
+  function apply(el,key,tile=false) {
+    if(!el)return;
+    const status=itemStatus(key);
+    const awaitingReceipt=status==='Checking…'||status.startsWith('Unable to verify');
+    const stageable=Object.hasOwn(evidencePageSettings,key)&&awaitingReceipt;
+    el.disabled=Boolean(status)&&!stageable;
+    if(!tile&&stageable)el.dataset.receiptCheck=status;
+    else delete el.dataset.receiptCheck;
+    if(tile) {
+      let badge=el.querySelector('.receipt-label');
+      if(!badge){badge=document.createElement('small');badge.className='receipt-label';el.querySelector('.action-text')?.append(badge);}
+      badge.textContent=status;
+    }else{
+      if(!el.dataset.idleText)el.dataset.idleText=el.textContent;
+      el.textContent=stageable?el.dataset.idleText:status || el.dataset.idleText;
+    }
+  }
+  for(const [key,[,id]] of Object.entries(formItems)){
+    apply(document.querySelector('[data-open="'+key+'"]'),key,true);
+    apply($(id),key);
+  }
+  for(const key of Object.keys(evidencePageSettings)){
+    apply(document.querySelector('[data-action="'+key+'-file"]'),key,true);
+  }
+  if(activeEvidenceKey){
+    apply(sharedEvidenceSubmit,activeEvidenceKey);
+    sharedEvidenceInput.disabled=sharedEvidenceSubmit.disabled;
+  }
+}
+// null means the receipt query must be checked on the server before upload.
+function hasCurrentEvidenceReceipt(scope,key){
+  const state=uploadState;
+  if(!navigator.onLine||!state?.evidenceSnapshot||state.uid!==auth.currentUser?.uid||
+     !Object.entries(scope).every(([field,value])=>state.scope[field]===value))return null;
+  return state.saved.get('evidenceUploads')?.has(key)??null;
+}
+addEventListener('offline',()=>{if(uploadState)uploadState.evidenceSnapshot=false;});
+function watchUploads(uid){
+  const scope={agentUid:uid,electionType:currentAgent.electionType,candidateId:agentCandidateId(),stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,pollingUnitCode:assignment.pollingUnitCode};
+  const state={uid,scope,formEdits:new Set(),stops:[],saved:new Map(),busy:new Set(),errors:new Set(),legacy:new Set()};
+  uploadState=state;
+  const filters=Object.entries(scope).map(([k,v])=>where(k,'==',v));
+  for(const name of ['evidenceUploads','ec8aResults','pollingUnitReports','pollingUnitIncidentReports','backupRequests','voteBuyingAlerts']){
+    const legacy=name==='pollingUnitIncidentReports';
+    state.stops.push(onSnapshot(query(collection(db,name),...filters),{includeMetadataChanges:true},snapshot=>{
+      if(state!==uploadState)return;
+      if(name==='evidenceUploads')state.evidenceSnapshot=navigator.onLine&&!snapshot.metadata.fromCache&&!snapshot.metadata.hasPendingWrites;
+      if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
+      if(name==='evidenceUploads'){
+        state.photos=snapshot.docs.filter(d=>receiptItem(name,d.data())==='ec8a')
+          .sort((a,b)=>Number(/^pu-[a-f0-9]{64}$/.test(b.id))-Number(/^pu-[a-f0-9]{64}$/.test(a.id))||a.id.localeCompare(b.id));
+      }
+      const keys=new Set(snapshot.docs.map(d=>receiptItem(name,d.data())).filter(Boolean));
+      if(legacy)state.legacy=keys;else state.saved.set(name,keys);
+      state.errors.delete(name);paintUploads();
+      syncSheet(state);
+    },()=>{
+      if(state!==uploadState || legacy)return;
+      if(name==='evidenceUploads')state.evidenceSnapshot=false;
+      state.errors.add(name);paintUploads();
+      if(name==='evidenceUploads')text('sheetStatus','Unable to check EC8A uploads. Reconnect and reload the dashboard.');
+    }));
+  }
+  paintUploads();
+}
+function beginItem(key) {
+  if(itemStatus(key))return null;
+  const state=uploadState;
+  state.busy.add(key);paintUploads();return state;
+}
+function finishItem(state,key){state.busy.delete(key);if(uploadState===state)paintUploads();}
+async function saveItem(state,key,name,payload){
+  if(state!==uploadState || auth.currentUser?.uid!==state.uid)throw Error('Your account changed. Reopen the dashboard.');
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([state.scope,key])));
+  const id='pu-'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  if(state!==uploadState || auth.currentUser?.uid!==state.uid)throw Error('Your account changed. Reopen the dashboard.');
+  const target=doc(db,name,id);
+  try{await setDoc(target,stripUndefined(payload));}
+  catch(error){
+    if(error.code!=='permission-denied')throw error;
+    const prior=(await getDocFromServer(target).catch(()=>null))?.data();
+    if(!prior || receiptItem(name,prior)!==key || !Object.entries(state.scope).every(([k,v])=>prior[k]===v))throw error;
+  }
+  state.saved.get(name)?.add(key);
+}
+
+// All media is prepared locally. The original file on the phone is untouched.
+const VIDEO_LIMIT = 50_000_000;
+async function prepareAgentVideo(file, progress, isCurrent = () => true) {
+  if (!file?.size) throw Error('Choose a non-empty video.');
+  if (file.size <= VIDEO_LIMIT) return file;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  const canvas = document.createElement('canvas');
+  if (!window.MediaRecorder || !canvas.captureStream || !Audio) {
+    throw Error('This browser cannot compress this video. Choose a video of 50 MB or less, or use a browser with video recording support.');
+  }
+  const mimeType = ['video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  if (!mimeType) throw Error('No compatible video encoder is available. Choose a video of 50 MB or less.');
+  for (const fraction of [0.78,0.48]) {
+    const media = document.createElement('video');
+    media.playsInline = true;
+    media.preload = 'auto';
+    const url = URL.createObjectURL(file);
+    let audio,stream,audioOutput,recorder,timer,frame,cancelMetadata;
+    try {
+      audio = new Audio();
+      const audioReady = Promise.race([audio.resume(), new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('Your browser paused media processing. Tap Submit to retry.')),8000);
+      })]);
+      const source = audio.createMediaElementSource(media);
+      audioOutput = audio.createMediaStreamDestination();
+      source.connect(audioOutput);
+      // Routing only to the recorder preserves the soundtrack without playing it through the speaker.
+      await Promise.all([audioReady,new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(Error('Video preparation timed out. Try another video.')),15000);
+        cancelMetadata=()=>clearTimeout(timeout);
+        media.onloadeddata=()=>{clearTimeout(timeout);resolve();};
+        media.onerror=()=>{clearTimeout(timeout);reject(Error('This video cannot be decoded by your browser.'));};
+        media.src=url;
+      })]);
+      clearTimeout(timer);
+      if(!isCurrent() || document.hidden)throw Error('Keep this page open and try again.');
+      const duration=media.duration;
+      if (!Number.isFinite(duration) || duration<=0 || !media.videoWidth) throw Error('The video duration could not be read. Choose another video.');
+      const budget=Math.floor(VIDEO_LIMIT*8*fraction/duration);
+      const audioRate=Math.min(64000,Math.floor(budget/4));
+      if(budget-audioRate<40000)throw Error('This video is too long to compress reliably. Choose a shorter recording.');
+      const side=budget>700000?720:budget>250000?480:320;
+      const scale=Math.min(1,side/Math.max(media.videoWidth,media.videoHeight));
+      canvas.width=Math.max(2,2*Math.floor(media.videoWidth*scale/2));
+      canvas.height=Math.max(2,2*Math.floor(media.videoHeight*scale/2));
+      const ctx=canvas.getContext('2d');
+      stream=canvas.captureStream(20);
+      for(const track of audioOutput.stream.getAudioTracks())stream.addTrack(track);
+      recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:Math.min(2400000,budget-audioRate),audioBitsPerSecond:audioRate});
+      const chunks=[];
+      let bytes=0,overflow=false;
+      await new Promise((resolve,reject)=>{
+        let advanced=performance.now(),last=-1;
+        const abort=msg=>reject(Error(msg));
+        media.onerror=()=>abort('The browser could not read the entire video.');
+        recorder.onerror=()=>abort('The video encoder stopped. Please retry.');
+        recorder.ondataavailable=e=>{
+          bytes+=e.data.size;
+          if(bytes>VIDEO_LIMIT){overflow=true;if(recorder.state==='recording')recorder.stop();}
+          else if(e.data.size)chunks.push(e.data);
+        };
+        recorder.onstop=()=>overflow || media.ended ? resolve() : abort('Video processing stopped before the end. Please retry.');
+        media.onended=()=>{if(recorder.state==='recording')recorder.stop();};
+        function draw(){ctx.drawImage(media,0,0,canvas.width,canvas.height);frame=requestAnimationFrame(draw);}
+        timer=setInterval(()=>{
+          if(!isCurrent() || document.hidden){abort('Video preparation interrupted. Keep this page open and try again.');return;}
+          if(last!==media.currentTime){last=media.currentTime;advanced=performance.now();}
+          if(performance.now()-advanced>20000){abort('Video preparation stalled. Please retry.');return;}
+          progress('Compressing video · '+Math.min(99,Math.floor(100*media.currentTime/duration))+'% · keep this page open');
+        },500);
+        progress('Compressing video · keep this page open');
+        recorder.start(500);
+        draw();
+        media.play().catch(()=>abort('The browser could not play this video for compression.'));
+      });
+      if(!overflow && bytes>0 && bytes<=VIDEO_LIMIT){
+        const type=recorder.mimeType.split(';')[0];
+        return new File(chunks,file.name.replace(/\.[^.]+$/,'')+(type==='video/mp4'?'.mp4':'.webm'),{type,lastModified:file.lastModified});
+      }
+    } finally {
+      cancelMetadata?.();clearInterval(timer);cancelAnimationFrame(frame);
+      if(recorder?.state==='recording')recorder.stop();
+      media.pause();media.onloadeddata=media.onerror=media.onended=null;
+      media.removeAttribute('src');media.load();
+      stream?.getTracks().forEach(track=>track.stop());
+      audioOutput?.stream.getTracks().forEach(track=>track.stop());
+      if(audio && audio.state!=='closed')await audio.close().catch(()=>{});
+      URL.revokeObjectURL(url);
+    }
+  }
+  throw Error('The compressed video is still above 50 MB. Choose a shorter recording.');
+}
+
+function openEvidenceUpload(key){ showView("evidence-upload",key); }
+function configureEvidence(key){
+  const cfg=evidencePageSettings[key];
+  if(!cfg)return;
+  activeEvidenceKey=key;
+  sharedEvidenceSubmit.dataset.draftKey=key;paintDrafts();
+  activeEvidenceReturnView=cfg.returnView;
+  if(evidenceUrls.shared){URL.revokeObjectURL(evidenceUrls.shared);delete evidenceUrls.shared;}
+  sharedEvidenceInput.value="";
+  sharedEvidenceInput.accept=cfg.accept;
+  sharedEvidencePreview.classList.remove("show");
+  sharedEvidencePreviewContent.replaceChildren();
+  $("sharedEvidenceFileMeta").textContent="";
+  sharedEvidenceStatus.textContent="";
+  sharedEvidenceSubmit.disabled=false;
+  sharedEvidenceSubmit.textContent="Submit";
+  text("sharedEvidenceTitle",cfg.title);
+  text("sharedEvidenceSubtitle",cfg.subtitle);
+  $("sharedEvidenceSubtitle").hidden=!cfg.subtitle;
+  const evidenceHelp=$("sharedEvidenceHelp");
+  evidenceHelp.hidden=key==="ec8a"||key==="video"||key==="ov-video"||key==="violence-video"||key.includes("duplicate");
+  text("sharedEvidenceHelp","");
+  paintUploads();
+}
+function previewSharedEvidence(file){
+  if(evidenceUrls.shared)URL.revokeObjectURL(evidenceUrls.shared);
+  const url=URL.createObjectURL(file);evidenceUrls.shared=url;
+  sharedEvidencePreviewContent.replaceChildren();
+  if(file.type.startsWith("image/")){
+    const img=document.createElement("img");img.src=url;img.alt=file.name;sharedEvidencePreviewContent.appendChild(img);
+  }else if(file.type.startsWith("video/")){
+    const video=document.createElement("video");video.src=url;video.controls=true;video.playsInline=true;sharedEvidencePreviewContent.appendChild(video);
+  }else if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf")){
+    const frame=document.createElement("iframe");frame.src=url;frame.title=file.name;sharedEvidencePreviewContent.appendChild(frame);
+  }
+  $("sharedEvidenceFileMeta").textContent=`${file.name} · ${formatFileSize(file.size)} · ${file.type||"File"}`;
+  sharedEvidencePreview.classList.add("show");
+  sharedEvidenceStatus.textContent="File selected. Upload now or save it as a draft.";
+}
+sharedEvidenceInput.addEventListener("change",()=>{
+  const file=sharedEvidenceInput.files?.[0];
+  if(!file){
+    if(evidenceUrls.shared){URL.revokeObjectURL(evidenceUrls.shared);delete evidenceUrls.shared;}
+    sharedEvidencePreview.classList.remove('show');
+    sharedEvidencePreviewContent.replaceChildren();
+    $('sharedEvidenceFileMeta').textContent='';
+    sharedEvidenceStatus.textContent='';
+    return;
+  }
+  const cfg=evidencePageSettings[activeEvidenceKey];
+  const valid=cfg.resource==="video"?file.type.startsWith("video/"):
+    (file.type.startsWith("image/")||(activeEvidenceKey.includes("duplicate")&&(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf"))));
+  if(!valid){sharedEvidenceInput.value="";sharedEvidenceStatus.textContent="This file type is not supported for this upload.";return;}
+  previewSharedEvidence(file);
+});
+
+const transferredEvidence=new WeakMap();
+function sendEvidenceFile(file,cfg,state,showProgress) {
+  const body=new FormData();
+  body.append('file',file);body.append('upload_preset',CLOUDINARY_UPLOAD_PRESET);
+  body.append('folder','the-eyes/election-evidence');
+  body.append('context','evidence_type='+cfg.type+'|agent_uid='+state.uid+'|polling_unit_code='+state.scope.pollingUnitCode);
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST','https://api.cloudinary.com/v1_1/'+CLOUDINARY_CLOUD_NAME+'/'+cfg.resource+'/upload');
+    xhr.responseType='json';xhr.timeout=300000;
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)showProgress('Uploading… '+Math.round(100*e.loaded/e.total)+'%');};
+    xhr.onload=()=>{
+      const media=xhr.response;
+      if(xhr.status<200 || xhr.status>=300 || !media?.public_id || media.resource_type!==cfg.resource ||
+         !media.secure_url?.startsWith('https://res.cloudinary.com/'+CLOUDINARY_CLOUD_NAME+'/'+cfg.resource+'/upload/')){
+        reject(Error('The file service did not confirm this upload. Please retry.'));return;
+      }
+      resolve(media);
+    };
+    xhr.onerror=xhr.onabort=xhr.ontimeout=()=>reject(Error('The transfer stopped. Check your connection and retry.'));
+    xhr.send(body);
+  });
+}
+async function submitSharedEvidence(){
+  const key=activeEvidenceKey,cfg=evidencePageSettings[key],original=sharedEvidenceInput.files[0];
+  if(!cfg || !original){sharedEvidenceStatus.textContent='Choose a file first.';return;}
+  const state=beginItem(key);if(!state)return;
+  const current=()=>state===uploadState && state.uid===auth.currentUser?.uid;
+  const report=message=>{if(current() && key===activeEvidenceKey)sharedEvidenceStatus.textContent=message;};
+  try{
+    const payload=buildSubmissionPayload({evidenceType:cfg.type,reportType:cfg.returnView==='violence'?'violence':cfg.returnView==='over-voting'?'over_voting':'successful_election',status:'uploaded'});
+    let receipt=transferredEvidence.get(original);
+    if(!receipt || receipt.state!==state || receipt.key!==key){
+      const file=cfg.resource==='video'?await prepareAgentVideo(original,report,current):original;
+      if(!current())return;
+      report('Uploading evidence…');
+      const media=await sendEvidenceFile(file,cfg,state,report);
+      receipt={state,key,fields:{fileName:file.name,fileType:file.type,fileSize:file.size,
+        cloudinaryUrl:media.secure_url,cloudinaryPublicId:media.public_id,cloudinaryResourceType:media.resource_type,cloudinaryFormat:media.format||''}};
+      transferredEvidence.set(original,receipt);
+    }
+    await saveItem(state,key,'evidenceUploads',{...payload,...receipt.fields});
+    transferredEvidence.delete(original);
+    if(current() && activeEvidenceKey===key)configureEvidence(key);
+    report('Submitted successfully.');
+    if(key==='ec8a' && current() && history.state?.path?.at(-1)==='evidence-upload' &&
+       activeEvidenceKey===key && !state.saved.get('ec8aResults')?.has('ec8a-form'))showView('ec8a-form');
+  }catch(error){report(error.code==='permission-denied'?'You do not have permission to save this evidence.':error.message||'Could not save this evidence. Retry.');}
+  finally{finishItem(state,key);}
+}
+sharedEvidenceSubmit.addEventListener("click",submitSharedEvidence);
+
+document.querySelectorAll('[data-action="ec8a-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("ec8a")));
+document.querySelectorAll('[data-action="video-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("video")));
+document.querySelectorAll('[data-action="duplicate-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("duplicate")));
+document.querySelectorAll('[data-action="ov-ec8a-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("ov-ec8a")));
+document.querySelectorAll('[data-action="ov-video-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("ov-video")));
+document.querySelectorAll('[data-action="ov-duplicate-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("ov-duplicate")));
+document.querySelectorAll('[data-action="violence-ec40g-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("violence-ec40g")));
+document.querySelectorAll('[data-action="violence-video-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("violence-video")));
+document.querySelectorAll('[data-action="violence-duplicate-file"]').forEach(b=>b.addEventListener("click",()=>openEvidenceUpload("violence-duplicate")));
+window.addEventListener("beforeunload",()=>{if(evidenceUrls.shared)URL.revokeObjectURL(evidenceUrls.shared)});
+
+
+const partyCodes=["A","AA","AAC","ADC","ADP","APC","APGA","APM","APP","BP","LP","NNPP","NRM","PDP","PRP","SDP","YPP","ZLP"];
+function numberToWords(value){
+  const n=Math.max(0,Math.floor(Number(value)||0));
+  if(n===0)return "ZERO";
+  const ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  const tens=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  function under1000(x){
+    let out="";
+    if(x>=100){out+=ones[Math.floor(x/100)]+" Hundred";x%=100;if(x)out+=" ";}
+    if(x>=20){out+=tens[Math.floor(x/10)];x%=10;if(x)out+="-"+ones[x];}
+    else if(x>0)out+=ones[x];
+    return out;
+  }
+  const chunks=[];
+  const units=["","Thousand","Million","Billion"];
+  let i=0,x=n;
+  while(x>0&&i<units.length){const part=x%1000;if(part)chunks.unshift(under1000(part)+(units[i]?" "+units[i]:""));x=Math.floor(x/1000);i++}
+  return chunks.join(" ").toUpperCase();
+}
+function renderPartyRows(){
+  $("ec8aPartyRows").innerHTML=partyCodes.map((party,i)=>`<tr><td>${i+1}</td><td><strong>${party}</strong></td><td><input type="number" min="0" step="1" value="0" required data-party-votes="${party}" aria-label="${party} votes"></td><td class="words" data-party-words="${party}">ZERO</td><td><input type="text" data-party-agent="${party}" aria-label="${party} polling agent name"></td></tr>`).join("");
+  updateEc8aTotals();
+}
+const ballotInputs={
+  voters:'ec8aVoters', accreditedVoters:'ec8aAccredited', ballotPapersIssued:'ec8aIssued',
+  unusedBallotPapers:'ec8aUnused', spoiltBallotPapers:'ec8aSpoilt', rejectedBallots:'ec8aRejected'
+};
+const partyInput=party=>document.querySelector('[data-party-votes="'+party+'"]');
+const readFigure=input=>input.value!=='' && Number.isSafeInteger(input.valueAsNumber) &&
+  input.valueAsNumber>=0 && input.valueAsNumber<=9999999 ? input.valueAsNumber : null;
+function clearEc8a(){
+  $('sheetDifferences').textContent='';
+  $('ec8aForm').reset();
+  $('sheetPhoto').removeAttribute('src');
+  $('sheetPhotoLink').removeAttribute('href');
+  $('sheetPhotoLink').hidden=true;
+  $('sheetRetry').hidden=true;
+  $('sheetDetails').textContent='';
+  $('sheetStatus').textContent='Checking uploaded sheets…';
+  $('ec8aNotice').className='notice';
+  $('ec8aNotice').textContent='';
+  $('sheetReasonBox').hidden=true;
+  $('sheetReason').required=false;
+  $('sheetConfirm').checked=false;
+  for(const input of $('ec8aForm').querySelectorAll('input'))input.classList.remove('check-figure');
+  $('saveEc8aBtn').dataset.idleText='Save EC8A';
+  $('ec8aForm').querySelector('fieldset').disabled=false;
+  updateEc8aTotals();
+}
+async function callAssistant(state,data){
+  if(!navigator.onLine)throw Error('You are offline. Reconnect to continue. Your entries are still here.');
+  const user=auth.currentUser;
+  if(state!==uploadState||state.uid!==user?.uid)throw Error('Your sign-in changed. Reopen the dashboard.');
+  const deviceId=localStorage.getItem(deviceStorageKey(user.uid));
+  if(!deviceId)throw Error('Please reopen the dashboard on your registered phone.');
+  const token=await user.getIdToken();
+  const response=await fetch('https://us-central1-'+firebaseConfig.projectId+'.cloudfunctions.net/ec8aAssistant',{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify({data:{...data,deviceId}}),signal:AbortSignal.timeout(125000)
+  });
+  const body=await response.json().catch(()=>null);
+  if(!body)throw Error('The EC8A service could not confirm this request. Retry after reconnecting.');
+  if(!response.ok||body.error||!body.result){
+    throw Error(body.error?.message||'The EC8A service is unavailable. Retry shortly.');
+  }
+  return body.result;
+}
+function applyDraft(sheet,draft){
+  sheet.draft=draft;
+  $('sheetConfirm').checked=false;
+  for(const [name,id] of Object.entries(ballotInputs)){
+    if(!sheet.edited.has($(id)))$(id).value=draft[name]??'';
+  }
+  for(const party of partyCodes){
+    const input=partyInput(party);
+    if(!sheet.edited.has(input))input.value=draft.votes[party]??'';
+  }
+  if(!sheet.edited.has($('ec8aDate')))$('ec8aDate').value=draft.date;
+  if(!sheet.edited.has($('ec8aOfficer')))$('ec8aOfficer').value=draft.officer;
+  $('sheetDetails').textContent=[
+    draft.serial?'Serial '+draft.serial:'',
+    draft.unitCode?'Sheet PU '+draft.unitCode:'Check the PU code on the photo',
+    'Valid votes on sheet '+(draft.totalValidVotes??'unclear'),
+    'Used papers on sheet '+(draft.totalUsedBallotPapers??'unclear')
+  ].filter(Boolean).join(' · ');
+  const wrongElection=draft.electionType && draft.electionType!=='unknown'&&draft.electionType!==currentAgent.electionType;
+  const wrongUnit=sheet.code&&draft.unitCode&&sheet.code!==draft.unitCode;
+  sheet.mismatch=!!(wrongElection||wrongUnit);
+  $('sheetStatus').textContent=wrongElection?'Election mismatch. This sheet is for a different election.':
+    wrongUnit?'Polling unit mismatch. The assigned code is '+sheet.code+'.':
+    'Compare each figure with the photo. Enter any missing figures, including zeros.';
+  if(sheet.mismatch)$('sheetStatus').textContent+=' Submission is blocked. Report the mismatch to your ward officer.';
+  if(!sheet.mismatch&&(!draft.electionType||draft.electionType==='unknown'||!sheet.code||!draft.unitCode)){
+    $('sheetStatus').textContent+=' Check the election and unit manually.';
+  }
+}
+async function requestScan(state,retry=false){
+  const sheet=state.sheet;
+  if(!sheet?.id||sheet.reading||state!==uploadState)return;
+  sheet.reading=true;
+  sheet.waiting=true;
+  $('sheetRetry').hidden=true;
+  $('sheetConfirm').checked=false;
+  $('sheetStatus').textContent='Reading the EC8A photo…';
+  updateEc8aTotals();
+  const current=()=>state===uploadState&&state.sheet===sheet&&auth.currentUser?.uid===state.uid;
+  try{
+    const start=Date.now();
+    while(current()){
+      const result=await callAssistant(state,{action:'scan',sourceId:sheet.id,retry});
+      if(!current())return;
+      retry=false;
+      if(result.status==='reading'){
+        if(Date.now()-start>110000)throw Error('Still processing.');
+        await new Promise(resolve=>setTimeout(resolve,3500));
+        continue;
+      }
+      if(result.status==='ready'){
+        sheet.code=result.assignedCode||sheet.code;
+        applyDraft(sheet,result.draft);
+        if(result.check?.excess>0 && !sheet.mismatch){
+          $('sheetDetails').textContent+=' · Initial photo check shows '+result.check.excess+' possible excess votes.';
+        }
+        if(result.check?.totalsDisagree){
+          $('sheetDetails').textContent+=' The party scores and written total differ. Check both on the original.';
+        }
+      }else if(result.status==='failed'){
+        $('sheetStatus').textContent='Automatic reading failed. Check the original, then enter the figures manually or retry.';
+        $('sheetRetry').hidden=false;
+      }else throw Error('Incomplete response.');
+      sheet.waiting=false;
+      break;
+    }
+  }catch(error){
+    if(!current())return;
+    $('sheetStatus').textContent='Could not confirm the photo check. Reconnect and tap Retry. Your entries are still here.';
+    $('sheetRetry').hidden=false;
+  }finally{
+    sheet.reading=false;
+    if(current())updateEc8aTotals();
+  }
+}
+function syncSheet(state){
+  if(state!==uploadState||!state.saved.has('ec8aResults')||state.photos===undefined)return;
+  if(state.saved.get('ec8aResults').has('ec8a-form')){
+    $('ec8aForm').querySelector('fieldset').disabled=true;
+    return;
+  }
+  const photo=state.photos[0];
+  const id=photo?.id||'';
+  if(state.sheet?.id===id)return;
+  const previous=state.sheet;
+  if(previous?.id)clearEc8a();
+  const sheet=state.sheet={id,edited:previous?.id?new Set():state.formEdits,code:displayUnitCode,waiting:!!id};
+  if(!photo){
+    $('sheetStatus').textContent='Upload the EC8A photo for automatic entry or complete this form manually.';
+    updateEc8aTotals();
+    return;
+  }
+  const url=photo.data().cloudinaryUrl;
+  if(typeof url==='string'&&url.startsWith('https://res.cloudinary.com/hjdnytcb/image/upload/')){
+    $('sheetPhoto').src=url;
+    $('sheetPhotoLink').href=url;
+    $('sheetPhotoLink').hidden=false;
+  }
+  for(const input of $('ec8aForm').querySelectorAll('input[type=number]:not([readonly])')){
+    if(!sheet.edited.has(input))input.value='';
+  }
+  requestScan(state);
+}
+$('sheetRetry').onclick=()=>{if(uploadState)requestScan(uploadState,true)};
+$('ec8aForm').addEventListener('input',e=>{
+  if(e.target.id==='sheetConfirm')return;
+  (uploadState?.sheet?.edited||uploadState?.formEdits)?.add(e.target);
+  $('sheetConfirm').checked=false;
+  updateEc8aTotals();
+});
+function updateEc8aTotals(){
+  const sheet=uploadState?.sheet;
+  const draft=sheet?.draft;
+  const accounting={};
+  const changes=[];
+  const incomplete=[];
+  function read(input,expected,label){
+    const value=readFigure(input);
+    const changed=value!=null&&expected!=null&&value!==expected;
+    if(changed)changes.push(label+' ('+expected+' → '+value+')');
+    if(value===null)incomplete.push(label);
+    input.classList.toggle('check-figure',changed||(value===null&&!!sheet?.id));
+    return value;
+  }
+  for(const [name,id] of Object.entries(ballotInputs)){
+    accounting[name]=read($(id),draft?.[name],document.querySelector('label[for="'+id+'"]').textContent);
+  }
+  const parties=partyCodes.map(party=>{
+    const votes=read(partyInput(party),draft?.votes[party],party);
+    const words=votes===null?'':numberToWords(votes);
+    document.querySelector('[data-party-words="'+party+'"]').textContent=words;
+    return {party,votes,votesInWords:words,pollingAgentName:document.querySelector('[data-party-agent="'+party+'"]').value.trim()};
+  });
+  const valid=parties.every(r=>r.votes!==null)?parties.reduce((s,r)=>s+r.votes,0):null;
+  const {rejectedBallots:rejected,accreditedVoters:accredited,spoiltBallotPapers:spoilt}=accounting;
+  const cast=valid!==null&&rejected!==null?valid+rejected:null;
+  const used=cast!==null&&spoilt!==null?cast+spoilt:null;
+  const excess=cast!==null&&accredited!==null?Math.max(0,cast-accredited):0;
+  text('ec8aPartyTotal',valid??'—');
+  text('ec8aPartyTotalWords',valid===null?'—':numberToWords(valid));
+  $('ec8aValid').value=valid??'';
+  $('ec8aUsed').value=used??'';
+  $('ec8aCast').value=cast??'';
+  if(draft?.totalValidVotes!=null&&valid!==null&&valid!==draft.totalValidVotes)changes.push('Valid votes ('+draft.totalValidVotes+' → '+valid+')');
+  if(draft?.totalUsedBallotPapers!=null&&used!==null&&used!==draft.totalUsedBallotPapers)changes.push('Used papers ('+draft.totalUsedBallotPapers+' → '+used+')');
+  $('sheetReasonBox').hidden=!changes.length;
+  $('sheetReason').required=!!changes.length;
+  text('sheetDifferences',changes.length?'Different from the scan — '+changes.join(', '):'');
+  const issues=[];
+  if(incomplete.length)issues.push('Check '+incomplete.length+' missing or invalid figure(s).');
+  if(accounting.voters!==null&&accredited>accounting.voters)issues.push('Accredited voters exceed registered voters.');
+  if(used!==null&&accounting.unusedBallotPapers!==null&&accounting.ballotPapersIssued!==null&&
+    used+accounting.unusedBallotPapers!==accounting.ballotPapersIssued)issues.push('Issued papers must equal unused + spoilt + rejected + valid.');
+  if(sheet?.mismatch)issues.push('The photo and assignment do not match.');
+  const alert=excess?'Potential over-voting. '+cast+' votes cast − '+accredited+' accredited = '+excess+' excess. Send for ward review.':
+    incomplete.length?'Check the highlighted entries.':cast+' votes cast · '+accredited+' accredited.';
+  const msg=!sheet?'Checking uploaded sheets…':sheet.waiting?'Waiting for the photo check.':[alert,...issues].join(' ');
+  notice('ec8aAccountingNotice',msg,!!(excess||issues.length));
+  text('sheetOutcome',msg);
+  $('sheetOutcome').classList.toggle('warning',!!(excess||issues.length));
+  $('ec8aStatus').value=sheet?.waiting||issues.length?'Check required':excess?'Potential over-voting':'Ready for confirmation';
+  const btn=$('saveEc8aBtn');
+  btn.dataset.idleText=excess?'Send for ward review':'Save EC8A';
+  if(!itemStatus('ec8a-form'))btn.textContent=btn.dataset.idleText;
+  return {accounting,parties,issues,excess};
+}
+
+function prepareEc8a(){
+  text("ec8aHeading",first(currentAgent?.electionName,electionNames[currentAgent?.electionType],"Election"));
+  text("ec8aElection",first(currentAgent?.electionName,electionNames[currentAgent?.electionType]));
+  text("ec8aState",assignment.state);
+  text("ec8aLgaWard",[assignment.lga,assignment.ward].filter(Boolean).join(" / "));
+  text("ec8aPollingUnit",assignment.pollingUnit);
+  text("ec8aPollingCode",displayUnitCode||assignment.pollingUnitCode);
+  text("ec8aCandidate",first(currentAgent?.candidateName,"Not assigned"));
+}
+renderPartyRows();
+
+function prepareOvEc8a(){
+  const election=first(currentAgent?.electionName,electionNames[currentAgent?.electionType],"");
+  $("ec40gElection").value=election;
+  $("ec40gState").value=assignment.state||"";
+  $("ec40gStateCode").value=assignment.stateCode||"";
+  $("ec40gLga").value=assignment.lga||"";
+  $("ec40gLgaCode").value=assignment.lgaCode||"";
+  $("ec40gRegistrationArea").value=assignment.ward||"";
+  $("ec40gRegistrationCode").value=assignment.wardCode||"";
+  $("ec40gPollingUnit").value=assignment.pollingUnit||"";
+  $("ec40gPollingCode").value=assignment.pollingUnitCode||"";
+  // Match the constituency/district value shown on the dashboard.
+  // The dashboard displays Senatorial Zone first, then Federal Constituency.
+  const geo=currentAgent?.geography||currentAgent?.assignedScope||{};
+  $("ec40gConstituency").value=first(
+    assignment.senatorialZone,
+    assignment.federalConstituency,
+    geo.senatorialZone,
+    geo.federalConstituency,
+    geo.constituencyName,
+    geo.federalConstituencyName,
+    geo.senatorialZoneName,
+    currentAgent?.senatorialZone,
+    currentAgent?.federalConstituency,
+    currentAgent?.constituencyName,
+    currentProfile?.senatorialZone,
+    currentProfile?.federalConstituency,
+    ""
+  );
+  $("ec40gConstituencyCode").value=first(
+    assignment.senatorialZoneCode,
+    assignment.federalConstituencyCode,
+    geo.senatorialZoneCode,
+    geo.federalConstituencyCode,
+    geo.constituencyCode,
+    currentAgent?.senatorialZoneCode,
+    currentAgent?.federalConstituencyCode,
+    currentAgent?.constituencyCode,
+    ""
+  );
+  $("ec40gDate").value=new Date().toISOString().slice(0,10);
+  $("ec40gTime").value=new Date().toTimeString().slice(0,5);
+  $("ec40gRegisteredWords").value=$("ec40gRegistered").value===""?"":numberToWords($("ec40gRegistered").value);
+  $("ec40gPvcWords").value=numberToWords($("ec40gPvc").value||0);
+}
+function prepareViolenceEc40g(){
+  const election=first(currentAgent?.electionName,electionNames[currentAgent?.electionType],"");
+  $("vEc40gElection").value=election;
+  $("vEc40gState").value=assignment.state||"";
+  $("vEc40gStateCode").value=assignment.stateCode||"";
+  $("vEc40gLga").value=assignment.lga||"";
+  $("vEc40gLgaCode").value=assignment.lgaCode||"";
+  $("vEc40gRegistrationArea").value=assignment.ward||"";
+  $("vEc40gRegistrationCode").value=assignment.wardCode||"";
+  $("vEc40gPollingUnit").value=assignment.pollingUnit||"";
+  $("vEc40gPollingCode").value=assignment.pollingUnitCode||"";
+  const geo=currentAgent?.geography||currentAgent?.assignedScope||{};
+  $("vEc40gConstituency").value=first(assignment.senatorialZone,assignment.federalConstituency,geo.senatorialZone,geo.federalConstituency,geo.constituencyName,geo.federalConstituencyName,geo.senatorialZoneName,currentAgent?.senatorialZone,currentAgent?.federalConstituency,currentAgent?.constituencyName,currentProfile?.senatorialZone,currentProfile?.federalConstituency,"");
+  $("vEc40gConstituencyCode").value=first(assignment.senatorialZoneCode,assignment.federalConstituencyCode,geo.senatorialZoneCode,geo.federalConstituencyCode,geo.constituencyCode,currentAgent?.senatorialZoneCode,currentAgent?.federalConstituencyCode,currentAgent?.constituencyCode,"");
+  $("vEc40gRegisteredWords").value=$("vEc40gRegistered").value===""?"":numberToWords($("vEc40gRegistered").value);
+  $("vEc40gPvcWords").value=numberToWords($("vEc40gPvc").value||0);
+}
+function updateViolenceEc40gWords(){
+  const registered=$("vEc40gRegistered").value;
+  $("vEc40gRegisteredWords").value=registered===""?"":numberToWords(registered);
+  $("vEc40gPvcWords").value=numberToWords($("vEc40gPvc").value||0);
+}
+["vEc40gRegistered","vEc40gPvc"].forEach(id=>$(id).addEventListener("input",updateViolenceEc40gWords));
+$("violenceForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!currentUser||!currentAgent){notice("violenceNotice","Agent profile is not ready. Please sign in again.",true);return;}
+  if(!agentCandidateId()||!assignment.stateCode||!assignment.lgaCode||!assignment.wardCode||!assignment.pollingUnitCode){notice("violenceNotice","Your account is missing its candidate or complete polling-unit assignment. Contact the Super Admin before submitting.",true);return;}
+  const reasons=[...document.querySelectorAll('input[name="violenceEc40gReason"]:checked')].map(x=>x.value);
+  if(!reasons.length){notice("violenceNotice","Select at least one reason from the EC40G reason list.",true);return;}
+  const registered=Number($("vEc40gRegistered").value),pvc=Number($("vEc40gPvc").value);
+  if(!Number.isInteger(registered)||registered<0||!Number.isInteger(pvc)||pvc<0||pvc>registered){notice("violenceNotice","Enter valid voter and PVC figures. PVCs collected cannot exceed registered voters.",true);return;}
+  const formData={
+    formType:"THE-EYES-VIOLENCE-EC40G-STRUCTURE",serialNumber:$("vEc40gSerial").value.trim(),
+    electionTo:$("vEc40gElection").value.trim(),constituency:$("vEc40gConstituency").value.trim(),constituencyCode:$("vEc40gConstituencyCode").value.trim(),
+    state:$("vEc40gState").value,stateCode:$("vEc40gStateCode").value,localGovernmentArea:$("vEc40gLga").value,localGovernmentCode:$("vEc40gLgaCode").value.trim(),
+    registrationArea:$("vEc40gRegistrationArea").value,registrationAreaCode:$("vEc40gRegistrationCode").value.trim(),pollingUnit:$("vEc40gPollingUnit").value,pollingUnitCode:$("vEc40gPollingCode").value,
+    registeredVoters:{figures:registered,words:numberToWords(registered)},pvcsCollected:{figures:pvc,words:numberToWords(pvc)},reasons,
+    presidingOfficerName:$("vEc40gOfficer").value.trim(),signatureConfirmation:$("vEc40gSignature").value.trim(),stampDetails:$("vEc40gStamp").value.trim()
+  };
+  const payload=buildSubmissionPayload({reportType:"violence",category:"violence_ec40g_pu",formType:"THE-EYES-VIOLENCE-EC40G-STRUCTURE",details:JSON.stringify(formData),reasons,registeredVoters:formData.registeredVoters,pvcsCollected:formData.pvcsCollected});
+  const state=beginItem("violence-eform");if(!state)return;
+  const btn=$("submitViolenceFormBtn");btn.disabled=true;btn.textContent="Submitting…";
+  try{
+    await saveItem(state,"violence-eform","pollingUnitReports",payload);
+    if(state!==uploadState)return;
+    notice("violenceNotice","Submitted successfully.",false);
+    $("violenceForm").reset();prepareViolenceEc40g();
+  }catch(error){
+    console.error("Violence E-Form submission failed:",error);
+    notice("violenceNotice",error.code==="permission-denied"?"This account could not submit the violence E-Form for this assignment.":"Could not submit Violence E-Form: "+(error.message||"Please try again."),true);
+  }finally{finishItem(state,"violence-eform");}
+});
+
+function updateEc40gWords(){
+  const registered=$("ec40gRegistered").value;
+  $("ec40gRegisteredWords").value=registered===""?"":numberToWords(registered);
+  $("ec40gPvcWords").value=numberToWords($("ec40gPvc").value||0);
+}
+["ec40gRegistered","ec40gPvc"].forEach(id=>$(id).addEventListener("input",updateEc40gWords));
+$("ovEc8aForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!currentUser||!currentAgent){notice("ovEc8aNotice","Agent profile is not ready. Please sign in again.",true);return;}
+  if(!agentCandidateId()||!assignment.stateCode||!assignment.lgaCode||!assignment.wardCode||!assignment.pollingUnitCode){
+    notice("ovEc8aNotice","Your account is missing its candidate or complete polling-unit assignment. Contact the Super Admin before submitting.",true);return;
+  }
+  const reasons=[...document.querySelectorAll('input[name="ec40gReason"]:checked')].map(x=>x.value);
+  if(!reasons.length){notice("ovEc8aNotice","Select at least one reason for election not held/cancelled.",true);return;}
+  const registered=Number($("ec40gRegistered").value);
+  const pvc=Number($("ec40gPvc").value);
+  if(!Number.isInteger(registered)||registered<0||!Number.isInteger(pvc)||pvc<0||pvc>registered){
+    notice("ovEc8aNotice","Enter valid voter and PVC figures. PVCs collected cannot exceed registered voters.",true);return;
+  }
+  const formData={
+    formType:"EC40G-PU",
+    serialNumber:$("ec40gSerial").value.trim(),
+    electionTo:$("ec40gElection").value.trim(),
+    constituency:$("ec40gConstituency").value.trim(),
+    constituencyCode:$("ec40gConstituencyCode").value.trim(),
+    state:$("ec40gState").value,
+    stateCode:$("ec40gStateCode").value,
+    localGovernmentArea:$("ec40gLga").value,
+    localGovernmentCode:$("ec40gLgaCode").value.trim(),
+    registrationArea:$("ec40gRegistrationArea").value,
+    registrationAreaCode:$("ec40gRegistrationCode").value.trim(),
+    pollingUnit:$("ec40gPollingUnit").value,
+    pollingUnitCode:$("ec40gPollingCode").value,
+    registeredVoters:{figures:registered,words:numberToWords(registered)},
+    pvcsCollected:{figures:pvc,words:numberToWords(pvc)},
+    reasons,
+    presidingOfficerName:$("ec40gOfficer").value.trim(),
+    date:$("ec40gDate").value,
+    time:$("ec40gTime").value,
+    signatureConfirmation:$("ec40gSignature").value.trim(),
+    stampDetails:$("ec40gStamp").value.trim()
+  };
+  const payload={
+    agentUid:currentUser.uid,userId:currentUser.uid,
+    fullName:first(currentProfile?.fullName,currentAgent?.fullName,currentUser.displayName,""),
+    email:first(currentProfile?.email,currentAgent?.email,currentUser.email,""),
+    role:"polling_unit_agent",agentRole:"polling_unit_agent",
+    electionType:first(currentAgent.electionType,""),
+    electionName:first(currentAgent.electionName,electionNames[currentAgent.electionType],""),
+    candidateId:agentCandidateId(),candidateName:agentCandidateName(),
+    geography:{...assignment},
+    stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,
+    wardCode:assignment.wardCode,pollingUnitCode:assignment.pollingUnitCode,
+    state:assignment.state,lga:assignment.lga,ward:assignment.ward,
+    pollingUnit:assignment.pollingUnit,
+    category:"over_voting_ec40g_pu",
+    details:JSON.stringify(formData),
+    formType:"EC40G-PU",reportType:"over_voting",
+    status:"submitted",createdAt:serverTimestamp()
+  };
+  const state=beginItem("ov-ec8a-form");if(!state)return;
+  const btn=$("saveOvEc8aBtn");btn.disabled=true;btn.textContent="Submitting…";
+  try{
+    await saveItem(state,"ov-ec8a-form","pollingUnitReports",payload);
+    if(state!==uploadState)return;
+    notice("ovEc8aNotice","Submitted successfully.",false);
+    $("ovEc8aForm").reset();
+    prepareOvEc8a();
+  }catch(error){
+    console.error("EC40G (PU) submission failed:",error);
+    notice("ovEc8aNotice",error.code==="permission-denied"
+      ?"Firebase denied this submission. Check the pollingUnitReports create rule and the agent's registered device."
+      :"Could not submit Form EC40G (PU): "+(error.message||"Please try again."),true);
+  }finally{
+    finishItem(state,"ov-ec8a-form");
+  }
+});
+
+$("ec8aForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const state=uploadState;
+  const sheet=state?.sheet;
+  if(!sheet||sheet.waiting||state.errors.has('evidenceUploads')||!state.evidenceSnapshot){
+    notice('ec8aNotice','The photo check needs a connection. Wait for it to finish or retry reading the photo.',true);
+    return;
+  }
+  const {accounting,parties,issues}=updateEc8aTotals();
+  if(issues.length){
+    notice('ec8aNotice',issues.join(' '),true);
+    return;
+  }
+  const input={
+    action:'submit',sourceId:sheet.id,scope:state.scope,assisted:!!sheet.draft,
+    confirmed:$('sheetConfirm').checked,reason:$('sheetReasonBox').hidden?'':$('sheetReason').value.trim(),
+    accounting,parties,certification:{
+      presidingOfficerName:$('ec8aOfficer').value.trim(),
+      signatureConfirmation:$('ec8aSignature').value.trim(),
+      formDate:$('ec8aDate').value
+    }
+  };
+  if(!beginItem('ec8a-form'))return;
+  const fields=$('ec8aForm').querySelector('fieldset');
+  fields.disabled=true;
+  notice('ec8aNotice','Checking and saving the result…');
+  try{
+    const result=await callAssistant(state,input);
+    if(state!==uploadState)return;
+    state.saved.get('ec8aResults').add('ec8a-form');
+    const message=result.reportType==='over_voting'
+      ? 'Sent for ward review. '+result.excess+' excess vote(s). Excluded from successful totals.'
+      : 'EC8A submitted successfully.';
+    notice('ec8aNotice',message);
+  }catch(error){
+    if(state!==uploadState)return;
+    fields.disabled=state.saved.get('ec8aResults')?.has('ec8a-form')||false;
+    notice('ec8aNotice',fields.disabled?'EC8A submission received.':error.message||'Unable to confirm submission. Reconnect and retry.',!fields.disabled);
+  }finally{finishItem(state,'ec8a-form');}
+});
+
+function attachIncident(formId,noticeId,collectionName,kind,extra){
+  const form=$(formId);
+  if(!form)return;
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const btn=form.querySelector('button[type="submit"]');
+    if(!currentUser||!currentAgent){notice(noticeId,"Agent profile is not ready. Please sign in again.",true);return;}
+    btn.disabled=true;btn.textContent="Submitting…";
+    try{
+      const payload=buildSubmissionPayload({reportType:kind,...extra()});
+      await addCleanDoc(collection(db,collectionName),payload);
+      notice(noticeId,"Your report has been saved successfully.",false);
+      form.reset();
+    }catch(err){
+      console.error(collectionName+" incident submission failed:",err);
+      notice(noticeId,err.code==="permission-denied"?"Firebase rules do not yet permit this report type for this agent assignment.":"Could not save report: "+(err.message||"Please try again."),true);
+    }finally{
+      btn.disabled=false;
+      btn.textContent=kind==="violence"?"Submit violence report":"Submit report";
+    }
+  });
+}
+async function syncWardPollingContact(phone){
+  const cleanPhone = String(phone || "").trim();
+
+  if (!currentUser?.uid || !cleanPhone) {
+    throw new Error("Missing agent UID or phone number.");
+  }
+
+  const contactRef = doc(db, "wardPollingContacts", currentUser.uid);
+
+  // Polling Unit Agents may submit only their phone number.
+  // The Super Admin must create the contact record and its assignment fields first.
+  await updateDoc(contactRef, {
+    phone: cleanPhone
+  });
+}
+
+function buildSubmissionPayload(extra){
+  const base={
+    agentUid:currentUser.uid,userId:currentUser.uid,
+    fullName:first(currentProfile?.fullName,currentAgent?.fullName,currentUser?.displayName,""),
+    email:first(currentProfile?.email,currentAgent?.email,currentUser?.email,""),
+    role:"polling_unit_agent",
+    agentRole:"polling_unit_agent",
+    electionType:first(currentAgent?.electionType,""),
+    electionName:first(currentAgent?.electionName,electionNames[currentAgent?.electionType],""),
+    candidateId:agentCandidateId(),
+    candidateName:agentCandidateName(),
+    geography:{...assignment},
+    stateCode:assignment.stateCode,lgaCode:assignment.lgaCode,wardCode:assignment.wardCode,pollingUnitCode:assignment.pollingUnitCode,
+    state:assignment.state,lga:assignment.lga,ward:assignment.ward,pollingUnit:assignment.pollingUnit,
+    createdAt:serverTimestamp(),status:"submitted",...extra
+  };
+  return base;
+}
+const uploadedPhotos = new WeakMap();
+async function photoFields(input, folder) {
+  const file = input.files[0];
+  if (!file) return {evidenceFileName:"", evidenceFileType:"", evidenceFileSize:0};
+  if (!file.type.startsWith("image/")) throw new Error("Choose an image file to attach.");
+  if (uploadedPhotos.has(file)) return uploadedPhotos.get(file);
+  const data = new FormData();
+  data.append("file",file);
+  data.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);
+  data.append("folder","the-eyes/"+folder);
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {method:"POST",body:data});
+  const result = await response.json();
+  if (!response.ok || !result.secure_url || !result.public_id) {
+    throw new Error(result.error?.message || "Photo upload failed. Please try again.");
+  }
+  const fields = {evidenceUrl:result.secure_url, evidencePublicId:result.public_id,
+    evidenceResourceType:"image", evidenceFormat:result.format||"", evidenceFileName:file.name,
+    evidenceFileType:file.type, evidenceFileSize:file.size};
+  uploadedPhotos.set(file,fields);
+  return fields;
+}
+
+function attachSubmission(formId, noticeId, collectionName, photoId, folder, getFields) {
+  const form = $(formId);
+  const submit = form.querySelector('[type="submit"]');
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    if (submit.disabled || !form.reportValidity()) return;
+    const fields = getFields();
+    if (collectionName !== "pollingUnitReports" && !fields.details) {
+      notice(noticeId,"Enter a message before submitting.",true);
+      return;
+    }
+    const key={backupForm:'backup',alertForm:'vote-alert',reportForm:'upload-report'}[formId];
+    const state=beginItem(key);if(!state)return;
+    const label=submit.dataset.idleText;
+    const controls = Array.from(form.elements).filter(el=>!el.disabled);
+    try {
+      if (!currentUser || currentUser.uid !== auth.currentUser?.uid || !assignment.pollingUnitCode) {
+        throw new Error("Wait for your polling-unit assignment to finish loading.");
+      }
+      const payload = buildSubmissionPayload(fields);
+      controls.forEach(el=>el.disabled=true);
+      submit.textContent = "Saving…";
+      $(noticeId).className = "notice";
+      if (photoId) Object.assign(payload,await photoFields($(photoId),folder));
+      if (auth.currentUser?.uid !== payload.agentUid) throw new Error("Your sign-in changed. Please reopen the dashboard.");
+      await saveItem(state,key,collectionName,payload);
+      if(state!==uploadState)return;
+      let contactSyncOk=true;
+      if (collectionName === "backupRequests" && fields.phone) {
+        try { await syncWardPollingContact(fields.phone); }
+        catch(contactError) { contactSyncOk=false; console.warn("Backup request saved, but Ward contact directory sync was not permitted:",contactError); }
+      }
+      if (collectionName === "pollingUnitReports") savedStage = fields.category;
+      const retainedPhone=formId==="backupForm"?$("backupPhone")?.value:"";
+      form.reset();
+      if(formId==="backupForm" && $("backupPhone"))$("backupPhone").value=retainedPhone||first(currentAgent?.phone,currentAgent?.phoneNumber,currentAgent?.mobile,currentProfile?.phone,currentProfile?.phoneNumber,"");
+      notice(noticeId,contactSyncOk?'Submitted successfully.': 'Backup request submitted, but the phone contact could not be synced to the Ward dashboard. Ask the Super Admin to allow this agent to update their own wardPollingContacts record.',!contactSyncOk);
+    } catch(error) {
+      notice(noticeId,error.code==="permission-denied" ? "Your account does not have permission to submit this record." :
+        error.message || "Could not save. Please try again.",true);
+    } finally {
+      controls.forEach(el=>el.disabled=false);
+      submit.textContent=label;finishItem(state,key);
+    }
+  });
+}
+attachSubmission("reportForm","reportNotice","pollingUnitReports",null,null,()=>({
+  category:$("reportCategory").value, observationTime:$("reportTime").value, details:""
+}));
+attachSubmission("backupForm","backupNotice","backupRequests",null,null,()=>({
+  incidentType:"Backup request",details:$("backupDetails").value.trim(),
+  phone:$("backupPhone").value.trim(),
+  phoneNumber:$("backupPhone").value.trim(),
+  agentPhone:$("backupPhone").value.trim(),
+  callbackPhone:$("backupPhone").value.trim(),
+  requestOpenedAt:backupRequestOpenedAt ? backupRequestOpenedAt.toISOString() : new Date().toISOString()
+}));
+attachSubmission("alertForm","alertNotice","voteBuyingAlerts","alertPhoto","polling-unit-alerts",()=>({
+  alertType:$("alertType").value, observationTime:$("alertTime").value, source:$("alertSource").value,
+  evidenceAvailable:[$("alertPhoto").files.length ? "Photo" : "", $("alertEvidence").value].filter(Boolean).join(", ") || "No evidence attached", details:$("alertDetails").value.trim()
+}));
+
+// Violence E-Form has its own EC40G-structured submission handler above.
+</script>
+</body>
+</html>
