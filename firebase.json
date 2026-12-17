@@ -2,7 +2,11 @@
   "functions": [
     {
       "source": "functions",
-      "codebase": "pu-registration"
+      "codebase": "ec8a-assistant",
+      "runtime": "nodejs22"
     }
-  ]
+  ],
+  "firestore": {
+    "rules": "firestore.rules"
+  }
 }

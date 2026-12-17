@@ -1,0 +1,18 @@
+# Manual Cloud Build trigger. Use the Firebase directory at the repository root.
+# This deploys the EC8A codebase only. Rules and web pages are a separate rollout.
+steps:
+  - name: node:22
+    dir: Firebase/functions
+    entrypoint: npm
+    args: ['ci', '--ignore-scripts', '--no-audit', '--no-fund']
+  - name: node:22
+    dir: Firebase/functions
+    entrypoint: node
+    args: ['--test', 'test/ballots.test.js']
+  - name: node:22
+    dir: Firebase
+    entrypoint: npx
+    args: ['--yes', 'firebase-tools@15', 'deploy', '--only', 'functions', '--project', '$PROJECT_ID', '--non-interactive']
+timeout: 1800s
+options:
+  logging: CLOUD_LOGGING_ONLY
