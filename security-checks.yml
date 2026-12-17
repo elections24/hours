@@ -1,0 +1,37 @@
+name: THE EYES security checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-and-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify release files
+        run: sha256sum -c SHA256SUMS
+      - name: Check application and retry behaviour
+        run: node --experimental-vm-modules --test tests/security.test.cjs tests/session.test.cjs
+      - name: Load pinned server libraries
+        working-directory: website/functions
+        run: |
+          npm ci --ignore-scripts
+          node -e "require('./index.js')"
+      - name: Install test tools
+        run: npm install --prefix tests --no-save --ignore-scripts --no-audit firebase@10.12.2 @firebase/rules-unit-testing@3.0.4 firebase-tools@14.22.0
+      - name: Verify permissions in an isolated demo database
+        working-directory: website
+        run: ../tests/node_modules/.bin/firebase emulators:exec --project demo-eyes-security --only firestore "node --test ../tests/firestore.test.cjs"
+      - name: Check server dependency advisories
+        working-directory: website/functions
+        run: npm audit --omit=dev --audit-level=high
