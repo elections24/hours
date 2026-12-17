@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "the-eyes-shell-v1";
+const CACHE_NAME = "the-eyes-shell-v2";
 
 self.addEventListener("install", event => {
   self.skipWaiting();
@@ -11,7 +11,7 @@ self.addEventListener("activate", event => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter(key => key !== CACHE_NAME)
+          .filter(key => key.startsWith("the-eyes-shell-") && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       );
       await self.clients.claim();

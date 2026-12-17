@@ -1,4 +1,4 @@
-const cacheName='the-eyes-offline-evidence-v7-device-drafts';
+const cacheName='the-eyes-offline-evidence-v8-device-drafts';
 const shell=['device-evidence.html','device-evidence-ui.js','device-draft-queue.js','device-draft-actions.js','manual-dashboard-drafts.css','manual-evidence-types.js','device-assignment.js','device-evidence-store.js','evidence-video.js','device-evidence-sync.js'].map(p=>new URL(p,self.registration.scope).href);
 const authModules=['firebase-app.js','firebase-auth.js'].map(name=>'https://www.gstatic.com/firebasejs/10.12.2/'+name);
 const routes=['offline-evidence.html','','index.html','polling-unit-agent-dashboard.html','ward-collation-dashboard.html','local-government-collation-dashboard.html','state-collation-dashboard.html'].map(p=>new URL(p,self.registration.scope).pathname);
