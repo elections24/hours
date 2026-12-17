@@ -1,13 +1,15 @@
+import { trustedApp, appCheckToken, authorizeFile, applyTicket, confirmFile } from './security.js';
+import {firebaseConfig} from './settings.js';
 import {recentSetup} from './device-assignment.js';
 import {roles,depth,geoFields,identity,destination,record} from './manual-evidence-types.js';
 import {CHUNK,checkpoint,finishJob,fileFor,seal,unseal,unpackChunk} from './device-evidence-store.js';
-const project='election-8e790',database='projects/'+project+'/databases/(default)',root='https://firestore.googleapis.com/v1/'+database+'/documents';
+const project=firebaseConfig.projectId,database='projects/'+project+'/databases/(default)',root='https://firestore.googleapis.com/v1/'+database+'/documents';
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 let login;
 export async function signedIn(){
   if(!login)login=(async()=>{
     const [app,authSdk]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js')]);
-    const target=app.getApps().length?app.getApp():app.initializeApp({apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"});
+    const target=app.getApps().length?app.getApp():await trustedApp(app.initializeApp);
     const auth=authSdk.getAuth(target);await auth.authStateReady();return auth;
   })().catch(e=>{login=null;throw e});
   const auth=await login;
@@ -27,7 +29,7 @@ function readValue(v){
 function fields(data={}){return Object.fromEntries(Object.entries(data).map(([k,v])=>[k,readValue(v)]));}
 async function request(user,path,body,absent=false){
   if((await signedIn()).currentUser?.uid!==user.uid)throw Error('Sign in with the account that saved this evidence.');
-  const response=await fetch(root+path,{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await user.getIdToken(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(35000)});
+  const response=await fetch(root+path,{method:body?'POST':'GET',cache:'no-store',headers:{'X-Firebase-AppCheck':await appCheckToken(),Authorization:'Bearer '+await user.getIdToken(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(35000)});
   if(absent&&response.status===404)return null;
   if(response.status===429)throw serviceLimit(response,path);
   const data=await response.json();
@@ -88,7 +90,7 @@ async function prior(user,d){
   return result.find(r=>r.document)?.document;
 }
 function mediaUrl(m,type){return typeof m?.secure_url==='string'&&m.secure_url.startsWith('https://res.cloudinary.com/hjdnytcb/'+type+'/upload/')&&m.resource_type===type&&m.public_id;}
-async function transfer(j,meta,key,p,s,onProgress,user){
+async function transfer(j,meta,key,p,s,onProgress,user,ticket){
   const payload=await fileFor(j.id);
   if(!payload)throw Error('The saved evidence file is missing from this browser.');
   const type=meta.type.startsWith('video/')?'video':'image';
@@ -97,8 +99,9 @@ async function transfer(j,meta,key,p,s,onProgress,user){
     const pos=j.offset,next=Math.min(pos+CHUNK,j.size);
     const part=await unpackChunk(payload,key,j.id,pos,j.size);
     const data=new FormData();data.append('file',new Blob([part],{type:meta.type}),meta.name);
-    data.append('upload_preset','Obaestate');
-    data.append('folder',p.role==='pu'?'the-eyes/election-evidence':'botas-photo/'+p.role+'-evidence');
+    
+    
+    applyTicket(data, ticket);
     const headers=j.size>CHUNK?{'X-Unique-Upload-Id':j.transferId,'Content-Range':'bytes '+pos+'-'+(next-1)+'/'+j.size}:{};
     onProgress('Sending '+meta.name+' · '+Math.floor(100*pos/j.size)+'%');
     const response=await fetch('https://api.cloudinary.com/v1_1/hjdnytcb/'+type+'/upload',{method:'POST',headers,body:data,signal:AbortSignal.timeout(300000)});
@@ -114,7 +117,10 @@ async function transfer(j,meta,key,p,s,onProgress,user){
     }
     if(next===j.size){
       if(!mediaUrl(result,type))throw Error('Waiting for a valid receipt from the media service. Retry when connected.');
-      const media={cloudinaryUrl:result.secure_url,cloudinaryPublicId:result.public_id,cloudinaryResourceType:type,cloudinaryFormat:result.format||'',fileName:meta.name,fileType:meta.type,fileSize:j.size};
+      // Seal the provider proof with the draft before requesting server confirmation.
+      const proof = {public_id:result.public_id, secure_url:result.secure_url,
+        resource_type:result.resource_type, signature:result.signature, version:result.version};
+      const media={proof,cloudinaryUrl:result.secure_url,cloudinaryPublicId:result.public_id,cloudinaryResourceType:type,cloudinaryFormat:result.format||'',fileName:meta.name,fileType:meta.type,fileSize:j.size};
       j.media=await seal(key,encoder.encode(JSON.stringify(media)),j.id+'/media');
     }else if(result.done!==false)throw Error('The media service did not acknowledge this part. The evidence is still queued.');
     j.offset=next;await checkpoint(j);
@@ -147,7 +153,26 @@ export async function send(j,key,owner,s,onProgress,batch={}){
     if(j.media&&lookup.name.endsWith('/'+d.id)&&url===(await getMedia()).cloudinaryUrl){await finishJob(j);return;}
     j.status='Already submitted online · review local copy';await checkpoint(j);return;
   }
-  if(!j.media)await transfer(j,meta,key,p,s,onProgress,user);
+  // Re-send locally retained legacy evidence only after checking the original server receipt.
+  if (j.media && !(await getMedia()).cloudinaryPublicId?.startsWith('eyes_')) {
+    j.media = null;
+    j.offset = 0;
+    j.transferId = crypto.randomUUID();
+    await checkpoint(j);
+  }
+  if (!j.transferId) {
+    j.transferId = crypto.randomUUID();
+    await checkpoint(j);
+  }
+  if (!j.media || (await getMedia()).proof) {
+    const ticket = await authorizeFile({type:meta.type,size:j.size}, j.transferId);
+    if (!j.media) await transfer(j,meta,key,p,s,onProgress,user,ticket);
+    const pending = await getMedia();
+    await confirmFile(ticket, pending.proof);
+    delete pending.proof;
+    j.media = await seal(key,encoder.encode(JSON.stringify(pending)),j.id+'/media');
+    await checkpoint(j);
+  }
   const verifiedAt=Date.now(),current=await verify();
   if(identity(current.p)!==identity(owner))throw Error('The assignment changed during transfer. Your evidence is still queued.');
   onProgress('Confirming the submission…');

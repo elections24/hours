@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ 'sha256-bMDDUupVza41qUpwIyaGUZHbo3iIpTBRVc77Ha1TVT4=' 'sha256-5ouY2gPFAgtmljUzA9jZGVbfMmTA2epQXCMOBg1xGwQ='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ 'sha256-bMDDUupVza41qUpwIyaGUZHbo3iIpTBRVc77Ha1TVT4=' 'sha256-fKoygjhWFQqvsTDq2LAkR3iZA4LtJQE3r+q75uhPOHA='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://recaptcha.google.com/recaptcha/ https://*.firebaseapp.com blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0a192a"><title>National Situation Room · Presidential election</title>
 <style>
@@ -169,7 +169,9 @@ window.addEventListener('error', event => {
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,doc,collection,query,where,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
+import { trustedApp } from './security.js';
+import {firebaseConfig} from './settings.js';
+
 
 const levels=['State','LGA','Ward','Polling unit'];
 const fields=['stateCode','lgaCode','wardCode','pollingUnitCode'];
@@ -187,53 +189,20 @@ function areaKey(name) {
   if (/^(fct|federalcapitalterritory|abuja)(fct|abuja|federalcapitalterritory)*$/.test(k)) return 'fct';
   return ({nassarawa:'nasarawa',amac:'abujamunicipal',municipal:'abujamunicipal',birninmagajikiyaw:'birninmagaji'})[k]||k;
 }
-const number=v=>(typeof v==='number'||(typeof v==='string'&&v.trim()!=='')) && Number.isSafeInteger(Number(v)) && Number(v)>=0?Number(v):null;
-const sum=values=>values.length&&values.every(v=>v!==null&&v!==undefined)?values.reduce((s,v)=>s+v,0):null;
 const stamp=r=>{const v=r.createdAt||r.requestOpenedAt;return v?.toMillis?.()||(typeof v==='number'?v:Date.parse(v))||0};
 const timeLabel=t=>t?new Date(t).toLocaleString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'short',timeStyle:'short'})+' WAT':'Date unavailable';
 const rate=(a,b)=>a!=null&&b>0?100*a/b:null;
 const pct=n=>Number.isFinite(n)?pretty(n)+'%':'—';
-function figures(record) {
-  const votes=Object.create(null);
-  const a=record.ballotAccounting||{};
-  const registered=number(a.voters) ,accredited=number(a.accreditedVoters),valid=number(a.totalValidVotes),rejected=number(a.rejectedBallots);
-  for(const row of Array.isArray(record.partyResults)?record.partyResults:[]){
-    const p=row?.party||row?.partyCode||row?.abbreviation||row?.partyName||row?.code;
-    const n=number(row?.votes??row?.voteCount??row?.totalVotes);
-    if(typeof p==='string'&&p.trim()&&n!==null)votes[p.trim().toUpperCase()]=n;
-  }
-  const incomplete=valid==null||!Object.keys(votes).length||sum(Object.values(votes))!==valid;
-  return {votes,registered,accredited,valid,rejected,incomplete};
-}
-function combined(forms){
-  const votes=Object.create(null); let incomplete=false; const ps=new Set(forms.flatMap(f=>Object.keys(f.votes)));
-  for(const p of ps){const values=forms.map(f=>f.votes[p]).filter(n=>n!=null);if(values.length!==forms.length)incomplete=true;votes[p]=sum(values)}
-  return {votes,incomplete:incomplete||forms.some(f=>f.incomplete),...Object.fromEntries(['registered','accredited','valid','rejected'].map(k=>[k,sum(forms.map(f=>f[k]))]))};
-}
-function ordered(votes){return Object.entries(votes).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
 function lead(pairs){if(!pairs.length||!pairs[0][1])return 'No lead reported';if(pairs[1]?.[1]===pairs[0][1])return 'Tied at '+pretty(pairs[0][1]);return pairs[0][0]+' · '+pretty(pairs[0][1])+' votes'}
-function turnoutHistory(areas){
-  const events=areas.flatMap((a,i)=>a.forms.map(r=>({i,r,t:stamp(r)}))).filter(x=>x.t>0).sort((a,b)=>a.t-b.t||a.r.id.localeCompare(b.r.id));
-  const latest=new Map(),points=[];let reg=0,acc=0,missing=0;
-  for(let i=0;i<events.length;i++){
-    const {r,t,i:key}=events[i],f=figures(r),prev=latest.get(key);
-    if(prev){reg-=prev.registered??0;acc-=prev.accredited??0;if(prev.registered==null||prev.accredited==null)missing--}
-    latest.set(key,f);reg+=f.registered??0;acc+=f.accredited??0;if(f.registered==null||f.accredited==null)missing++;
-    if(events[i+1]?.t!==t&&!missing&&reg>0)points.push([t,100*acc/reg]);
-  }
-  return points;
-}
-
 const $=id=>document.getElementById(id);
 const atlas=JSON.parse($('boundaries').textContent);
 
-const api=initializeApp(firebaseConfig),auth=getAuth(api),db=initializeFirestore(api,{experimentalForceLongPolling:true});
+const api=await trustedApp(initializeApp),auth=getAuth(api),db=initializeFirestore(api,{experimentalForceLongPolling:true});
 const labels={stateDirectory:'State directory',evidence:'Polling-unit evidence',legacyIncidents:'Earlier incident reports',lgas:'LGAs',wards:'Wards',units:'Polling-unit directory',stateRequests:'State backup requests',forms:'Result forms',reports:'Polling-unit reports',alerts:'Vote-buying alerts',backups:'Polling-unit backup requests',children:'Child geography',over:'Over-voting E-Forms'};
-let officer=null,session=0,generation=0,stops=[],path=[],feeds={},states={},list=[],model=null,events=[],search='',showLabels=true;
+let officer=null,session=0,generation=0,stops=[],path=[],states={},visibleStates={},list=[],model=null,search='',showLabels=true;
 const depth=()=>path.length, areaTitle=()=>path.at(-1)?.name||'Nigeria';
 
-let frame=0, tree=null, question='';
-const unitDirectories=new Map();
+let frame=0,view=null,question='';
 let loadAreaRecords=null;
 const areaTables=[
   ['stateEvidenceUploads','stateCollations'],
@@ -241,23 +210,80 @@ const areaTables=[
   ['wardEvidenceOfLoss','wardCollations']
 ];
 for(const table of areaTables.flat())labels[table]='Collation records';
+let processor=null,viewPending=false,viewDirty=false,revision=0;
+const watched=new Map();
+function routeIds(){
+  try{
+    const raw=location.hash.slice(1);
+    if(decodeURIComponent(raw).startsWith('[')){
+      return JSON.parse(decodeURIComponent(raw)).slice(0,4).map(item=>item.id);
+    }
+    return raw?raw.split('/').slice(0,4).map(decodeURIComponent):[];
+  }catch{return []}
+}
+
+// Keep at most one view calculation in flight. Group changes arriving together.
 function schedule(){
-  if(frame)return;
+  viewDirty=true;
+  if(!processor || frame || viewPending)return;
   frame=requestAnimationFrame(()=>{
     frame=0;
-    if(!officer)return;
-    tree=buildTree();
-    restoreRoute(false);
+    if(!officer || !processor)return;
+    viewPending=true;
+    viewDirty=false;
+    const readyUnits=[];
+    for(const [code,status] of watched)if(status==='ready')readyUnits.push(code);
+    processor.postMessage({type:'view',route:routeIds(),states:{...states},readyUnits,revision,limit:uploadLimit});
   });
 }
+
+function startProcessor(){
+  const tag=generation;
+  function unavailable(){
+    if(tag!==generation)return;
+    lockRoom('The national dashboard could not load its reporting data. Reload this page to reconnect.');
+  }
+  try{
+    processor=new Worker('./national-results.js');
+    processor.onerror=unavailable;
+    processor.onmessageerror=unavailable;
+    processor.onmessage=({data})=>{
+      if(tag!==generation)return;
+      viewPending=false;
+      if(revision===data.revision){
+        view=data.result;
+        visibleStates=data.states;
+        path=view.path;
+        list=view.list;
+        for(const code of view.watch)watchUnits(code);
+        if(view.watch.length)visibleStates.units=states.units==='ready'?'loading':states.units;
+        render();
+        $('gate').hidden=true;
+        $('room').hidden=false;
+      }
+      if(viewDirty)schedule();
+    };
+    processor.postMessage({type:'init',atlas,areaTables});
+    return true;
+  }catch{
+    unavailable();
+    return false;
+  }
+}
+
 function clear(){
   loadAreaRecords=null;
   cancelAnimationFrame(frame);
   frame=0;
   generation++;
+  processor?.terminate();
+  processor=null;
+  viewPending=false;
+  viewDirty=false;
+  revision++;
+  watched.clear();
   for(const stop of stops)stop();
-  stops=[];feeds={};states={};model=null;list=[];events=[];tree=null;
-  unitDirectories.clear();
+  stops=[];states={};visibleStates={};model=null;list=[];path=[];view=null;
   resetView();
 }
 function resetView(){
@@ -273,24 +299,80 @@ function resetView(){
   $('puUnmatched').textContent='';
 }
 // Only render records confirmed by the server for this authenticated session.
-function bind(key,target,select){
+// A new or reconnected listener needs a full snapshot, even when Firebase
+// reports a metadata-only transition from cached to server-confirmed data.
+function bind(key,target,select,unitCode){
   const tag=generation;
-  function update(status,rows=[]){
+  let epoch=0,confirmed=false;
+  let queue=Promise.resolve();
+  function status(value){
+    if(unitCode){
+      watched.set(unitCode,value);
+      const values=[...watched.values()];
+      states.units=values.find(s=>s!=='ready' && s!=='loading')|| (values.includes('loading')?'loading':'ready');
+    }else states[key]=value;
+  }
+  function invalidate(reason){
     if(tag!==generation)return;
-    feeds[key]=rows;
-    states[key]=status;
+    epoch++;
+    if(confirmed && view){
+      resetView();
+      $('room').hidden=true;
+      $('gate').hidden=false;
+      $('access').textContent='Refreshing confirmed reports…';
+    }
+    confirmed=false;
+    revision++;
+    processor.postMessage({type:'changes',key,first:true,last:true,replace:true,items:[]});
+    status(reason);
     schedule();
   }
-  update('loading');
+  async function accept(snapshot,version){
+    if(tag!==generation || version!==epoch)return;
+    const replace=!confirmed;
+    const changes=replace?snapshot.docs:snapshot.docChanges();
+    if(!replace && !changes.length)return;
+    const chunk=500;
+    // Spreading initial conversion over tasks keeps navigation and logout usable.
+    for(let start=0;start<changes.length || start===0;start+=chunk){
+      if(tag!==generation || version!==epoch)return;
+      const items=[];
+      const stop=Math.min(start+chunk,changes.length);
+      for(let i=start;i<stop;i++){
+        const change=changes[i];
+        const doc=replace?change:change.doc;
+        const row=!replace && change.type==='removed'?null:
+          select?select(doc):{...doc.data(),id:doc.id};
+        if(row){
+          // Firestore timestamp methods do not survive structured cloning.
+          for(const field of ['createdAt','requestOpenedAt']){
+            if(row[field]?.toMillis)row[field]=row[field].toMillis();
+          }
+        }
+        if(row || !replace)items.push([doc.id,row]);
+      }
+      processor.postMessage({type:'changes',key,items,replace,first:start===0,last:stop===changes.length});
+      if(stop<changes.length){
+        if(globalThis.scheduler?.yield)await scheduler.yield();
+        else await new Promise(resolve=>setTimeout(resolve,0));
+      }
+    }
+    confirmed=true;
+    status('ready');
+    schedule();
+  }
+  status('loading');
   stops.push(onSnapshot(target,{includeMetadataChanges:true},snapshot=>{
     if(tag!==generation)return;
-    if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites){
-      update(navigator.onLine?'loading':'offline');
+    if(snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites){
+      invalidate(navigator.onLine?'loading':'offline');
       return;
     }
-    const rows=select?snapshot.docs.map(select).filter(Boolean):snapshot.docs.map(d=>({...d.data(),id:d.id}));
-    update('ready',rows);
-  },error=>update(error.code||'unavailable')));
+    const version=epoch;
+    queue=queue.then(()=>accept(snapshot,version)).catch(()=>{
+      if(tag===generation && version===epoch)invalidate('unavailable');
+    });
+  },error=>invalidate(error.code||'unavailable')));
 }
 
 function activeDirectoryRow(snapshot){
@@ -298,35 +380,14 @@ function activeDirectoryRow(snapshot){
   if(r.active===false||String(r.status).toLowerCase()==='inactive')return null;
   return {...r,id:snapshot.id};
 }
-
-// Fetch unit directories for older document IDs, completion checks and state drill-down.
-// Result totals can be displayed even before its directory is available.
 function watchUnits(stateCode){
-  if(!stateCode||unitDirectories.has(stateCode))return;
-  const tag=generation;
-  const entry={rows:[],ready:false};
-  unitDirectories.set(stateCode,entry);
-  if(!states.units||states.units==='ready')states.units='loading';
+  if(!stateCode || watched.has(stateCode))return;
   const target=query(collection(db,geoTables[3]),where('stateCode','==',stateCode));
-  const stop=onSnapshot(target,{includeMetadataChanges:true},snapshot=>{
-    if(tag!==generation)return;
-    entry.ready=!snapshot.metadata.fromCache&&!snapshot.metadata.hasPendingWrites;
-    entry.rows=entry.ready?snapshot.docs.map(activeDirectoryRow).filter(Boolean):[];
-    const directories=[...unitDirectories.values()];
-    states.units=directories.find(item=>item.error)?.error||
-      (directories.every(item=>item.ready)?'ready':'loading');
-    schedule();
-  },error=>{
-    if(tag!==generation)return;
-    entry.rows=[];entry.ready=false;
-    entry.error=error.code||'unavailable';
-    states.units=entry.error;
-    schedule();
-  });
-  stops.push(stop);
+  bind('units/'+stateCode,target,activeDirectoryRow,stateCode);
 }
 
 function connectNational(){
+  if(!startProcessor())return;
   const base={electionType:'presidential',candidateId:officer.candidateId};
   const scoped=(table,extra={})=>query(collection(db,table),
     ...Object.entries({...base,...extra}).map(([key,value])=>where(key,'==',value)));
@@ -363,33 +424,17 @@ function connectNational(){
   schedule();
 }
 function go(next){
-  if(!tree)return;
+  if(!view)return;
   const suffix=next.length?'#'+next.map(a=>encodeURIComponent(a.id)).join('/'):'';
   if(location.hash!==suffix)history.pushState(null,'',location.pathname+location.search+suffix);
-  restoreRoute(true);
+  restoreRoute();
 }
-function restoreRoute(navigating=true){
-  if(!tree)return;
-  if(navigating){resetView();window.scrollTo(0,0)}
-  let ids=[];
-  try{
-    const hash=location.hash.slice(1);
-    if(decodeURIComponent(hash).startsWith('[')){
-      ids=JSON.parse(decodeURIComponent(hash)).map(item=>item.id);
-    }else if(hash)ids=hash.split('/').map(decodeURIComponent);
-  }catch{ids=[]}
-  path=[];
-  let parent=tree;
-  for(const id of ids.slice(0,4)){
-    const child=parent.index.get(normalize(id));
-    if(!child)break;
-    path.push(child);
-    parent=child;
-  }
-  if(path.length){
-    for(const code of path[0].stateIds)watchUnits(code);
-  }
-  render();
+function restoreRoute(){
+  if(!processor)return;
+  revision++;
+  resetView();
+  window.scrollTo(0,0);
+  schedule();
 }
 window.addEventListener('popstate',()=>restoreRoute());
 const empty=s=>'<p class="empty">'+esc(s)+'</p>';
@@ -448,11 +493,11 @@ function sourceRow(r,feed='area'){
     ' · '+esc(timeLabel(stamp(r)))+origin+'</summary>'+recordBody(r)+'</details>';
 }
 function uploadPanel(records){
-  const pending=uploadFeeds.filter(key=>states[key]!=='ready');
+  const pending=uploadFeeds.filter(key=>visibleStates[key]!=='ready');
   const notice=pending.length?empty('Awaiting confirmation for '+pending.map(k=>labels[k]).join(', ')+'.'):'';
   const rows=records.slice(0,uploadLimit).map(({r,key})=>sourceRow(r,key)).join('');
-  const more=records.length>uploadLimit?'<button type="button" id="moreUploads">Show more uploads</button>':'';
-  return panel('Polling-unit uploads',notice+(rows||(!pending.length?empty('No polling-unit uploads in this area.') : ''))+more,pretty(records.length));
+  const more=view.uploadCount>uploadLimit?'<button type="button" id="moreUploads">Show more uploads</button>':'';
+  return panel('Polling-unit uploads',notice+(rows||(!pending.length?empty('No polling-unit uploads in this area.') : ''))+more,pretty(view.uploadCount));
 }
 function spreadPercent(votes,cast) {
   if (!cast) return '—';
@@ -506,7 +551,7 @@ function updateRequests(current){
   const kinds=['backups'];
   if(depth()<=1)kinds.push('stateRequests');
   backupRows=kinds.flatMap(key=>current[key].map(r=>({...r,id:key+'-'+r.id,kind:key}))).sort((a,b)=>stamp(b)-stamp(a));
-  backupNotice=kinds.filter(k=>states[k]!=='ready').map(k=>labels[k]+(states[k]==='loading'?' are loading.':' are unavailable.')).join(' ');
+  backupNotice=kinds.filter(k=>visibleStates[k]!=='ready').map(k=>labels[k]+(visibleStates[k]==='loading'?' are loading.':' are unavailable.')).join(' ');
 }
 function backupTable(){
   const notice=backupNotice?empty(backupNotice):'';
@@ -573,229 +618,52 @@ function searchBox(){return '<div class="search"><input id="areaSearch" type="se
 const matches=()=>list.filter(a=>(a.name+' '+a.code).toLowerCase().includes(search.toLowerCase()));
 function drawTiles(){const el=$('tiles');if(el)el.innerHTML=matches().map(a=>tile(a,model)).join('')||empty('No matching areas.')}
 
-// A short serial is meaningful only under its own parent, never across wards.
-function normalize(raw){
-  let code=String(raw??'').trim().toUpperCase().replace(/^INEC_/,'').replace(/^(\d{2})_(?=\d)/,'$1/');
-  if(/^\d\d\/[\d_]+$/.test(code))code=code.replaceAll('_','/');
-  return /^\d+$/.test(code)?String(Number(code)):code;
-}
-function node(id,name,code){
-  return {id,name,code,children:[],index:new Map(),forms:[],records:[],unmatched:0,listed:false};
-}
-function link(parent,level,raw,name,geo=null,fullCode=''){
-  const id=String(raw??'').trim();
-  if(!id)return null;
-  const codes=[id,fullCode,geo?.inecCode,geo?.code,geo?.serialCode,geo?.[fields[level]]].map(normalize).filter(Boolean);
-  const full=codes.find(code=>/^\d\d\/\d\d(\/\d\d(\/\d{3})?)?$/.test(code)&&code.split('/').length===level+1);
-  const serial=full?normalize(full.split('/').at(-1)):null;
-  let area=parent.index.get(codes[0]);
-  if(area===null)return null;
-  if(!area)area=codes.slice(1).map(code=>parent.index.get(code)).find(Boolean);
-  if(!area&&serial){
-    const local=parent.index.get(serial);
-    if(local&&(!local.full||local.full===full))area=local;
-  }
-  if(!area&&level===1&&name&&!full)area=parent.children.find(a=>areaKey(a.name)===areaKey(name));
-  if(!area){
-    area=node(id,name||full||id,full||geo?.code||geo?.serialCode||id);
-    parent.children.push(area);
-  }
-  if(name&&(geo||area.name===area.id||area.name===area.code))area.name=name;
-  if(geo){
-    area.listed=true;
-    area.address=geo.address||geo.locationDescription||'';
-  }
-  if(full){area.full=full;area.code=full}
-  if(serial)codes.push(serial);
-  for(const alias of codes){
-    if(!parent.index.has(alias))parent.index.set(alias,area);
-    else if(parent.index.get(alias)!==area)parent.index.set(alias,null);
-  }
-  return area;
-}
-function buildTree(){
-  const root=node('NG','Nigeria','NG');
-  const byName=new Map();
-  for(const [shape,lgas] of atlas){
-    const code=lgas[0][5].slice(0,2);
-    const state=link(root,0,'INEC_'+code,shape[0]);
-    state.shape=shape;
-    state.code=code;
-    state.stateIds=new Set([state.id]);
-    byName.set(areaKey(state.name),state);
-    for(const boundary of lgas){
-      const item=link(state,1,'INEC_'+boundary[5].replace('/','_'),boundary[0]);
-      item.shape=boundary;
-    }
-  }
-  function resolveState(row,directory=false){
-    const id=directory?row.id:row.stateCode||row.geography?.stateCode;
-    const name=directory?row.name||row.stateName:row.state||row.stateName||row.geography?.state;
-    const code=String(row.inecCode||row.geography?.inecCode||'').split('/')[0];
-    const area=root.index.get(normalize(id))||root.index.get(normalize(code))||byName.get(areaKey(name));
-    if(!area)return null;
-    if(id){
-      area.stateIds.add(id);
-      root.index.set(normalize(id),area);
-    }
-    return area;
-  }
-  for(const row of feeds.stateDirectory)resolveState(row,true);
-
-  function locate(row,limit,fromDirectory){
-    let parent=resolveState(row);
-    if(!parent)return [];
-    const chain=[parent];
-    const full=String(row.inecCode||row.geography?.inecCode||'').trim();
-    const parts=/^\d{2}\/\d{2}\/\d{2}\/\d{3}$/.test(full)?full.split('/'):[];
-    for(let level=1;level<=limit;level++){
-      const field=fields[level],base=field.slice(0,-4);
-      const geo=fromDirectory&&level===limit?row:null;
-      const raw=geo?row.id:row[field]||row.geography?.[field]||parts[level];
-      const name=geo?(geo.name||geo[base+'Name']||geo.label):row[base]||row[base+'Name']||row.geography?.[base];
-      const area=link(parent,level,raw,typeof name==='string'?name:null,geo,
-        parts.length?parts.slice(0,level+1).join('/'):'');
-      if(!area)break;
-      parent=area;chain.push(area);
-    }
-    return chain;
-  }
-  for(const row of feeds.lgas)locate(row,1,true);
-  for(const row of feeds.wards)locate(row,2,true);
-  for(const entry of unitDirectories.values())for(const row of entry.rows)locate(row,3,true);
-  for(const key of [...uploadFeeds,'backups','stateRequests']){
-    for(const r of feeds[key]){
-      const chain=locate(r,key==='stateRequests'?0:3,false);
-      if(chain[0]&&key!=='stateRequests'&&
-         !/^\d{2}\/\d{2}\/\d{2}\/\d{3}$/.test(normalize(r.pollingUnitCode))){
-        chain[0].needsDirectory=true;
-      }
-      if(key==='forms'){
-        if(chain.length!==4){root.unmatched++;for(const item of chain)item.unmatched++;continue}
-        chain[3].forms.push(r);
-      }
-      const record={key,r:chain.length?{
-        ...r,state:chain[0].name,lga:chain[1]?.name||r.lga,ward:chain[2]?.name||r.ward,pollingUnit:chain[3]?.name||r.pollingUnit,
-        inecCode:chain[3]?.full||r.inecCode
-      }:r};
-      root.records.push(record);
-      for(const item of chain)item.records.push(record);
-    }
-  }
-  function summarize(area,level,confirmed=false){
-    if(level===0){
-      if(area.needsDirectory||area.children.every(lga=>lga.records.some(item=>item.key==='forms'))){
-        for(const code of area.stateIds)watchUnits(code);
-      }
-      confirmed=states.stateDirectory==='ready'&&states.lgas==='ready'&&states.wards==='ready'&&
-        [...area.stateIds].every(id=>unitDirectories.get(id)?.ready);
-    }
-    if(level===3){
-      area.forms.sort((a,b)=>stamp(a)-stamp(b)||a.id.localeCompare(b.id));
-      area.last=area.forms.at(-1);
-      area.units=[area];
-    }else{
-      area.children.sort((a,b)=>String(a.name).localeCompare(String(b.name),'en',{numeric:true}));
-      area.children.forEach((child,i)=>{child.idx=i;summarize(child,level+1,confirmed)});
-      area.units=area.children.flatMap(child=>child.units);
-    }
-    const reporting=area.units.filter(u=>u.last);
-    area.received=reporting.length;
-    area.expected=area.units.filter(u=>u.listed).length;
-    area.known=area.expected>0&&!area.unmatched&&
-      (level===3?confirmed:area.children.every(item=>item.known));
-    const unitLabel=(area.known?area.expected:area.received)===1?' PU':' PUs';
-    area.coverage=states.forms==='ready'&&level<3?pretty(area.received)+(area.known?' / '+pretty(area.expected):'')+unitLabel:'';
-    if(level<3)area.last=reporting[0]?.last;
-    area.f=level===3&&area.last?figures(area.last):combined(reporting.map(u=>u.f));
-    area.pairs=ordered(area.f.votes);
-    const [first,second]=area.pairs;
-    area.leading=!area.f.incomplete&&first?.[1]>(second?.[1]??0)?first[0]:null;
-  }
-  summarize(root,-1);
-  return root;
-}
 function areaPanel(){
   const level=depth()-1;
   if(level<0||level===3)return '';
   const tables=areaTables[level];
   const heading=levels[level]+' collation records';
   const button='<button type="button" id="areaFiles">View '+esc(heading)+'</button>';
-  if(!states[tables[0]])return '<div class="section">'+button+'</div>';
-  const confirmed=tables.every(key=>states[key]==='ready');
-  const rows=[];
-  for(const table of tables){
-    for(const r of feeds[table]){
-      let parent=tree;
-      for(let i=0;i<=level&&parent;i++)parent=parent.index.get(normalize(r[fields[i]]));
-      if(parent===path.at(-1))rows.push({...r,id:table+'/'+r.id});
-    }
-  }
+  if(!visibleStates[tables[0]])return '<div class="section">'+button+'</div>';
+  const confirmed=tables.every(key=>visibleStates[key]==='ready');
+  const rows=view.files;
   rows.sort((a,b)=>stamp(b)-stamp(a));
   const body=rows.map(r=>sourceRow(r)).join('')||empty(confirmed?'No collation records for this area.':'Waiting for confirmed collation records.');
   return '<div class="section">'+panel(heading,body)+'</div>';
 }
 function viewModel(){
-  const area=path.at(-1)||tree,d=depth(),level=Math.min(d,3),name=areaTitle();
-  const records=Object.fromEntries(Object.keys(feeds).map(key=>[key,[]]));
-  const uploads=[];
-  for(const item of area.records){
-    records[item.key].push(item.r);
-    if(uploadFeeds.includes(item.key))uploads.push(item);
-  }
-  uploads.sort((a,b)=>stamp(b.r)-stamp(a.r));
+  const area=view.summary,d=depth(),level=Math.min(d,3),name=areaTitle();
+  const {current:records,uploads,ready,unmatched}=view;
   updateRequests(records);
-  const regions=path.length?[path[0]]:tree.children;
-  const resolving=regions.some(region=>region.needsDirectory&&
-    [...region.stateIds].some(id=>!unitDirectories.get(id)?.ready));
-  const ready=states.forms==='ready'&&states.stateDirectory==='ready'&&states.lgas==='ready'&&states.wards==='ready'&&!resolving;
-  const unmatched=area.unmatched;
-  list=d===4?[area]:area.children;
-  const reported=list.filter(a=>a.last),totals=area.f,pairs=area.pairs;
-  const current=rows=>rows||[];
-  const incidents={'Violence':0,'Over-voting':0,'Vote buying':0,'Other':0};
-  const reports=[...current(records.reports),...current(records.legacyIncidents)];
-  const stages=new Set(['opening of polls','accreditation','voting process','vote counting','result announcement','closing of polls','routine']);
-  const overUnits=new Set();
-  for(const r of reports){
-    const k=String(r.reportType||r.category||r.incidentType||'').toLowerCase().replace(/[_-]/g,' ').trim();
-    if(k.includes('success')||stages.has(k))continue;
-    const group=k.includes('violen')?'Violence':/over ?vot/.test(k)?'Over-voting':k.includes('vote buy')?'Vote buying':'Other';
-    if(group==='Over-voting')overUnits.add(JSON.stringify(fields.map(k=>r[k])));
-    incidents[group]++;
-  }
-  for(const r of current(records.over)){
-    const key=JSON.stringify(fields.map(k=>r[k]));
-    if(!overUnits.has(key)){incidents['Over-voting']++;overUnits.add(key)}
-  }
-  incidents['Vote buying']+=current(records.alerts).length;
+  const totals=area.f,pairs=area.pairs;
+  const reported=list.filter(a=>a.last);
+  const incidents=view.incidents;
   const names={};
-  for(const c of feeds.names||[]){const p=c.partyCode||c.party||c.politicalParty;if(typeof p==='string'&&(c.candidateName||c.name))names[p.toUpperCase()]=c.candidateName||c.name}
-  events=uploads.map(item=>stamp(item.r)).filter(Boolean).reverse();
-  const incidentReady=['reports','legacyIncidents','alerts','over'].every(key=>states[key]==='ready');
+  for(const c of view.names||[]){const p=c.partyCode||c.party||c.politicalParty;if(typeof p==='string'&&(c.candidateName||c.name))names[p.toUpperCase()]=c.candidateName||c.name}
+  const incidentReady=['reports','legacyIncidents','alerts','over'].every(key=>visibleStates[key]==='ready');
 
   // A state with a missing LGA cannot be complete, even if its other LGAs are still loading.
   const pending=list.some(child=>child.received>0&&!child.known&&
-    (d!==0||child.children.every(lga=>lga.received>0)));
+    (d!==0||child.everyLgaReporting));
   const completed=ready&&!pending?
     list.filter(child=>child.known&&child.received===child.expected).length:null;
   return {ready,name,level,uploads,unitCount:area.received,directoryComplete:area.known,completed,
     form:'EC8A',unmatched,reported:reported.length,expected:list.length,pairs,names,totals,
     partySum:totals.incomplete?null:totals.valid,turnout:rate(totals.accredited,totals.registered),
-    history:turnoutHistory(area.units),incidents,incidentReady,
-    alerts:records.alerts.sort((a,b)=>stamp(b)-stamp(a)),records:uploads.map(item=>item.r),
+    history:view.history,incidents,incidentReady,
+    alerts:records.alerts,records:view.records,
     incidentCount:Object.values(incidents).reduce((a,b)=>a+b,0)};
 }
 function noticeText(m){
   const msgs=[];
-  if(Object.values(states).includes('permission-denied')){
+  if(Object.values(visibleStates).includes('permission-denied')){
     msgs.push('Firestore denied a read. Publish the Firestore rules supplied with this dashboard, then reload.');
   }
-  if(!m.ready&&m.uploads.length)msgs.push('Some uploads are visible. Complete totals are awaiting confirmation.');
+  if(!m.ready&&view.uploadCount)msgs.push('Some uploads are visible. Complete totals are awaiting confirmation.');
   if(m.ready&&!m.unitCount&&m.level<2){
     msgs.push('No submitted presidential EC8A found for '+m.name+' and '+(officer.candidateName||officer.candidateId)+'.');
   }
-  for(const [k,s] of Object.entries(states)){if(s!=='ready'&&s!=='loading')msgs.push(labels[k]+': '+(s==='offline'?'waiting for a confirmed server response':s)+'.')}
+  for(const [k,s] of Object.entries(visibleStates)){if(s!=='ready'&&s!=='loading')msgs.push(labels[k]+': '+(s==='offline'?'waiting for a confirmed server response':s)+'.')}
   if(m.totals.incomplete)msgs.push('Some EC8A party figures are missing or do not add up to the valid votes. The comparison shows votes entered for each party. Vote shares and the overall lead are pending complete figures.');
   if(m.unmatched){
     const count=m.unmatched===1?'1 result form was':pretty(m.unmatched)+' result forms were';
@@ -810,7 +678,7 @@ function completionAnswer(count,total){
 }
 
 function render(){
-  if(!officer||!tree)return;
+  if(!officer||!view)return;
   const d=depth(),m=model=viewModel(),focus=document.activeElement?.id,caret=focus==='areaSearch'?document.activeElement.selectionStart:null;
 
   const count=m.completed;
@@ -825,11 +693,11 @@ function render(){
     ' Totals use the latest submitted EC8A from each polling unit.';
   $('leader').textContent=m.ready?(m.totals.incomplete?'Partial party figures':lead(m.pairs)):'Unconfirmed';
   $('strip').innerHTML=(m.ready?m.pairs:[]).slice(0,8).map(([p,n])=>'<span>'+dot(p)+'<b>'+esc(p)+'</b> '+pretty(n)+'</span>').join('');
-  const viewStates=Object.values(states);
+  const viewStates=Object.values(visibleStates);
   const rejected=viewStates.some(s=>!['ready','loading'].includes(s));
-  $('live').textContent=rejected?'Feed interrupted':viewStates.length&&viewStates.every(s=>s==='ready')?'Live · Firestore':'Connecting';
+  $('live').textContent=rejected?'Feed interrupted':viewStates.length&&viewStates.every(s=>s==='ready')?'Live · Firestore':visibleStates.units==='loading'?'Loading polling-unit directories…':'Connecting';
   $('window').textContent=(m.ready?pretty(m.unitCount)+' polling unit'+(m.unitCount===1?'':'s')+' reporting':'Awaiting EC8A confirmation')+
-    ' · '+pretty(m.uploads.length)+(m.uploads.length===1?' upload':' uploads')+(events.length?' · Latest upload '+timeLabel(events.at(-1)):'');
+    ' · '+pretty(view.uploadCount)+(view.uploadCount===1?' upload':' uploads')+(view.latest?' · Latest upload '+timeLabel(view.latest):'');
   const issues=noticeText(m);$('issues').hidden=!issues;$('issues').textContent=issues;
   const measure=d?'LGAs':'36 states + FCT';
   const status=panel('Reporting status',
@@ -855,7 +723,7 @@ function render(){
     body='<div class="two">'+panel('EC8A record',row('Polling unit code',path[3].code||path[3].id)+row('Submission status',m.ready?(r?'Received':'Awaiting report'):'Unconfirmed')+row('Election status',r?.reportStatus||r?.reportType||'—')+row('Last upload',m.records.length?timeLabel(stamp(m.records[0])):'—')+row('Address',path[3].address||'Not supplied'))+
       panel('Evidence availability',[
         ['Physical form',/ec40g|ec8a|physical.form/i],['Video / picture',/video|photo|picture/i],['Duplicate copy',/duplicate/i]
-      ].map(([label,re])=>row(label,states.evidence==='ready'?(m.records.some(v=>re.test(v.evidenceType||'')&&mediaLink(v))?'Available':'No linked file'):'Unconfirmed')).join('')+row('EC8A E-Form',m.ready?(r?'Received':'Awaiting report'):'Unconfirmed'))+'</div><div class="two section">'+panel('Ballot accounting',stats)+incidents+'</div>';
+      ].map(([label,re])=>row(label,visibleStates.evidence==='ready'?(m.records.some(v=>re.test(v.evidenceType||'')&&mediaLink(v))?'Available':'No linked file'):'Unconfirmed')).join('')+row('EC8A E-Form',m.ready?(r?'Received':'Awaiting report'):'Unconfirmed'))+'</div><div class="two section">'+panel('Ballot accounting',stats)+incidents+'</div>';
   }
   const dirOpen=$('directory')?.open;
   const opened=new Set([...document.querySelectorAll('[data-source][open]')].map(e=>e.dataset.source));
@@ -921,7 +789,7 @@ $('room').addEventListener('click',e=>{
     return;
   }
   if(e.target.id==='areaFiles'){loadAreaRecords(depth()-1);return}
-  if(e.target.id==='moreUploads'){uploadLimit+=25;render();return}
+  if(e.target.id==='moreUploads'){uploadLimit+=25;schedule();return}
   if(up)go(path.slice(0,Number(up.dataset.up)));else if(a)openArea(Number(a.dataset.area));
   else if(e.target.id==='openMatch')openMatch();else if(e.target.id==='mapLabels'){showLabels=!showLabels;render()}
   else if(e.target.closest('[data-insight]')||e.target.id==='ask')openQuestions();
