@@ -1,0 +1,121 @@
+THE EYES  |  Firestore location replacement
+Project election-8e790   •   Database (default)
+
+This ZIP reads the location directory directly from polling-unit-registration.html.
+Keep the ZIP intact for Google Cloud Shell. Use the Google account authorised
+to manage Firestore in this project. Your account needs list, read, create,
+update and delete permissions. Authorise Google in Cloud Shell when prompted.
+
+The replacement covers these four top-level collections only.
+
+  geographyStates               37   including FCT
+  geographyLGAs                774   including area councils
+  geographyWards             8,809
+  geographyPollingUnits    176,846
+  Total                    186,466
+
+Before starting
+
+• Check that the project and the August 2026 directory are right for this
+  deployment. Check Firestore billing and quotas. A complete replacement can
+  exceed the free daily quotas. Reads, writes, deletes and storage can cost
+  money. A preview reads the current directory and can incur charges too.
+• Schedule a maintenance window. Pause registration, reports, imports and
+  administrative edits across all clients before the first live read. Keep
+  them paused until verification completes. This program uses multiple
+  commits. Readers can see a partial directory during the change.
+• Use one operator and one session. Keep sufficient space in the Cloud Shell
+  home folder for snapshots and the working database. Save a separate copy
+  of the backup and plan before confirming a replacement.
+
+From your phone
+
+1. Open https://shell.cloud.google.com/?project=election-8e790 in Chrome.
+   If the screen is cramped, use Desktop site and turn the phone sideways.
+2. Use the terminal's More menu, then Upload. Choose eyes-firestore.zip and
+   keep the home folder as the destination. Match the filename exactly.
+3. Run this command. It validates the file, saves a backup and shows the
+   proposed changes before asking permission to write.
+
+   python3 ~/eyes-firestore.zip
+
+4. Check the project, counts and proposed removals. The program prints the
+   folder under ~/eyes-firestore/ containing changes.jsonl, backup.zip,
+   backup.sha256 and plan.sqlite. Keep the entire folder private. Use the
+   Cloud Shell file explorer to view the report or download a backup.
+   Press Enter without typing anything to stop before the writes.
+5. To approve the displayed plan during the maintenance window, type
+
+   APPLY election-8e790
+
+6. Keep the terminal open until REPLACED AND VERIFIED appears. The program
+   reads all four collections back and checks the planned document contents.
+   Confirm on the dashboard that existing agents have the right assignments.
+   Test Zamfara, Bungudu, BINGI NORTH, unit 001 on the registration page.
+   Restore normal operations after checking the results.
+
+Matching and review
+
+A matching record retains its existing Firestore document ID. Matching uses
+the parent and explicit directory code, or a unique normalised name under the
+same parent. Short legacy serial numbers alone cannot establish an identity.
+New records get stable IDs. The inecCode field stores the electoral path.
+Each polling unit exposes its full code for the registration page. Existing
+short unit codes are kept as legacyCode. Fields outside the managed location
+data stay on matched records. Existing profiles and historical report labels
+are not rewritten by this program.
+
+A removal means an old geography document has no retained match. The program
+checks common location ID fields in other top-level collections, including
+geography and assignedScope. It stops on a detected link to a removal. Check
+references.jsonl and changes.jsonl. The check does not cover subcollections,
+custom references outside these fields, external systems or unsent drafts.
+Review those before approving removals. A disabled match or conflicting
+parent requires an administrator to review the existing geography first.
+
+For a spelling difference, a coordinator who verified the exact assignment
+can preserve an old ID using a JSON file named mapping.json. Each entry maps
+one full electoral path to the existing document ID at that level. For example,
+replace the illustrative ID below with the verified ID from your own report.
+
+   {"36/05/01/001":"EXISTING_VERIFIED_DOCUMENT_ID"}
+
+Upload that file to the Cloud Shell home folder and run a new review.
+
+   python3 ~/eyes-firestore.zip --mapping ~/mapping.json
+
+Recovery and checks
+
+• Check the ZIP without connecting to Firebase.
+  python3 ~/eyes-firestore.zip --validate
+• Generate a read-only plan and exit. A later normal run makes a fresh plan.
+  python3 ~/eyes-firestore.zip --preview
+• After an interruption, return to the same Cloud Shell account. Resume
+  reconciles the latest approved plan with live data. Changes outside the
+  old and planned values stop the run for review.
+  python3 ~/eyes-firestore.zip --resume
+• To roll back that plan, keep writes paused and run
+  python3 ~/eyes-firestore.zip --restore
+  Review the proposed totals. Type RESTORE election-8e790 to proceed.
+  Wait for RESTORED AND VERIFIED. Recovery needs the saved folder and latest
+  pointer. It restores document IDs and fields, while Firestore assigns new
+  system timestamps. Later edits or new assignments can block rollback.
+
+Registration service
+
+The HTML in this ZIP is the supplied page. It uses the built-in directory
+and contacts puRegistration to validate assignments on submission. A database
+import is separate from deploying that service. Check it separately with
+
+   python3 ~/eyes-firestore.zip --registration --check
+
+See REGISTRATION.txt for the candidate, email sign-in and service setup.
+The optional --registration command deploys the included self-registration
+function only after a separate confirmation. Anyone with the link can create
+an active polling unit agent account for a listed location when that function
+is enabled. Keep the migration archive and all backups off the public site.
+
+References
+https://firebase.google.com/docs/firestore/quotas
+https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files
+https://firebase.google.com/docs/firestore/reference/rest/v1/projects.databases.documents/commit

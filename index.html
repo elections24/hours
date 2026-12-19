@@ -2,9 +2,6 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ 'sha256-l7L23+oecHMMdM0IurXe3fo1nsl+tOlJasvZayITIkQ=' 'sha256-WnjSO6WXaiUS9KAHBI3vqakkpliY6S9GOCZujDF1lk4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://recaptcha.google.com/recaptcha/ https://*.firebaseapp.com blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
-<meta name="referrer" content="strict-origin">
-
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b5138" />
   <title>THE EYES | Election Monitoring & Reporting System</title>
@@ -169,7 +166,7 @@
         <h2>Sign in</h2>
       </div>
 
-      <form method="post" id="loginForm">
+      <form id="loginForm">
         <div class="field">
           <label for="username">Username</label>
           <div class="input-wrap"><span class="field-icon">♙</span><input id="username" name="username" type="text" autocomplete="username" placeholder="Enter your assigned username" required /></div>
@@ -238,16 +235,20 @@
   </script>
 
   <script type="module">
-    import {passwordLogin, prepareAdmin} from './admin-access.js';
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged, sendPasswordResetEmail, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    import { trustedApp } from './security.js';
-import {firebaseConfig} from './settings.js';
+    const firebaseConfig = {
+        "apiKey": "AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",
+        "authDomain": "election-8e790.firebaseapp.com",
+        "projectId": "election-8e790",
+        "storageBucket": "election-8e790.firebasestorage.app",
+        "messagingSenderId": "346568561664",
+        "appId": "1:346568561664:web:5618be1ebb4057f9c6f4e5"
+    };
 
-
-    const app = await trustedApp(initializeApp);
+    const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
 
@@ -262,8 +263,10 @@ import {firebaseConfig} from './settings.js';
     const entryRoles = ['national_collation_agent', ...Object.keys(officerRoles)];
     const isRoleEntry = entryRoles.includes(entryRole);
     const roleDashboards = {
-      super_admin: "super-admin-dashboard.html",
+      admin: "admin-dashboard.html",
+      super_admin: "admin-dashboard.html",
       polling_unit_agent: "polling-unit-agent-dashboard.html",
+      ward_agent: "ward-agent-dashboard.html",
       ward_collation_agent: "ward-collation-dashboard.html",
       ward_collation: "ward-collation-dashboard.html",
       local_government_collation_agent: "local-government-collation-dashboard.html",
@@ -279,6 +282,10 @@ import {firebaseConfig} from './settings.js';
       national_presidential_collation_agent: "presidential-national-collation-dashboard.html",
       ...Object.fromEntries(Object.keys(officerRoles).map(role => [role, "index.html?role=" + role])),
       national_situation_room_officer: "national-situation-room-dashboard.html",
+      coordinator: "coordinator-dashboard.html",
+      observer: "observer-dashboard.html",
+      reporter: "observer-dashboard.html",
+      supervisor: "supervisor-dashboard.html"
     };
 
     const form = document.getElementById("loginForm");
@@ -306,7 +313,7 @@ import {firebaseConfig} from './settings.js';
 
     async function readAssignment(uid) {
         const profileRef = doc(db, "users", uid);
-        const profileSnap = await getDocFromServer(profileRef);
+        const profileSnap = await getDoc(profileRef);
 
         if (!profileSnap.exists()) {
           if (entryRole === 'national_collation_agent') {
@@ -316,14 +323,23 @@ import {firebaseConfig} from './settings.js';
         }
 
         const userProfile = profileSnap.data();
-        // A missing legacy assignment is distinct from a failed server read.
-        const agentSnap = await getDocFromServer(doc(db, 'electionAgents', uid));
-        const agentExists = agentSnap.exists();
-        const agentProfile = agentExists ? agentSnap.data() : {};
-        const inactive = record => record.active === false ||
-          (record.status !== undefined && record.status !== 'active');
-        if (inactive(userProfile) || (agentExists && inactive(agentProfile))) {
-          throw new Error('This account is inactive. Please check your assignment.');
+        // Agent assignment/role is authoritative in electionAgents/{uid}.
+        // Keep users/{uid} for login identity and display information.
+        // Agent assignment data is optional for login routing. If this account
+        // cannot read electionAgents/{uid}, continue using users/{uid}.
+        let agentProfile = {};
+        let agentExists = false;
+        try {
+          const agentRef = doc(db, "electionAgents", uid);
+          const agentSnap = await getDoc(agentRef);
+          agentExists = agentSnap.exists();
+          agentProfile = agentExists ? agentSnap.data() : {};
+        } catch (agentReadError) {
+          console.warn("Could not read electionAgents profile; using users profile.", agentReadError);
+        }
+        if (userProfile.active === false || userProfile.status === "disabled"
+            || (agentExists && (agentProfile.active === false || agentProfile.status === "disabled"))) {
+          throw new Error("Your account is currently disabled. Contact your system administrator.");
         }
 
         // Resolve only a recognized dashboard role. A generic value such as
@@ -474,7 +490,7 @@ import {firebaseConfig} from './settings.js';
       try {
         await setPersistence(auth, browserSessionPersistence);
 
-        const credential = await passwordLogin(auth, email, password);
+        const credential = await signInWithEmailAndPassword(auth, email, password);
         const {role, profile, userProfile, agentProfile} = await readAssignment(credential.user.uid);
         const storedUsername = String(userProfile.username || "").trim().toLowerCase();
         if (storedUsername && storedUsername !== username.toLowerCase()) {
@@ -482,21 +498,11 @@ import {firebaseConfig} from './settings.js';
           throw new Error("The username does not match this account. Please check your details.");
         }
 
-        if (role === 'super_admin' && userProfile.role === 'super_admin' && userProfile.active === true) {
-          const next = await prepareAdmin(auth, credential.user);
-          if (next) {
-            showStatus(next, 'info');
-            loginButton.disabled = false;
-            loginButton.textContent = 'Sign in again';
-            return;
-          }
-        }
-        const dashboard = dedicatedRoom(role, profile) ||
-          (Object.hasOwn(roleDashboards, role) ? roleDashboards[role] : '');
+        const dashboard = dedicatedRoom(role,profile) || roleDashboards[role] || userProfile.dashboardUrl || agentProfile.dashboardUrl;
 
         if (!dashboard || typeof dashboard !== "string" || !(Object.hasOwn(officerRoles, role) || dashboard.endsWith(".html"))) {
           await auth.signOut();
-          throw new Error("This account has no available dashboard. Please check your assignment.");
+          throw new Error("Your account role could not be matched to a dashboard. Ask the administrator to verify agentRole in electionAgents/" + credential.user.uid + " and users/" + credential.user.uid + ".");
         }
 
         // Role and dashboard permissions must also be enforced by Firestore Security Rules.
@@ -513,7 +519,7 @@ import {firebaseConfig} from './settings.js';
         }
       } catch (error) {
         if (auth.currentUser) await auth.signOut().catch(() => {});
-        let message = error?.code ? "Could not verify your account. Please try again." : (error?.message || "Unable to sign in.");
+        let message = error?.message || "Unable to sign in. Please try again.";
         if (error?.code === "auth/invalid-credential" || error?.code === "auth/wrong-password" || error?.code === "auth/user-not-found") {
           message = 'Check the email you registered with and enter your password again. Use Forgot password? to request a reset link.';
         } else if (error?.code === "auth/too-many-requests") {
@@ -528,7 +534,6 @@ import {firebaseConfig} from './settings.js';
         loginButton.disabled = false;
         loginButton.textContent = "Sign in securely  →";
       } finally {
-        passwordInput.value = '';
         signingIn = false;
         resetButton.disabled = false;
       }

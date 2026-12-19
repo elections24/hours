@@ -1,8 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ 'sha256-iCIPtPMQfwsJfZMF1JxPm9zmwn3oBNHFHU0JUAKgNps='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://recaptcha.google.com/recaptcha/ https://*.firebaseapp.com blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
-<meta name="referrer" content="strict-origin">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#104e3e"><title>Presidential National Collation · THE EYES</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#104e3e"><title>Presidential National Collation · THE EYES</title><style>
 :root{--ink:#18372d;--muted:#546d62;--green:#096446;--line:#d8e3dc;--paper:#fff;font:15px/1.5 system-ui,sans-serif;color:var(--ink);background:#f2f6f3}
 *{box-sizing:border-box}body{margin:0}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #569bde;outline-offset:2px}[hidden]{display:none!important}
 header{background:#104e3e;color:white}.bar,main{max-width:1250px;margin:auto;padding:0 clamp(14px,3vw,40px)}.bar{min-height:59px;display:flex;align-items:center;gap:15px}.brand{letter-spacing:.1em;font-size:13px}.bar .agent{margin-left:auto;font-size:13px}.bar button{background:transparent;color:white;border:1px solid #8baea0;border-radius:8px;padding:6px 12px}main{padding-bottom:40px}h1{font-size:clamp(25px,4vw,40px);line-height:1.14;letter-spacing:-.045em;margin:22px 0 5px}h2{font-size:20px;margin:0}p{margin:8px 0}.muted,small{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.stat,.panel{background:var(--paper);border:1px solid var(--line);border-radius:13px}.stat{padding:14px 18px}.stat span{color:var(--muted);font-size:13px}.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.panel{padding:clamp(12px,2vw,24px);box-shadow:0 6px 24px #153e2608}.tools{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0}.tools label{font-size:12px;font-weight:650;flex:1}.tools input,.tools select{width:100%;display:block;margin-top:3px;background:white;border:1px solid #aabeb2;border-radius:8px;padding:9px 10px;font-size:16px}.notice{color:#784711}.notice:empty{display:none}
@@ -102,9 +99,7 @@ let stopStateSupport;
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,doc,getDoc,collection,query,where,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { trustedApp } from './security.js';
-import {firebaseConfig} from './settings.js';
-
+const firebaseConfig={apiKey:"AIzaSyBEbkeWDLuQOSPz2ojp59UWgqf0OakRrCo",authDomain:"election-8e790.firebaseapp.com",projectId:"election-8e790",storageBucket:"election-8e790.firebasestorage.app",messagingSenderId:"346568561664",appId:"1:346568561664:web:5618be1ebb4057f9c6f4e5"};
 const $=id=>document.getElementById(id),first=(...v)=>v.find(x=>x!==undefined&&x!==null&&String(x).trim()!==''),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>{if(!v)return '—';const d=v?.toDate?v.toDate():(v instanceof Date?v:new Date(v));return isNaN(d)?String(v):d.toLocaleString()},dateMs=v=>{if(!v)return 0;const d=v?.toDate?v.toDate():(v instanceof Date?v:new Date(v));return isNaN(d)?0:d.getTime()};
 function evidenceBody(record) {
@@ -131,7 +126,7 @@ function evidenceBody(record) {
   }
   return body;
 }
-const app=await trustedApp(initializeApp),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalForceLongPolling:true});
 const areas = 'Abia|Adamawa|Akwa Ibom|Anambra|Bauchi|Bayelsa|Benue|Borno|Cross River|Delta|Ebonyi|Edo|Ekiti|Enugu|FCT|Gombe|Imo|Jigawa|Kaduna|Kano|Katsina|Kebbi|Kogi|Kwara|Lagos|Nasarawa|Niger|Ogun|Ondo|Osun|Oyo|Plateau|Rivers|Sokoto|Taraba|Yobe|Zamfara'.split('|');
 const parties='ADC APC A AA AAC ADP APGA APM APP BP LP NNPP NRM PDP PRP SDP YPP ZLP'.split(' ');
 const summaryColumns=[['registered','Registered voters'],['accredited','Accredited voters'],['cast','Total votes cast'],['valid','Total valid votes'],['rejected','Rejected votes']];
