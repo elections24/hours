@@ -183,7 +183,6 @@
         </div>
 
         <button class="login-btn" id="loginButton" type="submit">Sign in securely&nbsp; →</button>
-        <button type="button" id="resetPassword">Forgot password?</button>
         <div id="status" class="status" role="status" aria-live="polite"></div>
       </form>
 
@@ -202,16 +201,9 @@
     <p id="roomStatus" role="status"></p>
   </main>
 
-  <!-- Firebase setup:
-       1) Replace the placeholder values below with your Firebase project config.
-       2) Enable Email/Password in Firebase Authentication.
-       3) Create Firestore collection "users"; each user's document ID should be their Firebase Auth UID.
-       4) Store a role field, e.g. "admin", "observer", "coordinator", "reporter".
-       5) Adjust the role-to-dashboard paths below to match your future HTML filenames.
-       Username is checked against Firestore profile after authentication. -->
+
   <script>
-    // Standalone Super Admin shortcut: seven taps on the central eye icon.
-    // Independent of Firebase; Android taps trigger the click event.
+   
     (() => {
       const eyeLogo = document.querySelector(".admin-entry-logo");
       if (!eyeLogo) return;
@@ -342,10 +334,7 @@
           throw new Error("Your account is currently disabled. Contact your system administrator.");
         }
 
-        // Resolve only a recognized dashboard role. A generic value such as
-        // "agent" in electionAgents/{uid} must not mask the specific role stored
-        // in users/{uid}. This is important because agent creation writes both
-        // documents and older records may not have identical role fields.
+
         const recognizedRole = value => {
           const candidate = normalizeRole(value);
           return candidate && (Object.hasOwn(roleDashboards, candidate) || Object.hasOwn(officerRoles, candidate))
@@ -361,8 +350,7 @@
         ];
         const role = roleCandidates.map(recognizedRole).find(Boolean) || '';
 
-        // Use the agent assignment as the primary source while retaining any
-        // login/display/routing fields that may exist only in users/{uid}.
+  
         const profile = {
           ...userProfile,
           ...agentProfile,
