@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ 'sha256-yx1cQUBpgBtr5xnMegK4iGQMzopFzUMol5TnCpfu1HQ='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://recaptcha.google.com/recaptcha/ https://*.firebaseapp.com blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5138">
+<title>Gov. Dauda Lawal | Gubernatorial Ward Collation Agent Registration | THE EYES</title>
+<style>
+:root {
+  --green: #0b5138;
+  --ink: #17382d;
+  --muted: #51695e;
+  --line: #d9e5de;
+  --gold: #e6b740;
+  font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: #f2f7f4; min-height: 100vh }
+h1,h2,p { margin: 0 }
+h1 { font-size: clamp(1.55rem, 4vw, 2rem); letter-spacing: -.04em; line-height: 1.2 }
+h2 { font-size: 1.1rem; letter-spacing: -.02em; line-height: 1.3; padding-left: 12px; border-left: 3px solid #d4a22c; margin-bottom: 18px }
+p { font-size: .91rem; color: var(--muted); margin-top: 8px }
+.brand { display: flex; align-items: center; gap: 13px; text-align: left }
+.brand b { display: block; letter-spacing: .15em; font-size: 1.18rem; font-weight: 850 }
+.brand small { display: block; text-wrap: balance; font-size: .76rem; opacity: .9 }
+.mark { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 15px; background: var(--green); flex: none }
+.mark::before, .mark::after { content: ""; grid-area: 1 / 1 }
+.mark::before { width: 23px; height: 23px; border: 2px solid #fff; border-radius: 80% 0; transform: rotate(45deg) }
+.mark::after { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--gold); box-sizing: border-box; background: radial-gradient(circle,#fff 3px,transparent 3.5px) }
+.panel { background: white; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 40px #1233220a }
+header { color: white; background: var(--green) }
+.bar, main { width: min(900px, 100%); margin: auto; padding-inline: 24px }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 82px }
+.bar .mark { background: #ffffff0f; border: 1px solid #ffffff33 }
+main { padding-block: 32px 50px }
+#agentForm { margin-top: 22px; padding: 0 clamp(18px, 4vw, 32px) }
+fieldset { padding: 0; border: 0; margin: 0; min-width: 0 }
+.section { padding: 26px 0; border-bottom: 1px solid #e3ebe6 }
+.assignment .grid { grid-template-columns: repeat(3,minmax(0,1fr)) }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 22px }
+.election { display: grid; grid-template-columns: 1fr 2fr; gap: 14px 22px; margin: 0 }
+.election dt { color: var(--muted); font-size: .84rem; font-weight: 600 }
+.election dd { color: var(--green); font-size: 1rem; font-weight: 700; margin: 4px 0 0; overflow-wrap: anywhere }
+label { display: block; min-width: 0; font-weight: 650; font-size: .88rem }
+input,select,button { font: inherit }
+input,select { display: block; margin-top: 7px; width: 100%; min-width: 0; min-height: 47px; font-size: 1rem;
+  background: white; border: 1px solid #c2d3c9; border-radius: 9px; padding: 10px 12px; font-weight: 400; color: var(--ink) }
+select { text-overflow: ellipsis }
+select:disabled { background: #f4f7f5; color: #577065; opacity: 1 }
+input:focus, select:focus { border-color: #147954; outline: 3px solid #d6eee3 }
+button { min-height: 46px; padding: 10px 20px; border-radius: 10px; border: 1px solid transparent; font-weight: 700; font-size: .94rem; cursor: pointer }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+button:disabled { cursor: default; opacity: .62 }
+.primary { color: white; background: var(--green) }
+.primary:enabled:hover { background: #126747 }
+.secondary { color: var(--green); background: #eff5f1; border-color: #d4e2d9 }
+.secondary:hover { background: #e2eee7 }
+.actions { display: flex; gap: 12px; padding-block: 22px }
+.notice { font-size: .92rem; color: #963c24; background: #fff2e9; padding: 13px 15px; border-radius: 10px; margin-top: 18px; overflow-wrap: anywhere }
+.notice:empty { display: none }
+.notice.success { color: var(--green); background: #e1f4e9 }
+.notice.success a { display: block; width: fit-content; margin-top: 8px; padding: 10px 0; color: inherit; font-weight: 700 }
+.notice.info { background: #eef4f8; color: #2c5066 }
+#wardSummary:not(:empty) { margin-top: 14px; font-size: .9rem; color: var(--green);
+  font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+#wardSelect[aria-invalid="true"] { border-color: #a34329 }
+.notice.error div { margin-top: 4px; font-size: .88rem; font-variant-numeric: tabular-nums }
+.notice.error a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-weight: 700 }
+#agentPassword::placeholder { font-size: .9rem }
+@media (max-width: 620px) {
+  main,.bar { padding-inline: 14px }
+  .bar { min-height: 70px }
+  .bar .brand small { display: none }
+  .bar .mark { width: 44px; height: 44px; border-radius: 12px }
+  main { padding-block: 24px }
+  .grid, .assignment .grid, .election { grid-template-columns: minmax(0,1fr); gap: 15px }
+  .section { padding: 21px 0 }
+  .actions { gap: 9px; padding-block: 18px }
+  .actions button { padding-inline: 9px; flex: 1 }
+  .actions .primary { flex: 2 }
+  .panel { border-radius: 15px }
+}
+</style>
+</head>
+<body>
+<div id="appView">
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div><b>THE EYES</b><small>Election Monitoring &amp; Reporting System</small></div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <h1>Gubernatorial Ward Collation Agent Registration</h1>
+    <p>Select your local government area and ward in Zamfara State, then enter your details.</p>
+    <noscript>Enable JavaScript to register agents.</noscript>
+    <form method="post" id="agentForm" class="panel" autocomplete="off">
+      <fieldset id="details">
+        <section class="section">
+          <dl class="election">
+            <div>
+              <dt>Election type</dt>
+              <dd id="electionType" data-code="gubernatorial">Gubernatorial Election</dd>
+            </div>
+            <div>
+              <dt>Candidate</dt>
+              <dd id="candidateName">Gov. Dauda Lawal</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="section assignment">
+          <h2>Ward assignment</h2>
+          <div class="grid">
+            <label>State
+              <select id="stateSelect" disabled>
+                <option value="Zamfara" selected>Zamfara State</option>
+              </select>
+            </label>
+            <label>Local government area<select id="lgaSelect" required disabled><option value="">Select LGA</option></select></label>
+            <label>Ward<select id="wardSelect" required disabled><option value="">Select LGA first</option></select></label>
+          </div>
+          <div id="wardSummary" role="status"></div>
+        </section>
+        <section class="section">
+          <h2>Agent details</h2>
+          <div class="grid">
+            <label>Full name<input id="fullName" maxlength="150" required pattern=".*\S.*" autocomplete="name"></label>
+            <label>Username<input id="username" maxlength="80" autocomplete="username" required pattern=".*\S.*" autocapitalize="none" spellcheck="false"></label>
+            <label>Email address<input type="email" id="agentEmail" required autocomplete="email"></label>
+            <label>Password<input type="password" id="agentPassword" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
+            <label>Phone number<input type="tel" id="phone" placeholder="08012345678" required maxlength="64" pattern=".*\S.*" autocomplete="tel"></label>
+          </div>
+        </section>
+      </fieldset>
+      <div class="notice" id="agentNotice" role="status" aria-live="polite"></div>
+      <div class="actions">
+        <button class="primary" type="submit" id="createAgentBtn" disabled>Create Account</button>
+        <button class="secondary" type="reset" id="clearBtn">Clear</button>
+      </div>
+    </form>
+  </main>
+</div>
+<script type="application/json" id="stateRoots">["9547ec0a89c86e0fba482629402640fe90074fc16a25aacbce3c01a917b693e5","91f410f00c7d65d536d7bc002967a1cab58e7b58b42f2055743873dc94a50342","07eb193b6a91e80b7066812e3a66c6764ebc6bc2f9b80b2127b7a0b2354b741e","26d048e736b9a629c045e5bab25460577a6f54e8db9b0a2ea283bb0b61bd6f4d","2fd2a2d9aaa068553b336d9da334ddd9fa2d8013a6e9ee7df5ec62593d7a6a15","4e312a5aa7ca2e74a46bcdf8b3989d64164bea5ddd9ffe4cc1cbc54beb53a2fe","2c20bf2494b735cbd7db39deb8f4b2656c296fe8697a76539981d3884b710b49","7393adbbf24099f196f29a76ff2698cdbcc11b56dd868297282f94c08f010b01","a2f71d840a9dc23217fe6656c0ef02ddc7867592c86359e298435b4d6b03b3d4","a1f23f985829d64e8c6b64fd40bd2fc504413f1ace7a5e8d8b3dcce78cce5807","9f1477e0b6e78626e2dd21047cdfa61c533da47b87fdf6f620a4b7c4553aee26","95e02fc61ecb9f4cffda6baceadb59a4d85d013a966b5c9a90b4d8f4be60c5ff","82ae01dc62c6ae91de9a21f3a80c8cb344ee8e9faff211b96785001c0a6a74f7","f4498373a5c5a5e6bda1704a1292d5cd51d496d77d1fd4cc047719d069f143ed","16d49b1893fbc4294ec54703d6600116ab32122d811109c5b21cbae1c9d76878","b08a1011378f777c43d7c2ed11cb0a73bee6fdd9cedf7b0d0a447d483bc286a2","f233d216f204dca54c18ac8f584a591f744e0d43a8cc3b9cbab83fa3f435be71","b25d6a3b2c55cccbf6bff2b101ac5c157cfc4425afb3e38169d1c81ab33c71e5","0700fc86ebfdc2997e9383cacb354c827ba0e73e73b525a3d287a5067e1f8b5a","dff197cd152693522994f9139b2547fa07ea942b95937fd8642937498b22391f","8027249b204cb160440900f21da0ee93757861493ff0778abf828933b7955c26","9d7bf06bc93c90b1062a6a3e1f9af75a246784c5b9df078dc6a34583ff02b93a","7864e5ae6b85bf8985ee13233e7a47ced59e61fae09457a1481001613f447c58","8770602f428f102e98d552a04cade31e11d6ce22c4cfa5b97255177ff4ff3507","86aac686f98485032e783d75dcd4f2ac46738716af0d11bfb63c91f66fb4c2e2","d21d6692af7676f9a9bff289aad1d439d0a5a4a2731b864e8708bdf6dfa21d2e","123d2959ef68fb7813afd0a8cabfb18e6889d7de7c82b40c85d209147420ddcb","095cd85b225e824a1dcff365b22df35268907564dd2bc2a54cc42a6e92ba7875","4df87255c2ad032a4a397a0bd0dcb265053c852b7822eccc7145eb964bc2d404","d0442fca96c6fa27d1f51d5e39cedfd6e5ce9332d244362926173f2b510b7ef0","34766cffb5d4bff034671a85ec9a064189543e5c5bc9d6e6e7fcd550847a3f19","590d0b7f468f5586f678fb39a9d20cd207510d3b64da3bba9e723d09acd02409","57b7df36b6ef9afb83b8f31cee6b9c40f13d995018d771b77b795aa2feec3cc3","a347b328eaf5c33d7e1a1a1376e0cfb569e818024eea14713a3f93a737c25157","ade4e0033b1679c3dd5d29cc6631e71446a05d7f914d3ef1fd923f7ce26bd78a","b13a94a02d78ed56ca027480b22f8f8dc111103ce72326db603d390d5c0134b4","f9ec7083e0629c5ab806c5be728a37a90a5227f21b9dc67fc61e96483c349375"]</script>
+<script type="module" id="portalModule">
+const reservations = 'gubernatorialWardOccupancy';
+const election = {electionType:'gubernatorial', electionName:'Gubernatorial Election'};
+const candidateTitle = 'Gov. Dauda Lawal';
+const defaultId = 'gubernatorial__gov-dauda-lawal';
+const $ = id => document.getElementById(id);
+const form = $('agentForm');
+const submit = $('createAgentBtn');
+const state = $('stateSelect');
+const lga = $('lgaSelect');
+const ward = $('wardSelect');
+const email = $('agentEmail');
+const password = $('agentPassword');
+const controls = [lga, ward];
+let area, district, selectedWard;
+let busy = false;
+let client, connecting, stopWatching;
+const taken = new Set();
+
+function notice(text, kind = 'error') {
+  $('agentNotice').className = 'notice ' + kind;
+  $('agentNotice').textContent = text;
+}
+
+function update() {
+  $('details').disabled = busy;
+  $('clearBtn').disabled = busy;
+  submit.disabled = busy || !selectedWard || taken.has(selectedWard.code);
+  submit.textContent = busy ? 'Registering…' : client?.auth.currentUser
+    ? 'Retry registration' : 'Create Account';
+}
+
+function fill(menu, placeholder, options = []) {
+  menu.replaceChildren(new Option(placeholder, ''));
+  for (const item of options) menu.add(new Option(item.name, item.id));
+  menu.disabled = options.length === 0;
+}
+
+function choose(changed) {
+  ward.removeAttribute('aria-invalid');
+  ward.removeAttribute('aria-describedby');
+  if (changed === state) {
+    area = JSON.parse($('geo-Zamfara').textContent);
+    fill(lga, 'Select LGA', area.lgas);
+  }
+  if (changed === state || changed === lga) {
+    district = area?.lgas.find(item => item.id === lga.value);
+    stopWatching?.();
+    stopWatching = null;
+    fill(ward, district ? 'Select ward' : 'Select LGA first',
+      district?.wards.map(row => ({id:row.id, name:row.id + ' · ' + row.name})));
+    if (district) {
+      markTaken(district);
+      if (location.protocol !== 'file:') watchWardClaims(district);
+    }
+  }
+  const row = district?.wards.find(item => item.id === ward.value);
+  selectedWard = row ? {code:[area.code, district.code, row.id].join('/'), name:row.name} : null;
+  $('wardSummary').textContent = selectedWard ? selectedWard.code + ' · ' + selectedWard.name : '';
+  notice('');
+  if (selectedWard && taken.has(selectedWard.code)) showDuplicate(selectedWard.code);
+  update();
+}
+
+for (const menu of controls) menu.onchange = () => choose(menu);
+
+function markTaken(local) {
+  for (const option of ward.options) {
+    if (option.value && !option.disabled && taken.has([area.code,local.code,option.value].join('/'))) {
+      option.disabled = true;
+      option.textContent += ' · Registered';
+    }
+  }
+}
+
+// The live list helps selection. A server read and an atomic claim also protect concurrent submissions.
+async function watchWardClaims(local) {
+  try {
+    const {fs, db} = await connect();
+    if (district !== local || stopWatching) return;
+    const claims = fs.query(fs.collection(db,reservations),fs.where('lga','==',area.code + '/' + local.code));
+    stopWatching = fs.onSnapshot(claims, snapshot => {
+      if (district !== local || snapshot.metadata.hasPendingWrites) return;
+      for (const row of snapshot.docs) taken.add(row.data().code);
+      markTaken(local);
+      if (!busy && selectedWard && taken.has(selectedWard.code)) showDuplicate(selectedWard.code);
+      update();
+    }, () => { /* checkWard still reads the reservation before sign-up. */ });
+  } catch { /* Retry Firebase on submission. */ }
+}
+
+function connect() {
+  if (!connecting) connecting = initialize().catch(error => {
+    connecting = null;
+    throw error;
+  });
+  return connecting;
+}
+
+async function initialize() {
+  if (location.protocol === 'file:') throw problem('Open the registration link on THE EYES website to create an account.');
+  const {firebaseConfig, appCheckKey} = await import('./settings.js');
+  if (!firebaseConfig?.projectId || !firebaseConfig.apiKey || !firebaseConfig.appId ||
+      typeof appCheckKey !== 'string') {
+    throw problem('The website’s Firebase settings are incomplete. Your details are still here.');
+  }
+  const [appSDK, authSDK, fs] = await Promise.all([
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+  ]);
+  const appName = 'THE_EYES_GUBERNATORIAL_WARD_REGISTRATION';
+  let app;
+  // The presidential site uses direct Firebase sign-up. Use it only when
+  // settings explicitly has an empty key. A configured provider must succeed.
+  if (appCheckKey === '') {
+    app = appSDK.initializeApp(firebaseConfig, appName);
+  } else {
+    const {trustedApp} = await import('./security.js');
+    app = await trustedApp(appSDK.initializeApp, appName);
+  }
+  const auth = authSDK.initializeAuth(app, {persistence:authSDK.inMemoryPersistence});
+  const db = fs.initializeFirestore(app, {experimentalAutoDetectLongPolling:true});
+  client = {auth, authSDK, fs, db};
+  return client;
+}
+
+function problem(message) {
+  return Object.assign(new Error(message), {code:'portal/assignment'});
+}
+
+function active(record) {
+  return (record.active ?? true) === true && (record.status ?? 'active').toLowerCase() === 'active';
+}
+
+function safeId(value) {
+  return typeof value === 'string' && /^[^/]{1,512}$/.test(value) && !['.', '..'].includes(value);
+}
+
+async function read(table, key) {
+  if (!safeId(key)) throw problem('This assignment is missing a valid reference.');
+  const {db, fs} = client;
+  return (await fs.getDocFromServer(fs.doc(db, table, key))).data();
+}
+
+async function search(table, key, value) {
+  const {db, fs} = client;
+  const query = fs.query(fs.collection(db, table), fs.where(key, '==', value));
+  const snapshot = await fs.getDocsFromServer(query);
+  return snapshot.docs.map(doc => ({...doc.data(), id:doc.id}));
+}
+
+async function candidate() {
+  const rows = await search('candidates', 'electionType', election.electionType);
+  const known = rows.filter(row => {
+    const name = String(row.candidateName ?? row.name ?? '').trim().replace(/\s+/g, ' ');
+    return /^(?:(?:gov|dr)\.? *|governor )?dauda lawal$/i.test(name);
+  });
+  if (!known.length) {
+    return {...election, candidateId:defaultId, registrationCandidateId:defaultId, candidateName:candidateTitle};
+  }
+  const matches = known.filter(active);
+  if (matches.length !== 1) throw problem('A single active gubernatorial record for Gov. Dauda Lawal is required.');
+  const c = matches[0];
+  return {...election, candidateId:c.candidateId ?? c.id, registrationCandidateId:c.id,
+    candidateName:c.candidateName ?? c.name};
+}
+
+function stateName(name) {
+  const short = name.replace(/\s+state$/i,'');
+  return /^(abuja|fct|abuja fct|fct abuja|federal capital territory( \(?fct\)?| abuja)?)$/i.test(short) ? 'FCT' : short;
+}
+function lgaName(name) {
+  return name.replace(/\s+(lga|local government area)$/i,'');
+}
+function wardName(name) {
+  return name.replace(/\s+ward$/i,'');
+}
+function sameName(a, b) {
+  const normal = name => String(name).normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return normal(a) === normal(b);
+}
+
+// Prove membership in the embedded national roster without uploading the directory.
+async function directoryAssignment(code) {
+  const encoder = new TextEncoder();
+  async function digest(value) {
+    const bytes = await crypto.subtle.digest('SHA-256',encoder.encode(value));
+    return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
+  }
+  const proof = [];
+  async function ascend(nodes, offset, levels) {
+    for (let level = 0; level < levels; level++) {
+      const parents = [];
+      for (let i = 0; i < nodes.length; i += 8) {
+        const group = nodes.slice(i,i+8);
+        while (group.length < 8) group.push(group.at(-1));
+        if (offset >= i && offset < i+8) {
+          proof.push(group.slice(0,offset-i).join(''),group.slice(offset-i+1).join(''));
+        }
+        parents.push(digest('B'+group.join('')));
+      }
+      nodes = await Promise.all(parents);
+      offset = Math.floor(offset/8);
+    }
+    return nodes[0];
+  }
+  const hashes = [];
+  let position = -1;
+  for (const local of area.lgas) {
+    for (const zone of local.wards) {
+      const key = [area.code,local.code,zone.id].join('/');
+      if (key === code) position = hashes.length;
+      hashes.push(digest('W'+[key,area.name,local.name,zone.name].join('~')));
+    }
+  }
+  const stateRoot = await ascend(await Promise.all(hashes),position,3);
+  const roots = JSON.parse($('stateRoots').textContent);
+  const stateIndex = roots.indexOf(stateRoot);
+  if (position < 0 || stateIndex < 0) throw problem('Refresh this page to reload the ward directory.');
+  await ascend(roots,stateIndex,2);
+  const key = 'INEC_'+wardKey(code);
+  const geo = {
+    state:area.name, stateCode:key.slice(0,7), lga:district.name, lgaCode:key.slice(0,10),
+    ward:selectedWard.name, wardCode:key, inecCode:code
+  };
+  return {proof,geo};
+}
+
+async function locate(code) {
+  const results = await Promise.all(['inecCode','code'].map(field => search('geographyWards',field,code)));
+  const rows = new Map(results.flat().map(record => [record.id,record]));
+  const key = 'INEC_'+wardKey(code);
+  if (!rows.has(key)) {
+    const record = await read('geographyWards',key);
+    if (record) rows.set(key,{...record,id:key});
+  }
+  if (!rows.size) return directoryAssignment(code);
+  if (rows.size !== 1) throw problem('More than one ward record has this code. Your details are still here.');
+  const w = rows.values().next().value;
+  const lgaCode = w.lgaCode ?? w.parentCode;
+  const l = await read('geographyLGAs',lgaCode);
+  const stateCode = l?.stateCode ?? l?.parentCode;
+  const s = await read('geographyStates',stateCode);
+  const geo = {
+    state:s?.name ?? s?.stateName, stateCode, lga:l?.name ?? l?.lgaName, lgaCode,
+    ward:w.name ?? w.wardName, wardCode:w.id, inecCode:code
+  };
+  const parts = code.split('/');
+  const valid = [s,l,w].every((item,i) => item && active(item) &&
+    (item.inecCode === undefined || item.inecCode === parts.slice(0,i+1).join('/')));
+  if (!valid || (w.stateCode ?? stateCode) !== stateCode ||
+      (w.parentCode ?? lgaCode) !== lgaCode || (l.parentCode ?? stateCode) !== stateCode ||
+      !sameName(stateName(String(geo.state)),stateName(area.name)) ||
+      !sameName(lgaName(String(geo.lga)),lgaName(district.name)) ||
+      !sameName(wardName(String(geo.ward)),wardName(selectedWard.name))) {
+    throw problem('The saved ward details differ from your selection. Check the ward code and try again.');
+  }
+  return {geo};
+}
+
+function wardKey(code) {
+  return code.replaceAll('/', '_');
+}
+
+function alreadyRegistered(code) {
+  return Object.assign(new Error('This ward is already registered for the gubernatorial election.'), {
+    code:'portal/ward-taken', wardCode:code
+  });
+}
+
+async function checkWard(code) {
+  const reservation = await read(reservations, wardKey(code));
+  if (reservation) throw alreadyRegistered(code);
+}
+
+function showDuplicate(code) {
+  taken.add(code);
+  markTaken(district);
+  ward.setAttribute('aria-invalid', 'true');
+  ward.setAttribute('aria-describedby', 'agentNotice');
+  notice('This ward is already registered for the gubernatorial election.');
+  const info = document.createElement('div');
+  info.textContent = code + ' · ' + selectedWard.name;
+  $('agentNotice').append(info);
+  const edit = document.createElement('a');
+  edit.href = '#wardSelect';
+  edit.textContent = 'Change ward';
+  edit.onclick = event => {
+    event.preventDefault();
+    ward.focus({preventScroll:true});
+    ward.scrollIntoView({block:'center'});
+  };
+  $('agentNotice').append(edit);
+  $('agentNotice').scrollIntoView({block:'nearest'});
+}
+
+async function saveAssignment(user) {
+  const {fs, db} = client;
+  const uid = user.uid;
+  const [account, agent] = await Promise.all([read('users', uid), read('electionAgents', uid)]);
+  if (account || agent) {
+    if (account && agent && active(account) && active(agent) &&
+        ['ward_linked_v1','ward_directory_v1'].includes(agent.registrationSource) && agent.uid === uid &&
+        agent.agentRole === 'ward_collation_agent' && agent.electionType === 'gubernatorial' &&
+        account.electionType === agent.electionType && account.candidateId === agent.candidateId &&
+        account.inecCode === agent.inecCode &&
+        agent.inecCode === selectedWard.code && agent.username === $('username').value.trim() &&
+        agent.fullName === $('fullName').value.trim() && agent.phone === $('phone').value.trim()) return;
+    await client.authSDK.signOut(client.auth);
+    email.readOnly = false;
+    password.disabled = false;
+
+    throw problem('This email already has an assignment. Sign in with the account you already have.');
+  }
+  const [{geo, proof}, election] = await Promise.all([locate(selectedWard.code), candidate()]);
+  const scope = {stateCode:geo.stateCode, lgaCode:geo.lgaCode,
+    wardCode:geo.wardCode};
+  const profile = {
+    uid, email:user.email, username:$('username').value.trim(),
+    phone:$('phone').value.trim(), fullName:$('fullName').value.trim(),
+    role:'agent', agentRole:'ward_collation_agent', agentRoleLabel:'Ward Collation Agent',
+    status:'active', active:true, registrationSource:proof ? 'ward_directory_v1' : 'ward_linked_v1',
+    createdBy:uid, createdAt:fs.serverTimestamp(), updatedAt:fs.serverTimestamp(),
+    ...election, inecCode:geo.inecCode, geography:geo, assignedScope:scope
+  };
+  // The reservation and the assignment must commit together, even on a simultaneous submission.
+  const batch = fs.writeBatch(db);
+  const code = profile.inecCode;
+  batch.set(fs.doc(db,reservations,wardKey(code)), {code, lga:code.slice(0,5)});
+  batch.set(fs.doc(db,'users',uid), proof ? {...profile,directoryProof:proof} : profile);
+  batch.set(fs.doc(db,'electionAgents',uid), profile);
+  batch.set(fs.doc(db,'lgaWardContacts',uid), {
+    ...scope, fullName:profile.fullName, phone:profile.phone,
+    candidateId:election.candidateId, electionType:election.electionType
+  });
+  const delay = setTimeout(() => {
+    notice('Waiting for Firebase to confirm your assignment. Keep this page open and check your connection.', 'info');
+  }, 10000);
+  try {
+    await batch.commit();
+  } catch (error) {
+    if (['permission-denied','already-exists','aborted'].includes(error.code)) {
+      // Distinguish another completed registration from a general permission error.
+      await checkWard(code);
+    }
+    throw error;
+  } finally {
+    clearTimeout(delay);
+  }
+}
+
+async function clear() {
+  if (client?.auth.currentUser) await client.authSDK.signOut(client.auth);
+
+  email.readOnly = false;
+  password.disabled = false;
+  form.reset();
+  choose(state);
+}
+
+$('clearBtn').onclick = async event => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  update();
+  try { await clear(); }
+  finally { busy = false; update(); }
+};
+
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (busy || submit.disabled || !selectedWard) return;
+  busy = true;
+  update();
+  notice('Checking your account and ward…','info');
+  try {
+    if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
+    const {auth, authSDK} = await connect();
+    // Check the full ward code before creating a Firebase login.
+    if (!auth.currentUser) await checkWard(selectedWard.code);
+    if (!auth.currentUser) {
+      const address = email.value.trim().toLowerCase();
+      try {
+        await authSDK.createUserWithEmailAndPassword(auth,address,password.value);
+      } catch (error) {
+        if (error.code !== 'auth/email-already-in-use') throw error;
+        // Only the owner of the original login can complete an interrupted registration.
+        await authSDK.signInWithEmailAndPassword(auth,address,password.value);
+      }
+      password.value = '';
+      password.disabled = true;
+      email.readOnly = true;
+    }
+    const selected = selectedWard.code + ' · ' + selectedWard.name;
+    await saveAssignment(auth.currentUser);
+    taken.add(selectedWard.code);
+    await clear();
+    notice('Your ward collation account is active for ' + selected + '.', 'success');
+    const link = document.createElement('a');
+    link.href = './index.html?role=ward_collation_agent';
+    link.textContent = 'Sign in to THE EYES';
+    $('agentNotice').append(link);
+  } catch (error) {
+    if (error.code === 'portal/ward-taken') {
+      showDuplicate(error.wardCode);
+      return;
+    }
+    const errors = {
+      'auth/invalid-email':'Check your email address.',
+      'auth/operation-not-allowed':'Email and password registration is unavailable.',
+      'auth/weak-password':'Choose a stronger password.',
+      'auth/invalid-credential':'Check the email and original password you entered.',
+      'auth/wrong-password':'Check your original password.',
+      'auth/too-many-requests':'Please wait a few minutes before trying again.',
+      'permission-denied':'Firebase could not confirm the ward assignment. Your details are still here.',
+      'resource-exhausted':'Firebase is busy. Please try again later.'
+    };
+    const reason = error.code === 'portal/assignment' ? error.message :
+      errors[error.code] || 'We could not confirm registration. Check your connection and try again.';
+    notice(reason + (client?.auth.currentUser ? ' Your login is saved. Retry here with the same account.' : ''));
+  } finally {
+    busy = false;
+    update();
+    $('agentNotice').scrollIntoView({block:'nearest'});
+  }
+};
+form.reset();
+choose(state);
+</script>
+<!-- Ward names and codes from the supplied THE EYES polling unit directory. -->
+<script type="application/json" id="geo-Zamfara">{"name":"Zamfara","code":"36","lgas":[{"id":"Anka","name":"Anka","code":"01","wards":[{"id":"01","name":"BAGEGA"},{"id":"02","name":"BARAYAR-ZAKI"},{"id":"03","name":"DAN GALADIMA"},{"id":"04","name":"GALADIMA"},{"id":"05","name":"MAGAJI"},{"id":"06","name":"MATSERI"},{"id":"07","name":"SABON BIRINI"},{"id":"08","name":"WARAMU"},{"id":"09","name":"WUYA"},{"id":"10","name":"YAR'SABAYA"}]},{"id":"Bakura","name":"Bakura","code":"02","wards":[{"id":"01","name":"BAKURA"},{"id":"02","name":"BIRNIN TUDU"},{"id":"07","name":"DAKKO"},{"id":"03","name":"DAMRI"},{"id":"05","name":"DAN MANAU"},{"id":"04","name":"DANKADU"},{"id":"08","name":"NASARAWA"},{"id":"09","name":"RINI"},{"id":"10","name":"YAR GEDA"},{"id":"06","name":"YAR KUFOJI"}]},{"id":"Birnin Magaji","name":"Birnin Magaji","code":"03","wards":[{"id":"01","name":"BIRNIN MAGAJI"},{"id":"02","name":"DANFAMI SABON BIRINI"},{"id":"03","name":"GORA"},{"id":"04","name":"GUSAMI GARI"},{"id":"05","name":"GUSAMI HAYI"},{"id":"06","name":"KIYAWA"},{"id":"07","name":"MODOMAWA EAST"},{"id":"08","name":"MODOMAWA WEST"},{"id":"09","name":"NASARAWA GODAL EAST"},{"id":"10","name":"NASARAWA GODAL WEST"}]},{"id":"Bukkuyum","name":"Bukkuyum","code":"04","wards":[{"id":"01","name":"ADABKA"},{"id":"02","name":"BUKKUYUM"},{"id":"03","name":"GWASHI"},{"id":"04","name":"KYARAM"},{"id":"05","name":"MASAMA"},{"id":"06","name":"NASARAWA"},{"id":"07","name":"RUWAN JEMA"},{"id":"08","name":"YASHI"},{"id":"09","name":"ZARUMMAI"},{"id":"10","name":"ZAUMA"}]},{"id":"Bungudu","name":"Bungudu","code":"05","wards":[{"id":"01","name":"BINGI NORTH"},{"id":"02","name":"BINGI SOUTH"},{"id":"03","name":"BUNGUDU"},{"id":"04","name":"FURFURI/KWAI-KWAI"},{"id":"05","name":"GADA / KARAKKAI"},{"id":"07","name":"KWATARKWASHI"},{"id":"06","name":"NAHUCE"},{"id":"08","name":"RAWAYYA/ BELA"},{"id":"09","name":"SAMAWA"},{"id":"10","name":"SANKALAWA"},{"id":"11","name":"TOFA"}]},{"id":"Gummi","name":"Gummi","code":"06","wards":[{"id":"01","name":"BARDOKI"},{"id":"02","name":"BIRNIN MAGAJI"},{"id":"03","name":"BIRNIN TUDU"},{"id":"04","name":"FALALE"},{"id":"05","name":"FELFELDU / GAMO"},{"id":"06","name":"GAYARI"},{"id":"07","name":"GYALANGE"},{"id":"08","name":"ILLELAR AWAL"},{"id":"09","name":"MAGAJIN GARI"},{"id":"10","name":"SHIYAR RAFI"},{"id":"11","name":"UBANDAWAKI"}]},{"id":"Gusau","name":"Gusau","code":"07","wards":[{"id":"01","name":"GALADIMA"},{"id":"03","name":"MADA"},{"id":"02","name":"MADAWAKI"},{"id":"04","name":"MAGAMI"},{"id":"05","name":"MAYANA"},{"id":"06","name":"RIJIYA"},{"id":"07","name":"RUWAN BORE"},{"id":"08","name":"SABON GARI"},{"id":"09","name":"TUDUN WADA"},{"id":"10","name":"WANKE"},{"id":"11","name":"WONAKA"}]},{"id":"Kaura Namoda","name":"Kaura Namoda","code":"08","wards":[{"id":"01","name":"BANGA"},{"id":"02","name":"DAN - ISA"},{"id":"03","name":"GABAKE"},{"id":"04","name":"GALADIMA DAN GALADIMA"},{"id":"05","name":"KAGARA"},{"id":"06","name":"KUNGURKI"},{"id":"07","name":"KURYA MADARO"},{"id":"08","name":"KYAM BARAWA"},{"id":"10","name":"S/BAURA/S/MAFARA"},{"id":"09","name":"SAKAJIKI"},{"id":"11","name":"YANKABA"}]},{"id":"Maradun","name":"Maradun","code":"09","wards":[{"id":"01","name":"BIRNIN KAYA / DOSARA"},{"id":"02","name":"DAMAGA / DAMAGIWA"},{"id":"03","name":"FARU / MAGAMI"},{"id":"05","name":"GIDAN GOGA"},{"id":"04","name":"GORA"},{"id":"06","name":"JANBAKO"},{"id":"07","name":"KAYA"},{"id":"08","name":"MARADUN NORTH"},{"id":"09","name":"MARADUN SOUTH"},{"id":"10","name":"TSIBIRI"}]},{"id":"Maru","name":"Maru","code":"10","wards":[{"id":"01","name":"BINDIN"},{"id":"02","name":"BINGI"},{"id":"03","name":"DAN GULBI"},{"id":"04","name":"DAN KURMI"},{"id":"05","name":"DAN SADAU"},{"id":"06","name":"KANOMA"},{"id":"07","name":"KUYAN BANA"},{"id":"08","name":"MARU"},{"id":"09","name":"MAYANCHI"},{"id":"10","name":"RUWAN DORAWA"}]},{"id":"Shinkafi","name":"Shinkafi","code":"11","wards":[{"id":"01","name":"BADARAWA"},{"id":"02","name":"BIRNIN YARO"},{"id":"03","name":"GALADI"},{"id":"04","name":"JANGERU"},{"id":"05","name":"KATURU"},{"id":"07","name":"KURYA"},{"id":"06","name":"KWARE"},{"id":"10","name":"SHANAWA"},{"id":"08","name":"SHINKAFI NORTH"},{"id":"09","name":"SHINKAFI SOUTH"}]},{"id":"Talata Mafara","name":"Talata Mafara","code":"12","wards":[{"id":"01","name":"GARBADU"},{"id":"02","name":"GWARAM"},{"id":"03","name":"JANGEBE"},{"id":"04","name":"KAGARA"},{"id":"05","name":"MORAI"},{"id":"06","name":"RUWAN BORE"},{"id":"07","name":"RUWAN GIZO"},{"id":"08","name":"SAUNA R/ GORA"},{"id":"09","name":"SHIYAR GALADIMA"},{"id":"10","name":"SHIYAR KAYAYE/MATUSGI"},{"id":"11","name":"TAKE TSABA/MAKERA"}]},{"id":"Tsafe","name":"Tsafe","code":"13","wards":[{"id":"11","name":"BILBIS"},{"id":"09","name":"CHEDIYA"},{"id":"05","name":"DANJIBGA/KUNCHIN - KALGO"},{"id":"06","name":"DAUKI"},{"id":"07","name":"KETA/KIZARA"},{"id":"01","name":"KWAREN GANUWA"},{"id":"08","name":"TSAFE"},{"id":"02","name":"YAN KUZO \"B\""},{"id":"10","name":"YAN WAREN DAJI"},{"id":"03","name":"YANDOTON DAJI"},{"id":"04","name":"YANKUZO \"A\""}]},{"id":"Zurmi","name":"Zurmi","code":"14","wards":[{"id":"01","name":"BOKO"},{"id":"02","name":"DAURAN / BIRNIN-TSABA"},{"id":"03","name":"DOLE"},{"id":"04","name":"GALADIMA/YANRUWA"},{"id":"05","name":"KANWA"},{"id":"08","name":"KUTURU/MAYASA"},{"id":"06","name":"KWASHBAWA"},{"id":"07","name":"MASHEM"},{"id":"09","name":"RUKUDAWA"},{"id":"10","name":"YAN BUKI/ DUTSI"},{"id":"11","name":"ZURMI"}]}]}</script>
+</body>
+</html>
