@@ -2,6 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="form-action 'none'; base-uri 'none'; object-src 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <script>
+    // Remove fields left in the address by earlier sign-in pages.
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      const address = new URL(location.href);
+      const fields = ['username', 'email', 'password'];
+      if (fields.some(key => address.searchParams.has(key))) {
+        for (const key of fields) address.searchParams.delete(key);
+        history.replaceState(history.state, '', address);
+      }
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b5138" />
   <title>THE EYES | Election Monitoring & Reporting System</title>
@@ -166,23 +179,25 @@
         <h2>Sign in</h2>
       </div>
 
-      <form id="loginForm">
+      <form id="loginForm" method="post">
         <div class="field">
           <label for="username">Username</label>
-          <div class="input-wrap"><span class="field-icon">♙</span><input id="username" name="username" type="text" autocomplete="username" placeholder="Enter your assigned username" required /></div>
+          <div class="input-wrap"><span class="field-icon">♙</span><input id="username" type="text" autocomplete="username" placeholder="Enter your assigned username" required /></div>
         </div>
         <div class="field">
           <label for="email">Email address</label>
-          <div class="input-wrap"><span class="field-icon">✉</span><input id="email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required /></div>
+          <div class="input-wrap"><span class="field-icon">✉</span><input id="email" type="email" autocomplete="email" placeholder="name@example.com" required /></div>
         </div>
         <div class="field">
           <label for="password">Password</label>
-          <div class="input-wrap"><span class="field-icon">♙</span><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          <div class="input-wrap"><span class="field-icon">♙</span><input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
             <button class="password-toggle" type="button" id="togglePassword" aria-label="Show password">Show</button>
           </div>
         </div>
 
-        <button class="login-btn" id="loginButton" type="submit">Sign in securely&nbsp; →</button>
+        <button class="login-btn" id="loginButton" type="submit" disabled>Connecting…</button>
+        <button type="button" id="resetPassword" disabled>Forgot password?</button>
+        <noscript>Enable JavaScript to sign in.</noscript>
         <div id="status" class="status" role="status" aria-live="polite"></div>
       </form>
 
@@ -223,6 +238,20 @@
           eyeLogo.click();
         }
       });
+    })();
+  </script>
+
+  <script>
+    // Keep the form on this page even if a Firebase module cannot load.
+    (() => {
+      const form = document.getElementById('loginForm');
+      form.addEventListener('submit', event => event.preventDefault());
+      const pending = setTimeout(() => {
+        const status = document.getElementById('status');
+        status.className = 'status show error';
+        status.textContent = 'Sign-in is taking longer than expected. Check your connection and reload if the button stays on Connecting.';
+      }, 12000);
+      form.addEventListener('signin-ready', () => clearTimeout(pending), {once:true});
     })();
   </script>
 
@@ -381,13 +410,15 @@
     const signInPage = document.getElementById('signInPage');
     let signingIn = false;
     let resetting = false;
+    statusBox.className = 'status';
+    statusBox.textContent = '';
     const resetButton = document.getElementById('resetPassword');
-    resetButton.addEventListener('click', async () => {
+    resetButton?.addEventListener('click', async () => {
       if (signingIn || resetting) return;
       emailInput.value = emailInput.value.trim().toLowerCase();
       if (!emailInput.reportValidity()) return;
       resetting = true;
-      resetButton.disabled = true;
+      if (resetButton) resetButton.disabled = true;
       loginButton.disabled = true;
       const sent = 'If this email has an account, check its inbox and spam folder for a password reset link.';
       try {
@@ -399,7 +430,7 @@
         else showStatus('We couldn’t request a reset link. Check your connection and email address, then try again.');
       } finally {
         resetting = false;
-        resetButton.disabled = false;
+        if (resetButton) resetButton.disabled = false;
         loginButton.disabled = false;
         statusBox.scrollIntoView({block:'nearest'});
       }
@@ -466,7 +497,7 @@
       event.preventDefault();
       if (signingIn || resetting) return;
       signingIn = true;
-      resetButton.disabled = true;
+      if (resetButton) resetButton.disabled = true;
       statusBox.className = "status";
       loginButton.disabled = true;
       loginButton.textContent = "Signing in…";
@@ -514,6 +545,12 @@
           message = "Too many unsuccessful attempts. Please wait and try again later.";
         } else if (error?.code === "auth/network-request-failed") {
           message = "Network connection problem. Check your internet and try again.";
+        } else if (error?.code === "permission-denied") {
+          message = "Your account could not access its assignment. Check that the agent account is active.";
+        } else if (error?.code === "unavailable") {
+          message = "The assignment service is unavailable. Check your connection and try again.";
+        } else if (error?.code === "auth/web-storage-unsupported") {
+          message = "Enable site storage in your browser to stay signed in when the dashboard opens.";
         } else if (error?.code === "auth/operation-not-allowed") {
           message = "Email/password sign-in is not enabled in Firebase Authentication.";
         }
@@ -523,9 +560,14 @@
         loginButton.textContent = "Sign in securely  →";
       } finally {
         signingIn = false;
-        resetButton.disabled = false;
+        if (resetButton) resetButton.disabled = false;
       }
     });
+
+    form.dispatchEvent(new Event('signin-ready'));
+    loginButton.disabled = false;
+    loginButton.textContent = 'Sign in securely  →';
+    if (resetButton) resetButton.disabled = false;
   </script>
 </body>
 </html>
