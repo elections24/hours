@@ -1992,14 +1992,14 @@ service cloud.firestore {
     }
 
     // This is the fixed JSON field order used by watchUploads and saveItem.
-    function matchesResultKey(d, id) {
+    function matchesUnitKey(d, id, slot) {
       let key = '[{"agentUid":"' + d.agentUid + '"'
         + ',"electionType":"' + d.electionType + '"'
         + ',"candidateId":"' + d.candidateId + '"'
         + ',"stateCode":"' + d.stateCode + '"'
         + ',"lgaCode":"' + d.lgaCode + '"'
         + ',"wardCode":"' + d.wardCode + '"'
-        + ',"pollingUnitCode":"' + d.pollingUnitCode + '"' + '},"ec8a-form"]';
+        + ',"pollingUnitCode":"' + d.pollingUnitCode + '"' + '},"' + slot + '"]';
       return id == 'pu-' + hashing.sha256(key).toHexString().lower();
     }
 
@@ -2008,7 +2008,7 @@ service cloud.firestore {
       function validUnitResult(d) {
         return [d.formType, d.reportType, d.status, d.createdAt]
             == ['EC8A-Polling-Unit', 'successful_election', 'submitted', request.time]
-          && assignmentMatches(d) && matchesResultKey(d, id)
+          && assignmentMatches(d) && matchesUnitKey(d, id, 'ec8a-form')
           && validCountSheet(d.partyResults, d.ballotAccounting);
       }
 
@@ -2036,9 +2036,69 @@ service cloud.firestore {
 
     match /evidenceUploads/{id} {
 
+      // Direct uploads from the Zamfara gubernatorial polling-unit dashboard.
+      // Validate the media reference. Only server receipts attest provider ownership.
+      function directUnitMedia(d, slot) {
+        let video = slot[2] == 'video';
+        let pdf = d.cloudinaryFormat == 'pdf';
+        let publicId = d.cloudinaryPublicId;
+        let fmt = d.cloudinaryFormat;
+        return d.cloudinaryResourceType == slot[2]
+          && publicId is string && publicId.size() <= 255
+          && publicId.matches('(the-eyes/election-evidence/)?[A-Za-z0-9_-]+')
+          && !publicId.matches('(.*/)?eyes_.*')
+          && d.fileName is string && d.fileName.size() > 0 && d.fileName.size() <= 512
+          && d.fileSize is int && d.fileSize > 0
+          && d.fileSize <= 104857600
+          && ((video && d.fileSize <= 50000000 && d.fileType.matches('video/[A-Za-z0-9.+_-]+')
+                && fmt in ['mp4','mov','webm','3gp','3g2','m4v','avi','mkv','mpeg','ogv'])
+            || (!video && pdf && slot[0].matches('.*duplicate')
+                && d.fileType in ['application/pdf','application/octet-stream',''])
+            || (!video && d.fileType.matches('image/[A-Za-z0-9.+_-]+')
+                && fmt in ['jpg','jpeg','png','webp','heic','heif','avif','gif','bmp','tiff']))
+          && d.cloudinaryUrl.matches('https://res[.]cloudinary[.]com/hjdnytcb/'
+            + slot[2] + '/upload/v[0-9]+/' + publicId + '[.]' + fmt);
+      }
+
+      function directUnitEvidence(d) {
+        let agent = agentData(request.auth.uid);
+        let geo = agent.geography;
+        let slots = {
+          'successful_ec8a_photo': ['ec8a','successful_election','image'],
+          'successful_ec8a_duplicate': ['duplicate','successful_election','image'],
+          'successful_election_video': ['video','successful_election','video'],
+          'over_voting_ec40g_pu_photo': ['ov-ec8a','over_voting','image'],
+          'over_voting_ec8a_duplicate': ['ov-duplicate','over_voting','image'],
+          'over_voting_video': ['ov-video','over_voting','video'],
+          'violence_ec40g_photo': ['violence-ec40g','violence','image'],
+          'violence_ec40g_duplicate': ['violence-duplicate','violence','image'],
+          'violence_video': ['violence-video','violence','video']
+        };
+        let slot = slots.get(d.get('evidenceType',''), []);
+        return d.electionType == 'gubernatorial'
+          && agent.get('inecCode','').matches('36/[0-9]{2}/[0-9]{2}/[0-9]{3}')
+          && geo.state.lower() in ['zamfara','zamfara state']
+          && [d.candidateName, d.electionName, d.fullName, d.email.lower()]
+            == [agent.candidateName, agent.electionName, agent.fullName, agent.email.lower()]
+          && [d.state, d.lga, d.ward, d.pollingUnit] == [geo.state, geo.lga, geo.ward, geo.pollingUnit]
+          && [d.geography.state, d.geography.lga, d.geography.ward, d.geography.pollingUnit]
+            == [geo.state, geo.lga, geo.ward, geo.pollingUnit]
+          && d.keys().hasOnly([
+            'agentUid','userId','role','agentRole','fullName','email','candidateId','candidateName',
+            'electionType','electionName','geography','stateCode','lgaCode','wardCode','pollingUnitCode',
+            'state','lga','ward','pollingUnit','createdAt','status','evidenceType','reportType',
+            'fileName','fileType','fileSize','cloudinaryPublicId','cloudinaryResourceType',
+            'cloudinaryUrl','cloudinaryFormat'
+          ])
+          && slot.size() == 3 && d.reportType == slot[1] && d.createdAt == request.time
+          && matchesUnitKey(d, id, slot[0]) && directUnitMedia(d, slot);
+      }
+
       function validEvidence(d) {
         return (d.agentRole == 'polling_unit_agent' && assignmentMatches(d)
-            && isEvidenceUploadUrl(d.cloudinaryUrl) && verifiedUpload(d))
+            && ((d.cloudinaryPublicId.matches('eyes_[a-f0-9]{64}')
+                && isEvidenceUploadUrl(d.cloudinaryUrl) && verifiedUpload(d))
+              || directUnitEvidence(d)))
           || (d.agentRole == 'ward_collation_agent' && canWardAgentUploadEvidence(d))
           || (d.agentRole == 'local_government_collation_agent' && canLgaAgentUploadEvidence(d));
       }
