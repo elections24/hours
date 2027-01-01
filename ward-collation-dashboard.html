@@ -451,7 +451,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 <div class="formgrid">
 <div class="field"><label for="wardEc8bElectionType">Election type</label><input id="wardEc8bElectionType" name="electionType" type="text" readonly placeholder="Loaded from agent assignment"></div>
 <div class="field"><label for="wardEc8bDocumentName">Document name</label><input id="wardEc8bDocumentName" name="documentName" type="text" value="Ward EC8B Form" readonly></div>
-<div class="field full"><label for="wardEc8bFile">EC8B photograph</label><input id="wardEc8bFile" name="evidence" type="file" accept="image/*,video/*" required><small class="muted">Select a photograph of the completed EC8B form.</small></div>
+<div class="field full"><label for="wardEc8bFile">EC8B photograph</label><input id="wardEc8bFile" name="evidence" type="file" accept="image/*" required><small class="muted">Choose the completed EC8B here. For an EC40G documenting violence, use Upload → Violence → Upload Form EC40G.</small></div>
 </div>
 <div class="file-preview" id="wardEc8bPreview"><div class="file-meta" id="wardEc8bFileMeta"></div><div id="wardEc8bPreviewContent"></div></div>
 <div class="notice" id="wardEc8bTemplateNotice" role="status" aria-live="polite"></div><div class="form-actions"><button class="btn" data-draft-submit data-draft-key="successful/ec8b" type="submit">Upload EC8B evidence</button><button class="btn secondary" type="reset">Clear form</button></div>
@@ -483,7 +483,7 @@ header.agent-header{position:sticky;top:0;z-index:60}
 <div class="formgrid">
 <div class="field"><label for="wardEc8bDuplicateElection">Election type</label><input id="wardEc8bDuplicateElection" name="electionType" type="text" readonly placeholder="Loaded from agent assignment"></div>
 <div class="field"><label for="wardEc8bDuplicateDocument">Document name</label><input id="wardEc8bDuplicateDocument" name="documentName" type="text" value="Ward EC8B Duplicate Copy" readonly></div>
-<div class="field full"><label for="wardEc8bDuplicateFile">Duplicate EC8B copy</label><input id="wardEc8bDuplicateFile" name="evidence" type="file" accept="image/*,video/*" required><small class="muted">Select a photograph or PDF of the duplicate EC8B copy.</small></div>
+<div class="field full"><label for="wardEc8bDuplicateFile">Duplicate EC8B copy</label><input id="wardEc8bDuplicateFile" name="evidence" type="file" accept="image/*,application/pdf,.pdf" required><small class="muted">Select a photograph or PDF of the duplicate EC8B copy.</small></div>
 </div>
 <div class="file-preview" id="wardEc8bDuplicatePreview"><div class="file-meta" id="wardEc8bDuplicateFileMeta"></div><div id="wardEc8bDuplicatePreviewContent"></div></div>
 <div class="notice" id="wardEc8bDuplicateNotice" role="status" aria-live="polite"></div><div class="form-actions"><button class="btn" data-draft-submit data-draft-key="successful/duplicate" type="submit">Upload Duplicate EC8B</button><button class="btn secondary" type="reset">Clear form</button></div>
@@ -756,7 +756,7 @@ function slots(role){
   if(!form)throw Error('Unsupported agent role.');
   const groups=[['successful',form,'Successful · Form '+form.toUpperCase()],['successful','duplicate','Successful · Duplicate copy'],['successful','video','Successful · Video'],['violence','ec40g','Violence · Form EC40G'],['violence','duplicate','Violence · Duplicate copy'],['violence','video','Violence · Video'],['expose','original','Expose · Original copy'],['expose',role==='ward'?'fake':'altered','Expose · Altered copy']];
   const wardTypes=['WARD_EC8B','WARD_EC8B_DUPLICATE','WARD_SUCCESSFUL_VIDEO','WARD_VIOLENCE_EC40G','WARD_VIOLENCE_DUPLICATE','WARD_VIOLENCE_VIDEO','WARD_EXPOSE_ORIGINAL','WARD_EXPOSE_ALTERED_COPY'];
-  const result=groups.map(([group,action,label],i)=>({key:group+'/'+action,group,action,label,type:role==='ward'?wardTypes[i]:null,flexVideo:role==='ward'&&group==='successful'&&['duplicate',form].includes(action),template:role==='ward'&&group==='successful'&&action===form,video:action==='video',pdf:action!=='video'&&!(role==='ward'&&i<=1)}));
+  const result=groups.map(([group,action,label],i)=>({key:group+'/'+action,group,action,label,type:role==='ward'?wardTypes[i]:null,flexVideo:role==='ward'&&group==='successful'&&['duplicate',form].includes(action),template:role==='ward'&&group==='successful'&&action===form,video:action==='video',pdf:action!=='video'&&!(role==='ward'&&i===0)}));
   if(role==='ward')result.push({key:'violence/eform',group:'violence',action:'eform',label:'Violence · E-Form document',storageRoute:true,pdf:true,office:true});
   return result;
 }
@@ -1653,6 +1653,10 @@ async function saveWardRecord(ref,record){
     const prior=(await getDocFromServer(ref).catch(()=>null))?.data();
     const fields=['agentUid','createdBy','stateCode','lgaCode','wardCode','candidateId','electionType','documentType','recordType','status'];
     if(!prior || !fields.filter(k=>k in record).every(k=>prior[k]===record[k]))throw error;
+    if (record.cloudinaryUrl && (prior.cloudinaryUrl !== record.cloudinaryUrl ||
+        prior.cloudinaryPublicId !== record.cloudinaryPublicId)) {
+      throw Error('This form already has a different file on record. The earlier submission was kept.');
+    }
   }
 }
 function beginWardDirectory(){
@@ -2316,6 +2320,13 @@ function renderWardLossTemplateContext(){
 function attachWardLossPreview(inputId,previewId,metaId,contentId,allowPdf=false){
   const input=$(inputId),preview=$(previewId),meta=$(metaId),content=$(contentId);if(!input||!preview||!meta||!content)return;
   let objectUrl='';
+  input.form.addEventListener('reset', ()=>{
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl='';
+    content.replaceChildren();
+    preview.classList.remove('show');
+    meta.textContent='';
+  });
   input.addEventListener('change',()=>{
     if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl='';content.replaceChildren();
     const file=input.files?.[0];if(!file){preview.classList.remove('show');meta.textContent='';return;}
@@ -2465,32 +2476,33 @@ async function uploadFingerprint(file) {
   return 'chunks-'+await hash(new TextEncoder().encode(parts.join('')));
 }
 
-function validateWardEvidenceFile(file) {
-  if (!file) return;
-  if (!file.size) throw Error('The selected file is empty. Choose another file.');
-  if (file.size > WARD_EVIDENCE_MAX_BYTES && !file.type.startsWith('video/')) throw Error('The selected file exceeds the 100 MB upload limit.');
-  if (!(file.type.startsWith('image/') || file.type.startsWith('video/'))) {
-    throw Error('Only photographs and videos are accepted in this evidence section.');
+function wardSheetFile(file, duplicate) {
+  if (!file?.size) throw Error('Select a non-empty file.');
+  if (file.size > WARD_EVIDENCE_MAX_BYTES) throw Error('Choose a file up to 100 MB.');
+  if (file.type.startsWith('image/')) return file;
+  if (duplicate && file.type === 'application/pdf') return file;
+  if (duplicate && (!file.type || file.type === 'application/octet-stream') && /[.]pdf$/i.test(file.name)) {
+    return new File([file], file.name, {type:'application/pdf', lastModified:file.lastModified});
   }
+  throw Error(duplicate ? 'Choose an image or PDF of the duplicate copy.' : 'Choose a photograph of the EC8B form.');
 }
 
-async function uploadWardEvidenceToCloudinary(file, onProgress) {
+async function uploadWardEvidenceToCloudinary(file) {
   const body = new FormData();
   body.append('file', file);
   body.append('upload_preset', CLOUDINARY_PRESET);
   body.append('folder', 'the-eyes/ward-evidence-of-loss');
-  // /auto/upload lets Cloudinary identify image versus video from the uploaded asset.
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/auto/upload`, {
-    method: 'POST', body
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, {
+    method: 'POST', body, signal:AbortSignal.timeout(300000)
   });
   let result = {};
   try { result = await response.json(); } catch {}
   if (!response.ok) throw Error(result.error?.message || `Cloudinary upload failed (${response.status}).`);
-  if (!result.secure_url || !result.public_id || !['image','video'].includes(result.resource_type)) {
+  if (!result.secure_url || !result.public_id || result.resource_type !== 'image') {
     throw Error('Cloudinary did not return a valid secure media reference.');
   }
   const url = new URL(result.secure_url);
-  if (url.protocol !== 'https:' || url.hostname !== 'res.cloudinary.com' || !url.pathname.startsWith(`/${CLOUDINARY_CLOUD}/`)) {
+  if (url.protocol !== 'https:' || url.hostname !== 'res.cloudinary.com' || !url.pathname.startsWith(`/${CLOUDINARY_CLOUD}/image/upload/`)) {
     throw Error('Cloudinary returned an unexpected media URL.');
   }
   return result;
@@ -2508,22 +2520,37 @@ function bindWardEvidenceForm(formId, config) {
   if (!form) return;
   const fileInput = form.elements.evidence;
   const submit = form.querySelector('button[type="submit"]');
+  const reset = form.querySelector('[type="reset"]');
+  const duplicate = config.documentType === 'WARD_EC8B_DUPLICATE';
   let busy = false;
+  let transfer;
+  function clearSelection() {
+    transfer = null;
+    const status = form.querySelector('[role="status"]');
+    status.textContent = '';
+    status.className = 'notice';
+  }
+  fileInput.addEventListener('change', clearSelection);
+  form.addEventListener('reset', clearSelection);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy || wardFlag(config.documentType)) return;
-    let file = fileInput?.files?.[0] || null;
     try {
-      if (config.fileRequired && !file) throw Error('Please select the required photograph or video.');
-      validateWardEvidenceFile(file);
+      const selection = fileInput.files[0];
+      const file = wardSheetFile(selection, duplicate);
       const scope = wardEvidenceScope();
-      busy = true; submit.disabled = true; fileInput.disabled = true;
-      let media = null;
-      if (file) {
-        if(file.type.startsWith('video/'))file=await prepareAgentVideo(file,msg=>setWardEvidenceStatus(form,msg),()=>auth.currentUser?.uid===scope.agentUid);
-        if(auth.currentUser?.uid!==scope.agentUid)throw Error('Your account has changed.');
-        setWardEvidenceStatus(form, 'Uploading media…');
-        media = await uploadWardEvidenceToCloudinary(file);
+      const identity = ec8bAssignment();
+      busy = submit.disabled = fileInput.disabled = reset.disabled = true;
+      const id = await fixedId([identity,config.documentType]);
+      // A failed Firestore write can be retried without sending the file twice.
+      if (transfer?.id !== id || transfer.selection !== selection) {
+        setWardEvidenceStatus(form, 'Uploading file…');
+        const result = await uploadWardEvidenceToCloudinary(file);
+        transfer = {id, selection, result};
+      }
+      const media = transfer.result;
+      if (JSON.stringify(ec8bAssignment()) !== JSON.stringify(identity)) {
+        throw Error('The assignment changed. Sign in with the original ward account.');
       }
       setWardEvidenceStatus(form, 'Saving submission…');
       const payload = {
@@ -2535,34 +2562,35 @@ function bindWardEvidenceForm(formId, config) {
         documentReference: String(form.elements.documentReference?.value || '').trim(),
         formDate: String(form.elements.formDate?.value || ''),
         description: '',
-        fileName: file?.name || '', fileType: file?.type || '', fileSize: file?.size || 0,
-        cloudinaryUrl: media?.secure_url || '',
-        cloudinaryPublicId: media?.public_id || '',
-        cloudinaryResourceType: media?.resource_type || '',
-        cloudinaryFormat: media?.format || '',
-        status: 'submitted',
-        uploadProvider: media ? 'cloudinary' : 'none',
+        fileName:file.name, fileType:file.type, fileSize:file.size,
+        cloudinaryUrl:media.secure_url, cloudinaryPublicId:media.public_id,
+        cloudinaryResourceType:media.resource_type, cloudinaryFormat:media.format || '',
+        status:'submitted', uploadProvider:'cloudinary',
         createdAt: serverTimestamp(), updatedAt: serverTimestamp()
       };
       // Create a new independent record; never write into ec8aResults/evidenceUploads.
-      const ref=doc(db,WARD_EVIDENCE_COLLECTION,await fixedId([ec8bAssignment(),config.documentType]));
+      const ref=doc(db,WARD_EVIDENCE_COLLECTION,id);
       await saveWardRecord(ref,payload);
       wardConfirmed(config.documentType);
-      setWardEvidenceStatus(form,'Submitted successfully.');
       form.reset();
-      form.querySelector('.file-preview')?.classList.remove('show');
+      setWardEvidenceStatus(form,'Submitted successfully.');
     } catch (error) {
-      console.error('Ward Evidence of Loss submission failed:', error);
-      setWardEvidenceStatus(form, `Submission failed: ${error.code || error.message || 'Please try again.'}`, true);
+      const message = error.code === 'permission-denied'
+        ? 'Firestore could not save this file for your ward. Check your assignment and try again, or save a draft.'
+        : error.name === 'TimeoutError' ? 'The upload timed out. Check your connection and retry.'
+        : error.message || 'The upload failed. Try again or save a draft.';
+      setWardEvidenceStatus(form, message, true);
     } finally {
-      busy = false; submit.disabled = Boolean(wardFlag(config.documentType));fileInput.disabled=submit.disabled;
+      busy = false;
+      reset.disabled = false;
+      fileInput.disabled = submit.disabled = Boolean(wardFlag(config.documentType));
     }
   });
 }
 
 bindWardEvidenceForm('wardEc8bEvidenceTemplate', {
   documentType: 'WARD_EC8B', evidenceCategory: 'ec8b_evidence_of_loss',
-  documentName: 'Ward EC8B Form', fileRequired: true
+  documentName: 'Ward EC8B Form'
 });
 const sheetParties = 'A AA AAC ADC ADP APC APGA APM APP BP LP NNPP NRM PDP PRP SDP YPP ZLP'.split(' ');
 const sheetColumns = [
@@ -2717,7 +2745,7 @@ manualForm.addEventListener('submit',async event=>{
 });
 bindWardEvidenceForm('wardEc8bDuplicateTemplate', {
   documentType: 'WARD_EC8B_DUPLICATE', evidenceCategory: 'ec8b_duplicate_evidence',
-  documentName: 'Ward EC8B Duplicate Copy', fileRequired: true
+  documentName: 'Ward EC8B Duplicate Copy'
 });
 
 // Ward EC8B uses the same Cloudinary account and preset as the polling-unit EC8A.
@@ -2947,7 +2975,8 @@ async function registerWardMedia(target, record, identity) {
     let prior;
     try { prior = (await getDocFromServer(target)).data(); } catch { throw err; }
     if (!prior || prior.submissionId !== target.id || prior.documentType !== documentType ||
-        prior.status !== 'submitted' || !prior.cloudinaryUrl ||
+        prior.status !== 'submitted' || prior.cloudinaryUrl !== record.cloudinaryUrl ||
+        prior.cloudinaryPublicId !== record.cloudinaryPublicId ||
         !Object.entries(identity).every(([field, value]) => prior[field] === value)) throw err;
   }
 }

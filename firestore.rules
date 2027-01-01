@@ -337,6 +337,83 @@ service cloud.firestore {
           profile.get('electionType', fallback.get('electionType', '')));
     }
 
+    // Match the dashboard and encrypted draft queue's single document per assignment and form.
+    function wardUploadKey(d, id) {
+      let scope = '[{"agentUid":"' + d.agentUid + '"'
+        + ',"stateCode":"' + d.stateCode + '"'
+        + ',"lgaCode":"' + d.lgaCode + '"'
+        + ',"wardCode":"' + d.wardCode + '"'
+        + ',"electionType":"' + d.electionType + '"'
+        + ',"candidateId":"' + d.candidateId + '"},"' + d.documentType + '"]';
+      let prefix = d.recordType == 'ward_media_evidence' ? 'media-' : '';
+      return id == prefix + hashing.sha256(scope).toHexString().lower();
+    }
+
+    function wardFileMatches(d) {
+      let asset = d.cloudinaryPublicId;
+      let kind = d.cloudinaryResourceType;
+      let fmt = d.cloudinaryFormat;
+      let ec8b = d.recordType == 'ward_evidence_of_loss';
+      return asset is string && asset.size() <= 255
+        && asset.matches('(the-eyes/ward-evidence-of-loss/|botas-photo/ward-evidence/)?[A-Za-z0-9_-]+')
+        && !asset.matches('(.*/)?eyes_.*')
+        && d.fileName is string && d.fileName.size() <= 512 && wardEvidenceHasText(d.fileName)
+        && d.fileSize is int && d.fileSize > 0 && d.fileSize <= 104857600
+        && ((kind == 'image' && d.fileType.matches('image/[A-Za-z0-9.+_-]+')
+              && fmt in ['jpg','jpeg','png','webp','heic','heif','avif','gif','bmp','tiff'])
+          || (kind == 'image' && fmt == 'pdf' && d.fileType == 'application/pdf'
+              && (!ec8b || d.documentType == 'WARD_EC8B_DUPLICATE'))
+          || (kind == 'video' && d.fileType.matches('video/[A-Za-z0-9.+_-]+')
+              && d.fileSize <= 50000000
+              && fmt in ['mp4','mov','webm','3gp','3g2','m4v','avi','mkv','mpeg','ogv']))
+        && d.cloudinaryUrl.matches('https://res[.]cloudinary[.]com/hjdnytcb/'
+          + kind + '/upload/v[0-9]+/' + asset + '[.]' + fmt);
+    }
+
+
+    function directWardUpload(d, id) {
+      let uid = request.auth.uid;
+      let p = agentData(uid);
+      let g = p.geography;
+      let account = userData(uid);
+      return [p.uid, p.active, p.status, p.electionType] == [uid, true, 'active', 'gubernatorial']
+        && p.agentRole in ['ward_collation_agent','ward_collation']
+        && g.state.lower() in ['zamfara','zamfara state']
+        && p.inecCode.matches('36/[0-9]{2}/[0-9]{2}')
+        && account.active == true && account.status == 'active'
+        && [d.agentUid,d.createdBy,d.userId] == [uid,uid,uid]
+        && [d.role,d.agentRole] == ['ward_collation_agent','ward_collation_agent']
+        && wardEvidenceHasText(g.stateCode) && wardEvidenceHasText(g.lgaCode)
+        && wardEvidenceHasText(g.wardCode) && wardEvidenceHasText(p.candidateId)
+        && [d.stateCode,d.lgaCode,d.wardCode] == [g.stateCode,g.lgaCode,g.wardCode]
+        && [d.state,d.lga,d.ward] == [g.state,g.lga,g.ward]
+        && [d.electionType,d.candidateId,d.electionName] == [p.electionType,p.candidateId,p.electionName]
+        && d.fullName == account.fullName && d.createdByName == account.fullName
+        && d.uploadProvider == 'cloudinary' && d.createdAt == request.time
+        && d.documentName is string && d.status == 'submitted'
+        && wardUploadKey(d,id) && wardFileMatches(d);
+    }
+
+    // Use the compact assignment check for current profiles. Older accounts
+    // may split geography and role fields between the user and agent documents.
+    function verifiedWardAssignment(d, uid) {
+      let p = hasAgentDoc(uid) ? agentData(uid) : {};
+      let g = p.get('geography',{});
+      let complete = g.keys().hasAll(['stateCode','lgaCode','wardCode'])
+        && p.keys().hasAll(['agentRole','candidateId','electionType']);
+      return complete ? completeWardAssignment(d,p,g) : matchesWardEvidenceAssignment(d,uid);
+    }
+
+    function completeWardAssignment(d, p, g) {
+      return p.active && p.status == 'active'
+        && p.agentRole in ['ward_collation_agent','ward_collation']
+        && [d.stateCode,d.lgaCode,d.wardCode,d.candidateId,d.electionType]
+          == [g.stateCode,g.lgaCode,g.wardCode,p.candidateId,p.electionType]
+        && wardEvidenceHasText(g.stateCode) && wardEvidenceHasText(g.lgaCode)
+        && wardEvidenceHasText(g.wardCode) && wardEvidenceHasText(p.candidateId)
+        && wardEvidenceHasText(p.electionType);
+    }
+
     function canCreateWardEvidenceOfLoss(data) {
       return signedIn()
         && data.recordType == 'ward_evidence_of_loss'
@@ -346,7 +423,7 @@ service cloud.firestore {
         && data.role == 'ward_collation_agent'
         && data.agentRole == 'ward_collation_agent'
         && hasUserDoc(request.auth.uid)
-        && matchesWardEvidenceAssignment(data, request.auth.uid)
+        && verifiedWardAssignment(data,request.auth.uid)
         && data.documentType in [
           'WARD_EC8B',
           'WARD_EC8B_EFORM',
@@ -2260,10 +2337,8 @@ service cloud.firestore {
           );
       }
 
-      allow create: if signedIn()
-        && request.resource.data.recordType == 'ward_media_evidence'
-        && hasUserDoc(request.auth.uid)
-        && request.resource.data.keys().hasOnly([
+      function wardMediaFields(d) {
+        return d.keys().hasOnly([
           'recordType', 'documentType', 'outcome',
           'evidenceCategory', 'submissionId', 'status',
           'createdAt', 'uploadProvider', 'documentName',
@@ -2274,38 +2349,74 @@ service cloud.firestore {
           'fileName', 'fileType', 'fileSize',
           'cloudinaryUrl', 'cloudinaryPublicId',
           'cloudinaryResourceType', 'cloudinaryFormat'
-        ])
-        && id.matches('media-[0-9a-f]{64}')
-        && request.resource.data.submissionId == id
-        && request.resource.data.agentUid == request.auth.uid
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.role == 'ward_collation_agent'
-        && request.resource.data.agentRole == 'ward_collation_agent'
-        && manualFormAssignment(request.resource.data, request.auth.uid, true)
-        && request.resource.data.status == 'submitted'
-        && request.resource.data.uploadProvider == 'cloudinary'
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.fileSize is int
-        && request.resource.data.fileSize > 0
-        && request.resource.data.fileSize <= 104857600
-        && wardEvidenceHasText(request.resource.data.fileName)
-        && validWardMediaType(request.resource.data)
-        && wardEvidenceHasText(request.resource.data.cloudinaryPublicId)
-        && verifiedUpload(request.resource.data)
-        && request.resource.data.cloudinaryUrl.matches(
-          'https://res[.]cloudinary[.]com/hjdnytcb/'
-          + request.resource.data.cloudinaryResourceType
-          + '/upload/.+'
-        );
+        ]);
+      }
 
-      allow create: if canRegisterManualForm(request.resource.data);
+      function directWardSheet(d) {
+        return d.recordType == 'ward_evidence_of_loss'
+          && ((d.documentType == 'WARD_EC8B' && d.evidenceCategory == 'ec8b_evidence_of_loss')
+            || (d.documentType == 'WARD_EC8B_DUPLICATE' && d.evidenceCategory == 'ec8b_duplicate_evidence'))
+          && d.updatedAt == request.time && d.description is string
+          && d.keys().hasOnly([
+            'agentUid','userId','createdBy','createdByName','fullName','role','agentRole',
+            'stateCode','lgaCode','wardCode','state','lga','ward','electionType','electionName',
+            'candidateId','recordType','documentType','evidenceCategory','documentName',
+            'documentReference','formDate','description','fileName','fileType','fileSize',
+            'cloudinaryUrl','cloudinaryPublicId','cloudinaryResourceType','cloudinaryFormat',
+            'status','uploadProvider','createdAt','updatedAt'
+          ]);
+      }
 
-      allow create: if (
-        request.resource.data.documentType != 'WARD_EC8B_EFORM'
-        || !('schemaVersion' in request.resource.data)
-      )
-      && canCreateWardEvidenceOfLoss(request.resource.data);
+      function verifiedWardMedia(d) {
+        return signedIn() && d.recordType == 'ward_media_evidence'
+          && hasUserDoc(request.auth.uid)
+          && id.matches('media-[0-9a-f]{64}')
+          && d.submissionId == id
+          && d.agentUid == request.auth.uid
+          && d.createdBy == request.auth.uid
+          && d.userId == request.auth.uid
+          && d.role == 'ward_collation_agent'
+          && d.agentRole == 'ward_collation_agent'
+          && d.cloudinaryPublicId.matches('eyes_[a-f0-9]{64}')
+          && verifiedWardAssignment(d, request.auth.uid)
+          && d.status == 'submitted'
+          && d.uploadProvider == 'cloudinary'
+          && d.createdAt == request.time
+          && d.fileSize is int
+          && d.fileSize > 0
+          && d.fileSize <= 104857600
+          && wardEvidenceHasText(d.fileName)
+          && validWardMediaType(d)
+          && wardEvidenceHasText(d.cloudinaryPublicId)
+          && verifiedUpload(d)
+          && d.cloudinaryUrl.matches(
+            'https://res[.]cloudinary[.]com/hjdnytcb/'
+            + d.cloudinaryResourceType
+            + '/upload/.+'
+          );
+      }
+
+      // Server-issued media stays on the receipt path. Direct uploads are limited
+      // to the Zamfara governor's ward assignments, including encrypted draft sync.
+      function wardSubmission(d) {
+        let media = d.recordType == 'ward_media_evidence';
+        let direct = d.get('electionType','') == 'gubernatorial'
+          && d.documentType != 'WARD_EC8B_EFORM'
+          && !d.get('cloudinaryPublicId','').matches('eyes_[a-f0-9]{64}');
+        return (media && wardMediaFields(d) && (
+            (direct && d.submissionId == id && validWardMediaType(d) && directWardUpload(d, id))
+            || (!direct && verifiedWardMedia(d))))
+          || (!media && direct && directWardSheet(d) && directWardUpload(d, id))
+          || (!media && !direct && legacyWardSheet(d));
+      }
+
+      function legacyWardSheet(d) {
+        let manual = d.documentType == 'WARD_EC8B_EFORM' && 'schemaVersion' in d;
+        return (manual && canRegisterManualForm(d))
+          || (!manual && canCreateWardEvidenceOfLoss(d));
+      }
+
+      allow create: if request.auth != null && wardSubmission(request.resource.data);
 
       allow read: if signedIn() && !isRegionalRoomOfficer()
         && (
