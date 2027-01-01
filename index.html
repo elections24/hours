@@ -401,6 +401,10 @@
     }
 
     function dedicatedRoom(role,profile){
+      if (role === 'state_situation_room_officer' && profile.electionType === 'gubernatorial' &&
+          profile.inecCode === '36' && profile.geography?.inecCode === '36') {
+        return 'gubernatorial-state-situation-room-dashboard.html';
+      }
       if (role === 'lga_situation_room_officer' && profile.electionType === 'gubernatorial' &&
           /^36[/](0[1-9]|1[0-4])$/.test(profile.inecCode) && profile.geography?.inecCode === profile.inecCode) {
         return 'gubernatorial-lga-situation-room-dashboard.html';

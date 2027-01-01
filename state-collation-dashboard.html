@@ -1966,7 +1966,8 @@ onAuthStateChanged(auth,async u=>{$('topName').textContent='';resetDrafts();
     if(session!==stateSession || auth.currentUser?.uid!==u.uid)return;
     renderAll();
     showSessionView('appView');watchBackupInbox();watchRegional(); $('stateUploadButton').disabled=false;
-    const canSendSupport = assignment.electionType === 'presidential';
+    const canSendSupport = assignment.electionType === 'presidential' ||
+      (assignment.electionType === 'gubernatorial' && stateNumber() === '36');
     supportToggle.disabled = !canSendSupport;
     supportToggle.hidden = !canSendSupport;
   }catch(err){

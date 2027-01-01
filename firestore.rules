@@ -1743,11 +1743,47 @@ service cloud.firestore {
     }
 
 
-    // Direct presidential State Situation Room registration.
+    // Each election has independent state officer reservations.
+    function zamfaraRoom(p) {
+      return p.get('agentRole','') == 'state_situation_room_officer'
+        && p.get('electionType','') == 'gubernatorial'
+        && p.get('geography',{}).get('state','').lower() in ['zamfara','zamfara state'];
+    }
+
+    function stateRoomElection(p) {
+      return p.electionType == 'gubernatorial'
+        ? zamfaraRoom(p) && p.inecCode == '36' && p.electionName == 'Gubernatorial Election'
+          && (zamfaraPreset(p) || zamfaraCandidate(p))
+        : (puPresetCandidate(p) || puCandidate(p));
+    }
+
+    function stateRoomReservation(p) {
+      let table = p.electionType == 'gubernatorial'
+        ? 'gubernatorialStateOfficerOccupancy' : 'stateOfficerOccupancy';
+      let slot = /databases/$(database)/documents/$(table)/$(p.inecCode);
+      return !exists(slot) && getAfter(slot).data == {'code':p.inecCode};
+    }
+
+    function adminRoomClaim(uid,p) {
+      return wardRegistrar() && p.inecCode == '36' && p.geography.inecCode == '36'
+        && p.geography.stateCode == p.assignedScope.stateCode
+        && stateLocation(p.geography) && stateRoomReservation(p)
+        && getAfter(userPath(uid)).data == getAfter(agentPath(uid)).data;
+    }
+
+    match /gubernatorialStateOfficerOccupancy/{code} {
+      function newStateOfficer(uid) {
+        let p = getAfter(agentPath(uid)).data;
+        return puNewOwner(uid) && zamfaraRoom(p) && p.inecCode == code;
+      }
+      allow get: if code == '36';
+      allow create: if signedIn() && code == '36' && request.resource.data == {'code':'36'}
+        && (wardRegistrar() || newStateOfficer(request.auth.uid));
+    }
+
     // A single batch must create the two identical profiles and the state marker.
     function validStateOfficer(uid, p) {
       let g = p.geography;
-      let slot = /databases/$(database)/documents/stateOfficerOccupancy/$(p.inecCode);
       return p.keys().hasOnly(['uid','email','username','fullName','phone','role','agentRole',
           'agentRoleLabel','active','status','createdAt','createdBy','updatedAt',
           'registrationSource','registrationCandidateId','electionType','electionName',
@@ -1760,14 +1796,13 @@ service cloud.firestore {
         && p.active == true && p.status == 'active'
         && p.createdAt == request.time && p.updatedAt == request.time
         && p.registrationSource == 'room_state_direct_v1'
-        && p.electionType == 'presidential'
+        && p.electionType in ['presidential','gubernatorial']
         && puId(p.registrationCandidateId) && puId(p.candidateId)
         && g.keys().hasOnly(['state','stateCode','inecCode'])
         && puId(g.stateCode) && g.inecCode == p.inecCode
         && p.inecCode.matches('(0[1-9]|[12][0-9]|3[0-7])')
         && p.assignedScope == {'scopeLevel':'state','stateCode':g.stateCode}
-        && stateLocation(g)
-        && !exists(slot) && getAfter(slot).data == {'code':p.inecCode}
+        && stateLocation(g) && stateRoomReservation(p)
         && p == getAfter(userPath(uid)).data;
     }
 
@@ -1776,6 +1811,7 @@ service cloud.firestore {
       allow create: if signedIn() && puNewOwner(request.auth.uid)
         && code.matches('(0[1-9]|[12][0-9]|3[0-7])')
         && request.resource.data == {'code':code}
+        && getAfter(agentPath(request.auth.uid)).data.electionType == 'presidential'
         && getAfter(agentPath(request.auth.uid)).data.agentRole == 'state_situation_room_officer'
         && getAfter(agentPath(request.auth.uid)).data.inecCode == code;
     }
@@ -1783,7 +1819,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow create: if request.resource.data.get('agentRole','') == 'state_situation_room_officer'
         ? (puNewOwner(uid) && request.resource.data == getAfter(agentPath(uid)).data
-          && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data)))
+          && stateRoomElection(request.resource.data))
         : false;
     }
     match /electionAgents/{uid} {
@@ -1855,7 +1891,8 @@ service cloud.firestore {
       allow read: if isSuperAdmin()
         || (signedIn() && request.auth.uid == uid);
 
-      allow create: if isSuperAdmin() && (!reservedOfficer(request.resource.data)
+      allow create: if isSuperAdmin() && (!zamfaraRoom(request.resource.data) || adminRoomClaim(uid,request.resource.data))
+        && (!reservedOfficer(request.resource.data)
         || (getAfter(agentPath(uid)).data == request.resource.data
           && officerClaim(request.resource.data)));
       allow update, delete: if isSuperAdmin();
@@ -1866,6 +1903,7 @@ service cloud.firestore {
         || (signedIn() && request.auth.uid == uid);
 
       allow create: if isSuperAdmin()
+        && (!zamfaraRoom(request.resource.data) || adminRoomClaim(uid,request.resource.data))
         && (!reservedOfficer(request.resource.data)
           || (wardRegistrar() && getAfter(userPath(uid)).data == request.resource.data
             && officerClaim(request.resource.data)))
@@ -1881,7 +1919,8 @@ service cloud.firestore {
         (request.resource.data.geography.inecCode == request.resource.data.inecCode
           && puClaim(request.resource.data)));
       allow update: if isSuperAdmin() && (
-        (!reservedOfficer(resource.data) && !reservedOfficer(request.resource.data)) ||
+        (!reservedOfficer(resource.data) && !reservedOfficer(request.resource.data)
+          && !zamfaraRoom(resource.data) && !zamfaraRoom(request.resource.data)) ||
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['agentRole','role','electionType','geography','assignedScope','inecCode','candidateId'])) && (
         (!presidentialNational(resource.data) && !presidentialNational(request.resource.data)) ||
@@ -2024,7 +2063,22 @@ service cloud.firestore {
             && officerLocation(g)));
     }
 
+    function zamfaraRoomRead(p,d) {
+      let g = p.get('geography',{});
+      return zamfaraRoom(p) && p.inecCode == '36' && g.inecCode == '36'
+        && g.stateCode == p.assignedScope.stateCode && activeStateRoom(p)
+        && d.electionType == 'gubernatorial' && d.candidateId == p.candidateId
+        && (d.stateCode == g.stateCode || (d.stateCode == 'INEC_36'
+          && verifiedStateKey(g.stateCode,d.stateCode)));
+    }
+
     function regionalRoomRead(d) {
+      let p = stateRoomProfile();
+      return p.get('electionType','') == 'gubernatorial'
+        ? zamfaraRoomRead(p,d) : presidentialRegionalRead(d);
+    }
+
+    function presidentialRegionalRead(d) {
       let p = stateRoomProfile();
 
       return isRegionalRoomOfficer()
@@ -2700,16 +2754,16 @@ service cloud.firestore {
       function ownLgaRequest() {
         let a = backupAssignment();
         let parts = id.split('~');
-        return backupScopeMatches(a,false) && a.get('agentRole',a.get('role','')) in
+        return a.get('agentRole',a.get('role','')) in
           ['local_government_collation_agent','local_government_collation','lga_collation_agent']
-          && parts.size() == 3 && parts[0] == request.auth.uid
+          && backupScopeMatches(a,false) && parts.size() == 3 && parts[0] == request.auth.uid
           && wardEvidenceFieldMatches(parts[1],wardEvidenceCode(a,'lgaCode',''))
           && parts[2].matches('[A-Za-z0-9]{20}');
       }
       function assignedStateAgent() {
         let a = backupAssignment();
-        return backupScopeMatches(a,true)
-          && a.get('agentRole',a.get('role','')).lower().matches('state[ _-]+collation([ _-]+agent)?');
+        return a.get('agentRole',a.get('role','')).lower().matches('state[ _-]+collation([ _-]+agent)?')
+          && backupScopeMatches(a,true);
       }
       allow get: if signedIn() && (ownLgaRequest() || assignedStateAgent());
       allow list: if signedIn() && assignedStateAgent();
@@ -3234,7 +3288,8 @@ service cloud.firestore {
         let p = stateRoomProfile();
         return regionalRoomRole() in ['state_collation_agent','state_collation']
           && activeStateRoom(p) && d.agentUid == request.auth.uid
-          && d.electionType == 'presidential' && d.electionType == p.get('electionType','')
+          && d.electionType == p.get('electionType','')
+          && (d.electionType == 'presidential' || (zamfaraStateAgent(p) && p.inecCode == '36'))
           && d.candidateId == p.candidateId
           && wardEvidenceFieldMatches(d.stateCode,wardEvidenceCode(p,'stateCode',''));
       }
@@ -3350,7 +3405,8 @@ service cloud.firestore {
     function pollingRoomRead(d) {
       let p = stateRoomProfile();
       return p.get('electionType','') == 'gubernatorial'
-        ? gubernatorialOfficerFeed(d)
+        ? (p.get('agentRole','') == 'state_situation_room_officer'
+            ? zamfaraRoomRead(p,d) : gubernatorialOfficerFeed(d))
         : (stateUnitFeed(d) || linkedUnitFeed(d) || regionalRoomRead(d) || nationalRoomRead(d));
     }
 
@@ -3367,17 +3423,18 @@ service cloud.firestore {
     }
 
     match /lgaBackupRequests/{state}/elections/{election}/candidates/{candidate}/requests/{roomRequest} {
-      allow read: if lgaOfficerFeed({
+      allow read: if election == 'presidential' && lgaOfficerFeed({
         'stateCode': state,
         'electionType': election,
         'candidateId': candidate,
         'lgaCode': resource.data.lgaCode
       });
-      allow read: if signedIn() && stateUnitFeed({
-        'stateCode': state,
-        'electionType': election,
-        'candidateId': candidate
-      });
+      allow read: if signedIn() && stateRequestAccess();
+      function stateRequestAccess() {
+        let key = {'stateCode':state,'electionType':election,'candidateId':candidate};
+        return election == 'gubernatorial'
+          ? zamfaraRoomRead(stateRoomProfile(),key) : stateUnitFeed(key);
+      }
     }
 
     match /ec8aResults/{roomRecord} {
