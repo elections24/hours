@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ 'sha256-3323srM5ERbhJpZnJSnh3UqRgLAjz01izRrSrvDNRHc='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://recaptcha.google.com/recaptcha/ https://*.firebaseapp.com blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ 'sha256-x52iMuGXTZiU+V9c/u4izpANvsFYvlmY7ipQnUZSKmM='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://recaptcha.google.com/recaptcha/ https://*.firebaseapp.com blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b5138">
 <title>THE EYES | Super Admin Dashboard</title>
@@ -742,7 +742,10 @@ $('agentForm').addEventListener('submit',async e=>{
    && sameName(stateName(String(geo.state || '').trim()), 'Zamfara');
  const reserveState = zamfaraState || (stateRoles.includes(agentRole) && electionType === 'presidential');
  const stateReservations = zamfaraState ? 'gubernatorialStateOccupancy' : 'stateOccupancy';
- const isLgaOfficer = agentRole==='lga_situation_room_officer' && electionType==='presidential';
+ const governorOfficer = agentRole === 'lga_situation_room_officer' && electionType === 'gubernatorial'
+   && sameName(stateName(String(geo.state || '').trim()), 'Zamfara');
+ const isLgaOfficer = governorOfficer || (agentRole === 'lga_situation_room_officer' && electionType === 'presidential');
+ const officerReservations = governorOfficer ? 'gubernatorialLgaOfficerOccupancy' : 'lgaOfficerOccupancy';
  const zamfaraLga = lgaRoles.includes(agentRole) && electionType === 'gubernatorial'
    && sameName(stateName(String(geo.state || '').trim()), 'Zamfara');
  const reserveLga = zamfaraLga || (lgaRoles.includes(agentRole) && electionType === 'presidential');
@@ -775,7 +778,7 @@ $('agentForm').addEventListener('submit',async e=>{
   if (isLgaOfficer) {
     geo.inecCode = await assignedLgaCode({geography:geo});
     if (!geo.inecCode) throw Error('Check the state and LGA against the registration directory.');
-    if (earlierOfficerCodes.has(geo.inecCode) || (await getDocFromServer(officerSlot(geo.inecCode))).exists()) {
+    if ((!governorOfficer && earlierOfficerCodes.has(geo.inecCode)) || (await getDocFromServer(doc(db,officerReservations,unitKey(geo.inecCode)))).exists()) {
       throw Error('This LGA already has a Situation Room Officer. ' + geo.inecCode);
     }
   }
@@ -819,7 +822,7 @@ $('agentForm').addEventListener('submit',async e=>{
   }
   if (isLgaOfficer) {
     profile.inecCode = geo.inecCode;
-    registration.set(officerSlot(geo.inecCode),{code:geo.inecCode});
+    registration.set(doc(db,officerReservations,unitKey(geo.inecCode)),{code:geo.inecCode});
   }
   if (reserveLga) {
     profile.inecCode = geo.inecCode;
@@ -851,7 +854,7 @@ $('agentForm').addEventListener('submit',async e=>{
         reservationTable = stateReservations;
         assignmentType = 'state or FCT';
       } else if (isLgaOfficer) {
-        reservationTable = 'lgaOfficerOccupancy';
+        reservationTable = officerReservations;
         assignmentType = 'LGA Situation Room';
       } else if (reserveLga) {
         reservationTable = lgaReservations;
