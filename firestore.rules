@@ -1416,7 +1416,7 @@ service cloud.firestore {
         : false;
     }
 
-    // Presidential State Collation Agent registration.
+    // State collation registration keeps each election’s reservations separate.
     function stateDirectoryName(code) {
       let names = {
         '01':'Abia', '02':'Adamawa', '03':'Akwa Ibom', '04':'Anambra',
@@ -1438,8 +1438,38 @@ service cloud.firestore {
         && p.get('electionType','presidential') == 'presidential';
     }
 
-    function stateClaim(code) {
-      let ref = /databases/$(database)/documents/stateOccupancy/$(code);
+    function zamfaraStateAgent(p) {
+      return p.get('agentRole','') in ['state_collation_agent','state_collation']
+        && p.get('electionType','') == 'gubernatorial'
+        && p.get('geography',{}).get('state','').lower() in ['zamfara','zamfara state'];
+    }
+
+    function reservedState(p) {
+      return presidentialState(p) || zamfaraStateAgent(p);
+    }
+
+    function stateElection(p) {
+      return p.electionType == 'gubernatorial'
+        ? p.inecCode == '36' && p.electionName == 'Gubernatorial Election'
+          && zamfaraStateAgent(p) && (zamfaraPreset(p) || zamfaraCandidate(p))
+        : (puPresetCandidate(p) || puCandidate(p));
+    }
+
+    match /gubernatorialStateOccupancy/{key} {
+      function claimingState(uid) {
+        let p = getAfter(agentPath(uid)).data;
+        return puNewOwner(uid) && zamfaraStateAgent(p) && p.inecCode == key;
+      }
+      allow get: if key == '36';
+      allow create: if signedIn() && key == '36' && request.resource.data == {'code':key}
+        && (wardRegistrar() || claimingState(request.auth.uid));
+    }
+
+    function stateClaim(p) {
+      let code = p.inecCode;
+      let table = p.get('electionType','presidential') == 'gubernatorial'
+        ? 'gubernatorialStateOccupancy' : 'stateOccupancy';
+      let ref = /databases/$(database)/documents/$(table)/$(code);
       return stateDirectoryName(code) != '' && !exists(ref) && getAfter(ref).data.code == code;
     }
 
@@ -1481,7 +1511,7 @@ service cloud.firestore {
         && p.uid == uid && p.createdBy == uid && p.email == request.auth.token.email
         && puField(p.username,80) && puField(p.phone,64) && puField(p.fullName,150)
         && p.role == 'agent' && p.agentRole == 'state_collation_agent'
-        && p.agentRoleLabel == 'State Collation Agent' && p.electionType == 'presidential'
+        && p.agentRoleLabel == 'State Collation Agent' && p.electionType in ['presidential','gubernatorial']
         && p.active == true && p.status == 'active'
         && p.createdAt == request.time && p.updatedAt == request.time
         && p.registrationSource == 'state_direct_v1'
@@ -1496,13 +1526,13 @@ service cloud.firestore {
       allow create: if request.resource.data.get('agentRole','') == 'state_collation_agent'
         ? (puNewOwner(uid)
           && request.resource.data == getAfter(agentPath(uid)).data
-          && (puPresetCandidate(request.resource.data) || puCandidate(request.resource.data)))
+          && stateElection(request.resource.data))
         : false;
     }
     match /electionAgents/{uid} {
       allow create: if request.resource.data.get('agentRole','') == 'state_collation_agent'
         ? (puNewOwner(uid)
-          && stateClaim(request.resource.data.inecCode)
+          && stateClaim(request.resource.data)
           && stateRegistrationValid(uid,request.resource.data))
         : false;
     }
@@ -1809,9 +1839,9 @@ service cloud.firestore {
           || (wardRegistrar() && getAfter(userPath(uid)).data == request.resource.data
             && officerClaim(request.resource.data)))
         && (!presidentialNational(request.resource.data) || wardRegistrar())
-        && (!presidentialState(request.resource.data)
+        && (!reservedState(request.resource.data)
         || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
-          && stateClaim(request.resource.data.inecCode))) && (!reservedLga(request.resource.data)
+          && stateClaim(request.resource.data))) && (!reservedLga(request.resource.data)
         || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
           && lgaClaim(request.resource.data))) && (!reservedWard(request.resource.data)
         || (wardRegistrar() && request.resource.data.geography.inecCode == request.resource.data.inecCode
@@ -1826,7 +1856,7 @@ service cloud.firestore {
         (!presidentialNational(resource.data) && !presidentialNational(request.resource.data)) ||
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['agentRole','role','electionType','geography','assignedScope','candidateId'])) && (
-        (!presidentialState(resource.data) && !presidentialState(request.resource.data)) ||
+        (!reservedState(resource.data) && !reservedState(request.resource.data)) ||
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['agentRole','electionType','geography','assignedScope','inecCode','stateCode'])) && (
         (!reservedLga(resource.data) && !reservedLga(request.resource.data)) ||
@@ -2758,12 +2788,31 @@ service cloud.firestore {
         && (wardEvidenceFieldMatches(d.stateCode,wardEvidenceCode(a,'stateCode',''))
           || (lgaFeed && a.get('registrationSource','') == 'state_direct_v1'
             && a.get('agentRole','') == 'state_collation_agent'
-            && a.get('electionType','') == 'presidential'
+            && (a.get('electionType','') == 'presidential'
+              || (a.get('electionType','') == 'gubernatorial' && a.inecCode == '36'))
             && a.inecCode == a.geography.inecCode
             && d.stateCode == 'INEC_' + a.inecCode))
         && wardEvidenceFieldMatches(d.electionType, a.get('electionType', ''))
         && wardEvidenceFieldMatches(d.candidateId, a.get('candidateId', ''));
     }
+
+    function directRegionalMedia(m, level) {
+      let asset = m.cloudinaryPublicId;
+      let prefix = 'https://res[.]cloudinary[.]com/hjdnytcb/'
+        + m.cloudinaryResourceType + '/upload/v[0-9]+/' + asset + '[.]';
+      return asset is string && asset.size() <= 255
+        && asset.matches('(botas-photo/' + level + '-evidence/)?[A-Za-z0-9_-]+')
+        && !asset.matches('(.*/)?eyes_.*')
+        && m.fileName is string && m.fileName.size() <= 512
+        && ((m.cloudinaryResourceType == 'video'
+            && m.fileType.matches('video/[A-Za-z0-9.+_-]+')
+            && m.cloudinaryUrl.matches(prefix + '(mp4|mov|webm|3gp|3g2|m4v|avi|mkv|mpeg|ogv)'))
+          || (m.cloudinaryResourceType == 'image'
+            && ((m.fileType == 'application/pdf' && m.cloudinaryUrl.matches(prefix + 'pdf'))
+              || (m.fileType.matches('image/[A-Za-z0-9.+_-]+')
+                && m.cloudinaryUrl.matches(prefix + '(jpg|jpeg|png|webp|heic|heif|avif|gif|bmp|tiff)')))));
+    }
+
 
     match /lgaEvidenceUploads/{id} {
 
@@ -2829,23 +2878,6 @@ service cloud.firestore {
         return id == hashing.sha256(scope).toHexString().lower();
       }
 
-      function directLgaMedia(m) {
-        let asset = m.cloudinaryPublicId;
-        let prefix = 'https://res[.]cloudinary[.]com/hjdnytcb/'
-          + m.cloudinaryResourceType + '/upload/v[0-9]+/' + asset + '[.]';
-        return asset is string && asset.size() <= 255
-          && asset.matches('(botas-photo/lga-evidence/)?[A-Za-z0-9_-]+')
-          && !asset.matches('(.*/)?eyes_.*')
-          && m.fileName is string && m.fileName.size() <= 512
-          && ((m.cloudinaryResourceType == 'video'
-              && m.fileType.matches('video/[A-Za-z0-9.+_-]+')
-              && m.cloudinaryUrl.matches(prefix + '(mp4|mov|webm|3gp|3g2|m4v|avi|mkv|mpeg|ogv)'))
-            || (m.cloudinaryResourceType == 'image'
-              && ((m.fileType == 'application/pdf' && m.cloudinaryUrl.matches(prefix + 'pdf'))
-                || (m.fileType.matches('image/[A-Za-z0-9.+_-]+')
-                  && m.cloudinaryUrl.matches(prefix + '(jpg|jpeg|png|webp|heic|heif|avif|gif|bmp|tiff)')))));
-      }
-
       function validMedia(d, direct) {
         let allowed = {
           'successful': ['ec8c', 'duplicate', 'video'],
@@ -2869,7 +2901,7 @@ service cloud.firestore {
             + d.media.cloudinaryResourceType + '/upload/.+'
           )
           && wardEvidenceHasText(d.media.cloudinaryPublicId)
-          && ((direct && directLgaMedia(d.media))
+          && ((direct && directRegionalMedia(d.media,'lga'))
             || (d.media.cloudinaryPublicId.matches('eyes_[a-f0-9]{64}') && verifiedUpload(d.media)))
           && wardEvidenceHasText(d.media.fileName)
           && d.media.fileType is string
@@ -2982,13 +3014,49 @@ service cloud.firestore {
         );
     }
 
+    function directStateAgent(uid) {
+      let a = get(agentPath(uid)).data;
+      return zamfaraStateAgent(a) && a.get('inecCode','') == '36'
+        && a.geography.inecCode == '36' && a.active == true && a.status == 'active';
+    }
+
     match /stateCollations/{id} {
+      function validStateRecord(d) {
+        let a = get(agentPath(request.auth.uid)).data;
+        let key = '["' + d.createdBy + '","' + d.stateCode + '","","'
+          + d.electionType + '","' + d.candidateId + '","final"]';
+        return id == hashing.sha256(key).toHexString().lower()
+          && d.keys().hasOnly(['recordType','createdBy','createdByName','createdAt',
+             'collationDate','reviewStatus','status','electionType','electionName',
+             'candidateId','candidateName','stateCode','state','sourceCounts',
+             'sourceLgaCollationIds','stateTotals','summary','discrepancies'])
+          && d.recordType == 'state_collation' && d.status == 'submitted'
+          && d.createdAt == request.time && d.createdByName is string
+          && d.electionName == a.electionName && d.candidateName == a.candidateName
+          && d.state == a.geography.state && d.collationDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && d.reviewStatus in ['reviewed','provisional','final']
+          && d.sourceCounts.keys().hasOnly(['lgas','wards'])
+          && d.sourceCounts.lgas is int && d.sourceCounts.lgas > 0 && d.sourceCounts.lgas <= 14
+          && d.sourceCounts.wards is int && d.sourceCounts.wards >= 0
+          && d.sourceLgaCollationIds is list && d.sourceLgaCollationIds.size() == d.sourceCounts.lgas
+          && d.stateTotals.keys().hasOnly(['validVotes','rejectedBallots'])
+          && d.stateTotals.validVotes is int && d.stateTotals.validVotes >= 0
+          && d.stateTotals.rejectedBallots is int && d.stateTotals.rejectedBallots >= 0
+          && wardEvidenceHasText(d.summary) && d.discrepancies is string;
+      }
+      allow create: if signedIn() && request.resource.data.createdBy == request.auth.uid
+        && directStateAgent(request.auth.uid)
+        && stateFeedAssignmentMatches(request.resource.data,request.auth.uid,false)
+        && validStateRecord(request.resource.data);
+
+      allow list: if signedIn() && ownRegionalUpload(resource.data, false);
       allow read: if !isRegionalRoomOfficer()
         && signedIn()
         && nationalPresidentialRead(resource.data, request.auth.uid);
     }
 
     match /stateEvidenceUploads/{id} {
+      allow list: if signedIn() && ownRegionalUpload(resource.data, false);
 
       allow read: if !isRegionalRoomOfficer()
         && signedIn()
@@ -3020,7 +3088,14 @@ service cloud.firestore {
           && d.form.entries.size() > 0;
       }
 
-      function validMedia(d) {
+      function stateUploadSlot(d) {
+        let key = '{"stateCode":"' + d.stateCode + '","electionType":"' + d.electionType
+          + '","candidateId":"' + d.candidateId + '","createdBy":"' + d.createdBy
+          + '","category":"' + d.category + '","action":"' + d.action + '"}';
+        return id == hashing.sha256(key).toHexString().lower();
+      }
+
+      function validMedia(d, direct) {
         let allowed = {
           'successful': ['ec8d', 'duplicate', 'video'],
           'violence': ['ec40g', 'duplicate', 'video'],
@@ -3043,7 +3118,8 @@ service cloud.firestore {
             + d.media.cloudinaryResourceType + '/upload/.+'
           )
           && wardEvidenceHasText(d.media.cloudinaryPublicId)
-          && verifiedUpload(d.media)
+          && ((direct && directRegionalMedia(d.media,'state'))
+            || (d.media.cloudinaryPublicId.matches('eyes_[a-f0-9]{64}') && verifiedUpload(d.media)))
           && wardEvidenceHasText(d.media.fileName)
           && d.media.fileType is string
           && (
@@ -3059,6 +3135,11 @@ service cloud.firestore {
           && d.media.fileSize <= 104857600;
       }
 
+      function validStateEvidence(d) {
+        let direct = d.electionType == 'gubernatorial' && directStateAgent(request.auth.uid);
+        return (!direct || stateUploadSlot(d)) && (validEntry(d) || validMedia(d, direct));
+      }
+
       allow create: if ownsStateUpload(request.resource.data)
         && id.matches('[0-9a-f]{64}')
         && request.resource.data.keys().hasOnly([
@@ -3067,10 +3148,7 @@ service cloud.firestore {
           'form', 'media'
         ])
         && request.resource.data.createdAt == request.time
-        && (
-          validEntry(request.resource.data)
-          || validMedia(request.resource.data)
-        );
+        && validStateEvidence(request.resource.data);
 
       allow get: if !isRegionalRoomOfficer()
         && ownsStateUpload(resource.data);
@@ -3432,16 +3510,6 @@ service cloud.firestore {
             : role is string
               && role.lower().matches('state[ _-]+collation([ _-]+agent)?')
         );
-    }
-
-    match /stateEvidenceUploads/{id} {
-      allow list: if signedIn()
-        && ownRegionalUpload(resource.data, false);
-    }
-
-    match /stateCollations/{id} {
-      allow list: if signedIn()
-        && ownRegionalUpload(resource.data, false);
     }
 
     // ==========================================

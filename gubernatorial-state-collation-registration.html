@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ 'sha256-ceHeD1Vx5nLmGOa/Ydoc9hn/O81x8kA0P23jjqvyXqo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://recaptcha.google.com/recaptcha/ https://*.firebaseapp.com blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5138">
+<title>Gov. Dauda Lawal | Gubernatorial State Collation Agent Registration | THE EYES</title>
+<style>
+:root {
+  --green: #0b5138;
+  --ink: #17382d;
+  --muted: #51695e;
+  --line: #d9e5de;
+  --gold: #e6b740;
+  font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: #f2f7f4; min-height: 100vh }
+h1,h2,p { margin: 0 }
+h1 { font-size: clamp(1.55rem, 4vw, 2rem); letter-spacing: -.04em; line-height: 1.2 }
+h2 { font-size: 1.1rem; letter-spacing: -.02em; line-height: 1.3; padding-left: 12px; border-left: 3px solid #d4a22c; margin-bottom: 18px }
+p { font-size: .91rem; color: var(--muted); margin-top: 8px }
+.brand { display: flex; align-items: center; gap: 13px; text-align: left }
+.brand b { display: block; letter-spacing: .15em; font-size: 1.18rem; font-weight: 850 }
+.brand small { display: block; text-wrap: balance; font-size: .76rem; opacity: .9 }
+.mark { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 15px; background: var(--green); flex: none }
+.mark::before, .mark::after { content: ""; grid-area: 1 / 1 }
+.mark::before { width: 23px; height: 23px; border: 2px solid #fff; border-radius: 80% 0; transform: rotate(45deg) }
+.mark::after { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--gold); box-sizing: border-box; background: radial-gradient(circle,#fff 3px,transparent 3.5px) }
+.panel { background: white; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 40px #1233220a }
+header { color: white; background: var(--green) }
+.bar, main { width: min(900px, 100%); margin: auto; padding-inline: 24px }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 82px }
+.bar .mark { background: #ffffff0f; border: 1px solid #ffffff33 }
+main { padding-block: 32px 50px }
+#agentForm { margin-top: 22px; padding: 0 clamp(18px, 4vw, 32px) }
+fieldset { padding: 0; border: 0; margin: 0; min-width: 0 }
+.section { padding: 26px 0; border-bottom: 1px solid #e3ebe6 }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 22px }
+.election { display: grid; grid-template-columns: 1fr 2fr; gap: 14px 22px; margin: 0 }
+.election dt { color: var(--muted); font-size: .84rem; font-weight: 600 }
+.election dd { color: var(--green); font-size: 1rem; font-weight: 700; margin: 4px 0 0; overflow-wrap: anywhere }
+label { display: block; min-width: 0; font-weight: 650; font-size: .88rem }
+input,select,button { font: inherit }
+input,select { display: block; margin-top: 7px; width: 100%; min-width: 0; min-height: 47px; font-size: 1rem;
+  background: white; border: 1px solid #c2d3c9; border-radius: 9px; padding: 10px 12px; font-weight: 400; color: var(--ink) }
+select { text-overflow: ellipsis }
+select:disabled { background: #f4f7f5; color: #577065; opacity: 1 }
+input:focus, select:focus { border-color: #147954; outline: 3px solid #d6eee3 }
+button { min-height: 46px; padding: 10px 20px; border-radius: 10px; border: 1px solid transparent; font-weight: 700; font-size: .94rem; cursor: pointer }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+button:disabled { cursor: default; opacity: .62 }
+.primary { color: white; background: var(--green) }
+.primary:enabled:hover { background: #126747 }
+.secondary { color: var(--green); background: #eff5f1; border-color: #d4e2d9 }
+.secondary:hover { background: #e2eee7 }
+.actions { display: flex; gap: 12px; padding-block: 22px }
+.notice { font-size: .92rem; color: #963c24; background: #fff2e9; padding: 13px 15px; border-radius: 10px; margin-top: 18px; overflow-wrap: anywhere }
+.notice:empty { display: none }
+.notice.success { color: var(--green); background: #e1f4e9 }
+.notice.success a { display: block; width: fit-content; margin-top: 8px; padding: 10px 0; color: inherit; font-weight: 700 }
+.notice.info { background: #eef4f8; color: #2c5066 }
+#stateSelect { background: #f5f9f7; font-weight: 600 }
+.notice.error div { margin-top: 4px; font-size: .88rem; font-variant-numeric: tabular-nums }
+.notice.error a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-weight: 700 }
+#agentPassword::placeholder { font-size: .9rem }
+@media (max-width: 620px) {
+  main,.bar { padding-inline: 14px }
+  .bar { min-height: 70px }
+  .bar .brand small { display: none }
+  .bar .mark { width: 44px; height: 44px; border-radius: 12px }
+  main { padding-block: 24px }
+  .grid, .election { grid-template-columns: minmax(0,1fr); gap: 15px }
+  .section { padding: 21px 0 }
+  .actions { gap: 9px; padding-block: 18px }
+  .actions button { padding-inline: 9px; flex: 1 }
+  .actions .primary { flex: 2 }
+  .panel { border-radius: 15px }
+}
+</style>
+</head>
+<body>
+<div id="appView">
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div><b>THE EYES</b><small>Election Monitoring &amp; Reporting System</small></div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <h1>Gubernatorial State Collation Agent Registration</h1>
+    <p>Enter your details to register as the State Collation Agent for Zamfara.</p>
+    <noscript>Enable JavaScript to register agents.</noscript>
+    <form method="post" id="agentForm" class="panel" autocomplete="off">
+      <fieldset id="details">
+        <section class="section">
+          <dl class="election">
+            <div>
+              <dt>Election type</dt>
+              <dd id="electionType" data-code="gubernatorial">Gubernatorial Election</dd>
+            </div>
+            <div>
+              <dt>Candidate</dt>
+              <dd id="candidateName">Gov. Dauda Lawal</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="section assignment">
+          <h2>State assignment</h2>
+          <label>State
+            <input id="stateSelect" readonly value="Zamfara State · 36">
+          </label>
+        </section>
+        <section class="section">
+          <h2>Agent details</h2>
+          <div class="grid">
+            <label>Full name<input id="fullName" maxlength="150" required pattern=".*\S.*" autocomplete="name"></label>
+            <label>Username<input id="username" maxlength="80" autocomplete="username" required pattern=".*\S.*" autocapitalize="none" spellcheck="false"></label>
+            <label>Email address<input type="email" id="agentEmail" required autocomplete="email"></label>
+            <label>Password<input type="password" id="agentPassword" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
+            <label>Phone number<input type="tel" id="phone" placeholder="08012345678" required maxlength="64" pattern=".*\S.*" autocomplete="tel"></label>
+          </div>
+        </section>
+      </fieldset>
+      <div class="notice" id="agentNotice" role="status" aria-live="polite"></div>
+      <div class="actions">
+        <button class="primary" type="submit" id="createAgentBtn" disabled>Create Account</button>
+        <button class="secondary" type="reset" id="clearBtn">Clear</button>
+      </div>
+    </form>
+  </main>
+</div>
+<script type="module" id="portalModule">
+
+const reservations = 'gubernatorialStateOccupancy';
+const election = {electionType:'gubernatorial', electionName:'Gubernatorial Election'};
+const candidateTitle = 'Gov. Dauda Lawal';
+const defaultId = 'gubernatorial__gov-dauda-lawal';
+const $ = id => document.getElementById(id);
+const form = $('agentForm');
+const submit = $('createAgentBtn');
+const selectedState = {code:'36', name:'Zamfara'};
+const email = $('agentEmail');
+const password = $('agentPassword');
+let busy = false;
+let taken = false;
+let completed = false;
+let client, connecting;
+
+function notice(text, kind = 'error') {
+  $('agentNotice').className = 'notice ' + kind;
+  $('agentNotice').textContent = text;
+}
+
+
+function update() {
+  $('details').disabled = busy;
+  $('clearBtn').disabled = busy;
+  submit.disabled = busy || taken;
+  submit.textContent = busy ? 'Registering…' : taken ? 'Registered' :
+    client?.auth.currentUser ? 'Retry registration' : 'Create Account';
+}
+
+function signInLink() {
+  const link = document.createElement('a');
+  link.href = './index.html?role=state_collation_agent';
+  link.textContent = 'Sign in to THE EYES';
+  $('agentNotice').append(link);
+}
+
+function showDuplicate() {
+  taken = true;
+  notice('Zamfara State already has a collation agent for this gubernatorial election.');
+  signInLink();
+}
+
+async function watchRegistration() {
+  try {
+    const {fs, db} = await connect();
+    fs.onSnapshot(fs.doc(db,reservations,selectedState.code), {includeMetadataChanges:true}, snapshot => {
+      if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites || busy || completed) return;
+      const previous = taken;
+      taken = snapshot.exists();
+      if (taken) showDuplicate();
+      else if (previous) notice('');
+      update();
+    }, () => { /* Submission also checks the state reservation on the server. */ });
+  } catch { /* Reconnect on submit. */ }
+}
+
+function connect() {
+  if (!connecting) connecting = initialize().catch(error => {
+    connecting = null;
+    throw error;
+  });
+  return connecting;
+}
+
+async function initialize() {
+  if (location.protocol === 'file:') throw problem('Open the registration link on THE EYES website to create an account.');
+  const {firebaseConfig, appCheckKey} = await import('./settings.js');
+  if (!firebaseConfig?.projectId || !firebaseConfig.apiKey || !firebaseConfig.appId ||
+      typeof appCheckKey !== 'string') {
+    throw problem('The website’s Firebase settings are incomplete. Your details are still here.');
+  }
+  const [appSDK, authSDK, fs] = await Promise.all([
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+  ]);
+  const appName = 'THE_EYES_GUBERNATORIAL_STATE_REGISTRATION';
+  let app;
+  // The presidential site uses direct Firebase sign-up. Use it only when
+  // settings explicitly has an empty key. A configured provider must succeed.
+  if (appCheckKey === '') {
+    app = appSDK.initializeApp(firebaseConfig, appName);
+  } else {
+    const {trustedApp} = await import('./security.js');
+    app = await trustedApp(appSDK.initializeApp, appName);
+  }
+  const auth = authSDK.initializeAuth(app, {persistence:authSDK.inMemoryPersistence});
+  const db = fs.initializeFirestore(app, {experimentalAutoDetectLongPolling:true});
+  client = {auth, authSDK, fs, db};
+  return client;
+}
+
+function problem(message) {
+  return Object.assign(new Error(message), {code:'portal/assignment'});
+}
+
+function active(record) {
+  return (record.active ?? true) === true && (record.status ?? 'active').toLowerCase() === 'active';
+}
+
+function safeId(value) {
+  return typeof value === 'string' && /^[^/]{1,512}$/.test(value) && !['.', '..'].includes(value);
+}
+
+async function read(table, key) {
+  if (!safeId(key)) throw problem('This assignment is missing a valid reference.');
+  const {db, fs} = client;
+  return (await fs.getDocFromServer(fs.doc(db, table, key))).data();
+}
+
+async function search(table, key, value) {
+  const {db, fs} = client;
+  const query = fs.query(fs.collection(db, table), fs.where(key, '==', value));
+  const snapshot = await fs.getDocsFromServer(query);
+  return snapshot.docs.map(doc => ({...doc.data(), id:doc.id}));
+}
+
+async function candidate() {
+  const rows = await search('candidates', 'electionType', election.electionType);
+  const known = rows.filter(row => {
+    const name = String(row.candidateName ?? row.name ?? '').trim().replace(/\s+/g, ' ');
+    return /^(?:(?:gov|dr)\.? *|governor )?dauda lawal$/i.test(name);
+  });
+  if (!known.length) {
+    return {...election, candidateId:defaultId, registrationCandidateId:defaultId, candidateName:candidateTitle};
+  }
+  const matches = known.filter(active);
+  if (matches.length !== 1) throw problem('A single active gubernatorial record for Gov. Dauda Lawal is required.');
+  const c = matches[0];
+  return {...election, candidateId:c.candidateId ?? c.id, registrationCandidateId:c.id,
+    candidateName:c.candidateName ?? c.name};
+}
+
+function stateName(name) {
+  const short = name.replace(/\s+state$/i,'');
+  return /^(abuja|fct|abuja fct|fct abuja|federal capital territory( \(?fct\)?| abuja)?)$/i.test(short) ? 'FCT' : short;
+}
+function sameName(a, b) {
+  const normal = name => String(name).normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return normal(a) === normal(b);
+}
+
+// Match the state portal's official-code lookup and retain older name-only records.
+async function locate({code, name}) {
+  const directoryId = 'INEC_' + code;
+  const [official, legacy, directory] = await Promise.all([
+    search('geographyStates', 'inecCode', code),
+    search('geographyStates', 'code', code),
+    read('geographyStates', directoryId)
+  ]);
+  const matches = new Map([...official, ...legacy].map(row => [row.id, row]));
+  if (directory) matches.set(directoryId, directory);
+  const label = row => stateName(String(row.name ?? row.stateName ?? '').trim());
+  if (!matches.size) {
+    const {db, fs} = client;
+    const snapshot = await fs.getDocsFromServer(fs.collection(db, 'geographyStates'));
+    for (const doc of snapshot.docs) {
+      const row = doc.data();
+      if (sameName(label(row), name)) matches.set(doc.id, row);
+    }
+  }
+  if (!matches.size) return {state:name, stateCode:directoryId, inecCode:code};
+  if (matches.size !== 1) throw problem('More than one state record matches your selection. Your details are still here.');
+  const [stateCode, row] = matches.entries().next().value;
+  if (!active(row) || (row.inecCode ?? code) !== code || !sameName(label(row),name)) {
+    throw problem('The saved state details differ from your selection. Check the state code and try again.');
+  }
+  return {state:name, stateCode, inecCode:code};
+}
+
+
+function alreadyRegistered() {
+  return Object.assign(new Error('State already registered'), {code:'portal/state-taken'});
+}
+
+async function saveAssignment(user) {
+  const {fs, db} = client;
+  const uid = user.uid;
+  const [account, agent] = await Promise.all([read('users', uid), read('electionAgents', uid)]);
+  if (account || agent) {
+    if (account && agent && active(account) && active(agent) &&
+        agent.registrationSource === 'state_direct_v1' && agent.uid === uid &&
+        agent.agentRole === 'state_collation_agent' && agent.electionType === 'gubernatorial' &&
+        account.electionType === agent.electionType && account.candidateId === agent.candidateId &&
+        account.inecCode === agent.inecCode &&
+        agent.inecCode === selectedState.code && agent.username === $('username').value.trim() &&
+        agent.fullName === $('fullName').value.trim() && agent.phone === $('phone').value.trim()) return;
+    await client.authSDK.signOut(client.auth);
+    email.readOnly = false;
+    password.disabled = false;
+    throw problem('This email already has an assignment. Sign in with the account you already have.');
+  }
+  const [geo, election] = await Promise.all([locate(selectedState), candidate()]);
+  const scope = {stateCode:geo.stateCode};
+  const profile = {
+    uid, email:user.email, username:$('username').value.trim(),
+    phone:$('phone').value.trim(), fullName:$('fullName').value.trim(),
+    role:'agent', agentRole:'state_collation_agent', agentRoleLabel:'State Collation Agent',
+    status:'active', active:true, registrationSource:'state_direct_v1',
+    createdBy:uid, createdAt:fs.serverTimestamp(), updatedAt:fs.serverTimestamp(),
+    ...election, inecCode:geo.inecCode, geography:geo, assignedScope:scope
+  };
+  // The reservation and the assignment must commit together, even on a simultaneous submission.
+  const batch = fs.writeBatch(db);
+  const code = profile.inecCode;
+  batch.set(fs.doc(db,reservations,code), {code});
+  batch.set(fs.doc(db,'users',uid), profile);
+  batch.set(fs.doc(db,'electionAgents',uid), profile);
+  const delay = setTimeout(() => {
+    notice('Waiting for Firebase to confirm your assignment. Keep this page open and check your connection.', 'info');
+  }, 10000);
+  try {
+    await batch.commit();
+  } catch (error) {
+    if (['permission-denied','already-exists','aborted'].includes(error.code)) {
+      // Distinguish another completed registration from a general permission error.
+      if (await read(reservations,code)) throw alreadyRegistered();
+      if (error.code === 'permission-denied') {
+        throw problem('We couldn’t save the state assignment. Your entries are still here. (ST-03)');
+      }
+    }
+    throw error;
+  } finally {
+    clearTimeout(delay);
+  }
+}
+
+async function clear() {
+  if (client?.auth.currentUser) await client.authSDK.signOut(client.auth);
+
+  email.readOnly = false;
+  password.disabled = false;
+  form.reset();
+  if (taken) showDuplicate();
+  else notice('');
+}
+
+$('clearBtn').onclick = async event => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  update();
+  try { await clear(); }
+  finally { busy = false; update(); }
+};
+
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (busy || submit.disabled) return;
+  busy = true;
+  update();
+  notice('Checking your account and state…','info');
+  try {
+    if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
+    const {auth, authSDK} = await connect();
+    // Check the full official code before creating a Firebase login.
+    const reservation = await read(reservations,selectedState.code);
+    if (reservation) {
+      // A retry after an interrupted response may already own this reservation.
+      const current = auth.currentUser;
+      if (!current) throw alreadyRegistered();
+      const agent = await read('electionAgents', current.uid);
+      if (agent?.inecCode !== selectedState.code) throw alreadyRegistered();
+    }
+    if (!auth.currentUser) {
+      const address = email.value.trim().toLowerCase();
+      try {
+        await authSDK.createUserWithEmailAndPassword(auth,address,password.value);
+      } catch (error) {
+        if (error.code !== 'auth/email-already-in-use') throw error;
+        // Only the owner of the original login can complete an interrupted registration.
+        await authSDK.signInWithEmailAndPassword(auth,address,password.value);
+      }
+      password.value = '';
+      password.disabled = true;
+      email.readOnly = true;
+    }
+    await saveAssignment(auth.currentUser);
+    completed = taken = true;
+    await authSDK.signOut(auth).catch(() => {});
+    form.reset();
+    password.disabled = false;
+    email.readOnly = false;
+    notice('Your State Collation Agent account is active for Zamfara State.', 'success');
+    signInLink();
+  } catch (error) {
+    if (error.code === 'portal/state-taken') {
+      showDuplicate();
+      return;
+    }
+    const errors = {
+      'auth/invalid-email':'Check your email address.',
+      'auth/operation-not-allowed':'Email and password registration is unavailable.',
+      'auth/weak-password':'Choose a stronger password.',
+      'auth/invalid-credential':'Check the email and original password you entered.',
+      'auth/wrong-password':'Check your original password.',
+      'auth/too-many-requests':'Please wait a few minutes before trying again.',
+      'permission-denied':'Firebase could not confirm your state assignment. Your details are still here.',
+      'resource-exhausted':'Firebase is busy. Please try again later.'
+    };
+    const reason = error.code === 'portal/assignment' ? error.message :
+      errors[error.code] || 'We could not confirm registration. Check your connection and try again.';
+    notice(reason + (client?.auth.currentUser ? ' Your login is saved. Retry here with the same account.' : ''));
+  } finally {
+    busy = false;
+    update();
+    $('agentNotice').scrollIntoView({block:'nearest'});
+  }
+};
+
+form.reset();
+update();
+if (location.protocol !== 'file:') watchRegistration();
+</script>
+</body>
+</html>
