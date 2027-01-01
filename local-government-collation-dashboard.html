@@ -596,12 +596,35 @@ function readValue(v){
 function fields(data={}){return Object.fromEntries(Object.entries(data).map(([k,v])=>[k,readValue(v)]));}
 async function request(user,path,body,absent=false){
   if((await signedIn()).currentUser?.uid!==user.uid)throw Error('Sign in with the account that saved this evidence.');
-  const response=await fetch(root+path,{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await user.getIdToken(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(35000)});
+  const stage=path===':runQuery'?'check earlier submissions':
+    path===':commit'?'confirm this upload':'verify your assignment';
+  const retry=' Your draft is saved. Reconnect and tap Sync drafts.';
+  const token=await user.getIdToken();
+  let response;
+  try{
+    response=await fetch(root+path,{
+      method:body?'POST':'GET', cache:'no-store',
+      headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
+      body:body?JSON.stringify(body):undefined, signal:AbortSignal.timeout(35000)
+    });
+  }catch{
+    throw Error('Could not reach Firestore to '+stage+'.'+retry);
+  }
   if(absent&&response.status===404)return null;
   if(response.status===429)throw serviceLimit(response,path);
-  const data=await response.json();
-  if(!response.ok&&data.error?.status==='RESOURCE_EXHAUSTED')throw serviceLimit(response,path);
-  if(!response.ok)throw Error(data.error?.status==='PERMISSION_DENIED'?'Your account does not have permission for this evidence. It is still on the device.':data.error?.message||'The server could not confirm this request.');
+  // Firestore can wrap a failed streaming query in an array.
+  const data=await response.json().catch(()=>null);
+  const failure=Array.isArray(data)?data.find(row=>row?.error)?.error:data?.error;
+  if(failure?.status==='RESOURCE_EXHAUSTED')throw serviceLimit(response,path);
+  if(response.status===401||failure?.status==='UNAUTHENTICATED'){
+    throw Error('Sign in again with the same LGA account, then tap Sync drafts.');
+  }
+  if(response.status===403||failure?.status==='PERMISSION_DENIED'){
+    throw Error('Firestore denied permission to '+stage+'. Your draft is saved on this device.');
+  }
+  if(!response.ok||failure||!data){
+    throw Error('Firestore could not '+stage+'.'+retry);
+  }
   return data;
 }
 function serviceLimit(response,path){
@@ -655,7 +678,18 @@ async function verify(registrationDocuments){
 async function prior(user,d){
   const filters=Object.entries({...d.scope,...d.match}).map(([k,v])=>({fieldFilter:{field:{fieldPath:k},op:'EQUAL',value:value(v)}}));
   const result=await request(user,':runQuery',{structuredQuery:{from:[{collectionId:d.table}],where:{compositeFilter:{op:'AND',filters}},limit:1}});
-  return result.find(r=>r.document)?.document;
+  if(!Array.isArray(result)||!result.some(row=>row?.document||row?.readTime)){
+    throw Error('The submission check was interrupted. Your draft is saved. Tap Sync drafts again.');
+  }
+  return result.find(row=>row?.document)?.document;
+}
+function sameReceipt(receipt,d,media){
+  if(!receipt||receipt.name!==database+'/documents/'+d.table+'/'+d.id)return false;
+  const saved=fields(receipt.fields);
+  const stored=saved.media||saved;
+  return Object.entries({...d.scope,...d.match}).every(([k,v])=>saved[k]===v)
+    && !!media.cloudinaryUrl && stored.cloudinaryUrl===media.cloudinaryUrl
+    && stored.cloudinaryPublicId===media.cloudinaryPublicId;
 }
 function mediaUrl(m,type){return typeof m?.secure_url==='string'&&m.secure_url.startsWith('https://res.cloudinary.com/hjdnytcb/'+type+'/upload/')&&m.resource_type===type&&m.public_id;}
 async function transfer(j,meta,key,p,s,onProgress,user){
@@ -713,8 +747,10 @@ async function send(j,key,owner,s,onProgress,registrationDocuments,receiptStatus
   const lookup=confirmedAbsent?null:await prior(user,d);
   const getMedia=async()=>JSON.parse(decoder.decode(await unseal(key,j.media,j.id+'/media')));
   if(lookup){
-    const old=fields(lookup.fields),url=old.media?.cloudinaryUrl||old.cloudinaryUrl;
-    if(j.media&&lookup.name.endsWith('/'+d.id)&&url===(await getMedia()).cloudinaryUrl){await finishJob(j);return;}
+    if(j.media&&sameReceipt(lookup,d,await getMedia())){
+      await finishJob(j);
+      return;
+    }
     j.status='Already submitted online · review local copy';await checkpoint(j);return;
   }
   if(!j.media)await transfer(j,meta,key,p,s,onProgress,user);
@@ -725,8 +761,21 @@ async function send(j,key,owner,s,onProgress,registrationDocuments,receiptStatus
   const timestamps=Object.keys(body).filter(k=>k==='createdAt'||k==='updatedAt');
   for(const k of timestamps)delete body[k];
   const write={update:{name:database+'/documents/'+d.table+'/'+d.id,fields:Object.fromEntries(Object.entries(body).map(([k,v])=>[k,value(v)]))},currentDocument:{exists:false},updateTransforms:timestamps.map(fieldPath=>({fieldPath,setToServerValue:'REQUEST_TIME'}))};
-  const result=await request(user,':commit',{writes:[write]});
-  if(!result.commitTime||!result.writeResults?.[0]?.updateTime)throw Error('The server receipt could not be confirmed. Tap Upload file again to check it.');
+  try{
+    const result=await request(user,':commit',{writes:[write]});
+    if(!result.commitTime||!result.writeResults?.[0]?.updateTime){
+      throw Error('Upload confirmation was interrupted. Your draft is saved. Tap Sync drafts again.');
+    }
+  }catch(error){
+    // A phone may lose the response after Firestore has accepted the create.
+    // Check the exact assignment and media before retiring the encrypted draft.
+    if(error.code==='field/service-limit'||!navigator.onLine)throw error;
+    const receipt=await prior(user,d).catch(checkError=>{
+      if(checkError.code==='field/service-limit')throw checkError;
+      throw error;
+    });
+    if(!sameReceipt(receipt,d,media))throw error;
+  }
   await finishJob(j);
 }
   return {signedIn, assignmentForSetup, verify, send};
@@ -1950,7 +1999,11 @@ function paintSubmitted(){
   }
   if(uploadAction && isSubmitted(uploadGroup+'/'+uploadAction)){
     const form=uploadPanel.querySelector('form');
-    if(form){form.querySelector('fieldset').disabled=true;form.querySelector('[role=status]').textContent='Submitted';}
+    if(form){
+      form.querySelector('fieldset').disabled=true;
+      const message=form.querySelector('[role=status]');
+      if(!message.textContent || uploadBusy)message.textContent='Submitted';
+    }
   }
   if(isSubmitted('collation')){$('saveLgaBtn').disabled=true;$('saveLgaBtn').textContent='Submitted';}
 }
@@ -2233,7 +2286,12 @@ uploadPanel.addEventListener('submit',async event=>{
     const manual=eform?lgaEntryData(form):null;
     const id=await stableReceiptId(common);
     if(await existingSubmission('lgaEvidenceUploads',common)){
-      if(sameSession()){saved=true;markSubmitted(group+'/'+action);feedback.textContent='Submitted';}return;
+      if(sameSession()){
+        saved=true;
+        markSubmitted(group+'/'+action);
+        feedback.textContent='This category already has a submission. The earlier record was kept.';
+      }
+      return;
     }
     if(!sameSession())return;
     const ref=doc(db,'lgaEvidenceUploads',id);
@@ -2268,19 +2326,35 @@ uploadPanel.addEventListener('submit',async event=>{
       }
       payload={media:pendingMedia.media};
     }
+    if(!sameSession())return;
     feedback.textContent='Saving…';
     try{await setDoc(ref,{...common,...payload,createdAt:serverTimestamp()});}
     catch(error){
       // A repeat of the same submission may already have a create-only receipt.
-      if(error.code!=='permission-denied')throw error;
-      const prior=(await getDocFromServer(ref)).data();
+      if(!sameSession())return;
+      const prior=(await getDocFromServer(ref).catch(()=>null))?.data();
       if(!(prior?.form || prior?.media?.cloudinaryUrl) || !Object.entries(common).every(([k,v])=>prior[k]===v))throw error;
+      if(!sameSession())return;
+      if(eform || prior.media?.cloudinaryPublicId!==payload.media.cloudinaryPublicId ||
+         prior.media?.cloudinaryUrl!==payload.media.cloudinaryUrl){
+        saved=true;
+        markSubmitted(group+'/'+action);
+        feedback.textContent='This category already has a submission. The earlier record was kept.';
+        return;
+      }
     }
     if(!sameSession())return;
     markSubmitted(group+'/'+action);feedback.textContent='Submitted';
     pendingMedia=null;preparedVideo=null;saved=true;
   }catch(error){
-    if(sameSession())feedback.textContent=error.code?'Submission could not be confirmed. Check your connection and account access, then retry.':(error.message || 'Please try again.');
+    if(!sameSession())return;
+    if(error.code==='permission-denied'){
+      feedback.textContent='Firestore could not confirm this submission for your LGA. Check your assignment and retry.';
+    }else if(!eform && pendingMedia?.file===form.elements.file.files[0]){
+      feedback.textContent='Your file transferred. Retry here to confirm the save without uploading it again.';
+    }else{
+      feedback.textContent=error.code?'Check your connection and retry. Your entries are still here.':(error.message || 'Please try again.');
+    }
   }finally{
     if(session===uploadSession){
       uploadBusy=false;$('uploadBack').disabled=false;form.querySelector('fieldset').disabled=saved || isSubmitted(group+'/'+action);paintSubmitted();
@@ -2327,8 +2401,9 @@ async function loadData(){
  data.wards = assignedWards([]);
  renderAll();
  const wardsQ=query(collection(db,'geographyWards'),where('lgaCode','==',assignment.lgaCode));
- const collsQ=query(collection(db,'wardCollations'),where('recordType','==','ward_collation'),where('lgaCode','==',assignment.lgaCode),where('stateCode','==',assignment.stateCode),where('electionType','==',assignment.electionType));
- const histQ=query(collection(db,'lgaCollations'),where('lgaCode','==',assignment.lgaCode));
+ const filters = ['stateCode','lgaCode','electionType','candidateId'].map(field => where(field,'==',assignment[field]));
+ const collsQ=query(collection(db,'wardCollations'),where('recordType','==','ward_collation'),...filters);
+ const histQ=query(collection(db,'lgaCollations'),...filters);
  const listen=(q,key)=>unsubs.push(onSnapshot(q,s=>{const records=s.docs.map(d=>({...d.data(),id:d.id}));
    data[key]=key==='wards' ? assignedWards(records) : records;
    if(key==='lgaHistory' && !s.metadata.fromCache && !s.metadata.hasPendingWrites && data[key].some(r=>r.status==='submitted' && Object.entries(receiptScope()).every(([k,v])=>r[k]===v))){markSubmitted('collation');paintSubmitted();}renderAll()},e=>{console.error(key,e);const target=key==='wards'?'progressTable':key==='collations'?'wardTable':'historyTable';$(target).innerHTML=`<div class="empty">Unable to read ${key}. Check Firestore Rules and confirm records contain the assigned lgaCode. (${esc(e.code||e.message)})</div>`}));

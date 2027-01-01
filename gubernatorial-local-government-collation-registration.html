@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ 'sha256-2o4HX6/Z3RsCmFpcGJO5ob+kw7w6GdHYvIeSp76l1UI='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com https://api.cloudinary.com/v1_1/hjdnytcb/ https://services3.arcgis.com https://www.gstatic.com blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; img-src 'self' data: blob: https://services3.arcgis.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: data: https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; frame-src 'self' https://www.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://recaptcha.google.com/recaptcha/ https://*.firebaseapp.com blob: https://election-8e790.firebaseapp.com https://res.cloudinary.com/hjdnytcb/ https://firebasestorage.googleapis.com https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5138">
+<title>Gov. Dauda Lawal | Gubernatorial Local Government Collation Agent Registration | THE EYES</title>
+<style>
+:root {
+  --green: #0b5138;
+  --ink: #17382d;
+  --muted: #51695e;
+  --line: #d9e5de;
+  --gold: #e6b740;
+  font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: #f2f7f4; min-height: 100vh }
+h1,h2,p { margin: 0 }
+h1 { font-size: clamp(1.55rem, 4vw, 2rem); letter-spacing: -.04em; line-height: 1.2 }
+h2 { font-size: 1.1rem; letter-spacing: -.02em; line-height: 1.3; padding-left: 12px; border-left: 3px solid #d4a22c; margin-bottom: 18px }
+p { font-size: .91rem; color: var(--muted); margin-top: 8px }
+.brand { display: flex; align-items: center; gap: 13px; text-align: left }
+.brand b { display: block; letter-spacing: .15em; font-size: 1.18rem; font-weight: 850 }
+.brand small { display: block; text-wrap: balance; font-size: .76rem; opacity: .9 }
+.mark { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 15px; background: var(--green); flex: none }
+.mark::before, .mark::after { content: ""; grid-area: 1 / 1 }
+.mark::before { width: 23px; height: 23px; border: 2px solid #fff; border-radius: 80% 0; transform: rotate(45deg) }
+.mark::after { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--gold); box-sizing: border-box; background: radial-gradient(circle,#fff 3px,transparent 3.5px) }
+.panel { background: white; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 40px #1233220a }
+header { color: white; background: var(--green) }
+.bar, main { width: min(900px, 100%); margin: auto; padding-inline: 24px }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 82px }
+.bar .mark { background: #ffffff0f; border: 1px solid #ffffff33 }
+main { padding-block: 32px 50px }
+#agentForm { margin-top: 22px; padding: 0 clamp(18px, 4vw, 32px) }
+fieldset { padding: 0; border: 0; margin: 0; min-width: 0 }
+.section { padding: 26px 0; border-bottom: 1px solid #e3ebe6 }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 22px }
+.election { display: grid; grid-template-columns: 1fr 2fr; gap: 14px 22px; margin: 0 }
+.election dt { color: var(--muted); font-size: .84rem; font-weight: 600 }
+.election dd { color: var(--green); font-size: 1rem; font-weight: 700; margin: 4px 0 0; overflow-wrap: anywhere }
+label { display: block; min-width: 0; font-weight: 650; font-size: .88rem }
+input,select,button { font: inherit }
+input,select { display: block; margin-top: 7px; width: 100%; min-width: 0; min-height: 47px; font-size: 1rem;
+  background: white; border: 1px solid #c2d3c9; border-radius: 9px; padding: 10px 12px; font-weight: 400; color: var(--ink) }
+select { text-overflow: ellipsis }
+select:disabled { background: #f4f7f5; color: #577065; opacity: 1 }
+input:focus, select:focus { border-color: #147954; outline: 3px solid #d6eee3 }
+button { min-height: 46px; padding: 10px 20px; border-radius: 10px; border: 1px solid transparent; font-weight: 700; font-size: .94rem; cursor: pointer }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+button:disabled { cursor: default; opacity: .62 }
+.primary { color: white; background: var(--green) }
+.primary:enabled:hover { background: #126747 }
+.secondary { color: var(--green); background: #eff5f1; border-color: #d4e2d9 }
+.secondary:hover { background: #e2eee7 }
+.actions { display: flex; gap: 12px; padding-block: 22px }
+.notice { font-size: .92rem; color: #963c24; background: #fff2e9; padding: 13px 15px; border-radius: 10px; margin-top: 18px; overflow-wrap: anywhere }
+.notice:empty { display: none }
+.notice.success { color: var(--green); background: #e1f4e9 }
+.notice.success a { display: block; width: fit-content; margin-top: 8px; padding: 10px 0; color: inherit; font-weight: 700 }
+.notice.info { background: #eef4f8; color: #2c5066 }
+#lgaSummary:not(:empty) { margin-top: 14px; font-size: .9rem; color: var(--green);
+  font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+#lgaSelect[aria-invalid="true"] { border-color: #a34329 }
+.notice.error div { margin-top: 4px; font-size: .88rem; font-variant-numeric: tabular-nums }
+.notice.error a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-weight: 700 }
+#agentPassword::placeholder { font-size: .9rem }
+@media (max-width: 620px) {
+  main,.bar { padding-inline: 14px }
+  .bar { min-height: 70px }
+  .bar .brand small { display: none }
+  .bar .mark { width: 44px; height: 44px; border-radius: 12px }
+  main { padding-block: 24px }
+  .grid, .election { grid-template-columns: minmax(0,1fr); gap: 15px }
+  .section { padding: 21px 0 }
+  .actions { gap: 9px; padding-block: 18px }
+  .actions button { padding-inline: 9px; flex: 1 }
+  .actions .primary { flex: 2 }
+  .panel { border-radius: 15px }
+}
+</style>
+</head>
+<body>
+<div id="appView">
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div><b>THE EYES</b><small>Election Monitoring &amp; Reporting System</small></div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <h1>Gubernatorial Local Government Collation Agent Registration</h1>
+    <p>Select your local government area in Zamfara State, then enter your details.</p>
+    <noscript>Enable JavaScript to register agents.</noscript>
+    <form method="post" id="agentForm" class="panel" autocomplete="off">
+      <fieldset id="details">
+        <section class="section">
+          <dl class="election">
+            <div>
+              <dt>Election type</dt>
+              <dd id="electionType" data-code="gubernatorial">Gubernatorial Election</dd>
+            </div>
+            <div>
+              <dt>Candidate</dt>
+              <dd id="candidateName">Gov. Dauda Lawal</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="section assignment">
+          <h2>LGA assignment</h2>
+          <div class="grid">
+            <label>State
+              <select id="stateSelect" disabled>
+                <option value="Zamfara" selected>Zamfara State</option>
+              </select>
+            </label>
+            <label>Local government area<select id="lgaSelect" required disabled><option value="">Select LGA</option></select></label>
+          </div>
+          <div id="lgaSummary" role="status"></div>
+        </section>
+        <section class="section">
+          <h2>Agent details</h2>
+          <div class="grid">
+            <label>Full name<input id="fullName" maxlength="150" required pattern=".*\S.*" autocomplete="name"></label>
+            <label>Username<input id="username" maxlength="80" autocomplete="username" required pattern=".*\S.*" autocapitalize="none" spellcheck="false"></label>
+            <label>Email address<input type="email" id="agentEmail" required autocomplete="email"></label>
+            <label>Password<input type="password" id="agentPassword" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
+            <label>Phone number<input type="tel" id="phone" placeholder="08012345678" required maxlength="64" pattern=".*\S.*" autocomplete="tel"></label>
+          </div>
+        </section>
+      </fieldset>
+      <div class="notice" id="agentNotice" role="status" aria-live="polite"></div>
+      <div class="actions">
+        <button class="primary" type="submit" id="createAgentBtn" disabled>Create Account</button>
+        <button class="secondary" type="reset" id="clearBtn">Clear</button>
+      </div>
+    </form>
+  </main>
+</div>
+<script type="application/json" id="stateRoots">["0222785874b2860b9195b8dd10ae27eb3b03d3331e36a036f924e7fdf794b110","16bdd658fb58b79b4429f4e8c08ac6a89aaa8c41178bf50468b1607e19f81f62","2e9b33776baa9adb69dc0c478badb4a450188aaf8be4ce41ddcef7a0599ff90e","fd0c7453a9caef0bf5820189940a1c16a1741d131566ba2b4dcd4f24ada40912","780afb576525aaca9d4181e4f9458d6060cfac6ee2e936bd4f100095f899b85f","ab6bb1cb1798d4db2151c1296b1037bd0fad57df256c6b44dce448394c7156d0","ea311dec7d63074b30219f8e71c2c0da0dd3825194cbc0fa371e5efc14dc53e4","41a800084dd154848b4febc191fe5b416dc398f1680867948995f3a75385b5c9","2da0ddeed61e47cdbb93f6c8b4cdd2b8e289bbe7ff353da8d8f2b0587d152cf9","b87e2ba58a90d0eb11bd93c58b2abcb5d763ad495032f93994efad1737dbd9ad","c701e033f659ca4a7f5e47522bb14eb87ab25c2420078316ef0adcbd9d58f428","66e91deaef7dd94d2738a3e703bf13ee7fa3dbe920def6ed0e8bd35381e14535","a56f11474de61a0b3036ae48c60a8c2f8ea76292f680ae6a5e792f81c661ae6a","f4c9f1d357592ed4631040cd6a448a02bb8ccad8dadb1a09cb624e06e7060d90","6db8c51e6f268b7f2d72458336e0eab2e4e4b0a3d5f55c7c60039f750fc787b1","310f4b80b731a57881c1a2de6c32c2a8da030d9fac70fe0ec917a6f7ac0e14bb","611b46384b3901d4a1f2e4da534327b6c84581665aba3347737252b02caf57be","af5c408476efd8e2a376d705bbdd51a5e1a8f574af1bf4740f4c4fc402dcda21","6df307615faf8e000d150c13b1ac24c6dbee7375d34fd5c307486bcaae7e4935","7e0804f016a51f3fceeef903e282aa1a4d5ab414faa3b6492b3a4a8503e82cb8","b981b47bd2729d10bd1bf9f7b086efe84f7a190ba41fd7c4ec267272d452c9f2","3c20f4057608ae496b205ac32e8d8c1a0c569332c6e4a691bf9a801f88014cd8","5446f81bd1f79ee6bc41f77a2c51a45fe7cec2bc0fb90f2c9f3fb0092bf76423","11d234a73c01af34d539aca62568afe0bd3441e54316feac44091f73b5cc5702","e0a019087bf3c9baeb70e627181c95258674086329ca7fc3bddc60366da42c55","f6a33fbacf88c3996e38ac296a0e43301aa1198f3edc9eb48bf02eebdd542f31","147ff3352db548ea38cbdac9aca56767f30319e31c1423a9dd564a42a8512bbf","9a34b9e5f1a0a7c3de1143d15e3ee7c12bef195478e884bcc96a7dd50c38a1e9","028740c57a709dd96211f6aaaba8e0094c922ba2159541c89865838199115be4","f8dd94611011f1983df29324de956a24a52597794147901bb5c332a4c02af077","841cd1359055abfc28c12c49d26df264cfd4a22bf9fdb76148b9f06c1b9b1d12","e7d5ab885d86e222093901b0234507c57c032470f6916f11eabf9a5bf58051f2","e3d4bb84872c309bb5428ed0483eb56ff8f7337be2432c1850cc39238eb23275","4c6f7dc21a60afa80f920ecd9f3e42fa0d06ae38f429f716c18977d9e553c677","f475984dad1fd5fa6690771e84267853ca0dfeba083cc31471a81c918452018f","2b21675572ab6897887452fd24133be98af445c720bbf0277cd7a62ee6ba81a0","de8eaceb694f800b66cb9db938ca845c420b53e963563b6a9013490ecde0d7fa"]</script>
+<script type="module" id="portalModule">
+const reservations = 'gubernatorialLgaOccupancy';
+const election = {electionType:'gubernatorial', electionName:'Gubernatorial Election'};
+const candidateTitle = 'Gov. Dauda Lawal';
+const defaultId = 'gubernatorial__gov-dauda-lawal';
+const $ = id => document.getElementById(id);
+const form = $('agentForm');
+const submit = $('createAgentBtn');
+const lga = $('lgaSelect');
+const email = $('agentEmail');
+const password = $('agentPassword');
+const area = JSON.parse($('geo-Zamfara').textContent);
+const taken = new Set();
+let selectedLga;
+let busy = false;
+let client, connecting;
+
+function notice(text, kind = 'error') {
+  $('agentNotice').className = 'notice ' + kind;
+  $('agentNotice').textContent = text;
+}
+
+function update() {
+  $('details').disabled = busy;
+  $('clearBtn').disabled = busy;
+  submit.disabled = busy || !selectedLga || taken.has(selectedLga.code);
+  submit.textContent = busy ? 'Registering…' : client?.auth.currentUser
+    ? 'Retry registration' : 'Create Account';
+}
+
+function markTaken() {
+  for (const option of lga.options) {
+    if (!option.value) continue;
+    const item = area.lgas.find(row => row.id === option.value);
+    option.disabled = taken.has(area.code + '/' + item.code);
+    option.textContent = item.name + (option.disabled ? ' · Registered' : '');
+  }
+}
+
+function choose() {
+  lga.removeAttribute('aria-invalid');
+  lga.removeAttribute('aria-describedby');
+  const district = area.lgas.find(item => item.id === lga.value);
+  selectedLga = district ? {code:area.code + '/' + district.code, name:district.name} : null;
+  $('lgaSummary').textContent = selectedLga ? selectedLga.code + ' · ' + selectedLga.name : '';
+  notice('');
+  if (selectedLga && taken.has(selectedLga.code)) showDuplicate(selectedLga.code);
+  update();
+}
+
+async function watchLgas() {
+  try {
+    const {fs, db} = await connect();
+    fs.onSnapshot(fs.collection(db, reservations), {includeMetadataChanges:true}, snapshot => {
+      if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
+      taken.clear();
+      for (const item of snapshot.docs) taken.add(item.data().code);
+      markTaken();
+      if (!busy && selectedLga && taken.has(selectedLga.code)) showDuplicate(selectedLga.code);
+      update();
+    }, () => { /* Each submission also checks the reservation on the server. */ });
+  } catch { /* The form reconnects when the agent submits. */ }
+}
+
+lga.onchange = choose;
+
+function connect() {
+  if (!connecting) connecting = initialize().catch(error => {
+    connecting = null;
+    throw error;
+  });
+  return connecting;
+}
+
+async function initialize() {
+  if (location.protocol === 'file:') throw problem('Open the registration link on THE EYES website to create an account.');
+  const {firebaseConfig, appCheckKey} = await import('./settings.js');
+  if (!firebaseConfig?.projectId || !firebaseConfig.apiKey || !firebaseConfig.appId ||
+      typeof appCheckKey !== 'string') {
+    throw problem('The website’s Firebase settings are incomplete. Your details are still here.');
+  }
+  const [appSDK, authSDK, fs] = await Promise.all([
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+  ]);
+  const appName = 'THE_EYES_GUBERNATORIAL_LGA_REGISTRATION';
+  let app;
+  // The presidential site uses direct Firebase sign-up. Use it only when
+  // settings explicitly has an empty key. A configured provider must succeed.
+  if (appCheckKey === '') {
+    app = appSDK.initializeApp(firebaseConfig, appName);
+  } else {
+    const {trustedApp} = await import('./security.js');
+    app = await trustedApp(appSDK.initializeApp, appName);
+  }
+  const auth = authSDK.initializeAuth(app, {persistence:authSDK.inMemoryPersistence});
+  const db = fs.initializeFirestore(app, {experimentalAutoDetectLongPolling:true});
+  client = {auth, authSDK, fs, db};
+  return client;
+}
+
+function problem(message) {
+  return Object.assign(new Error(message), {code:'portal/assignment'});
+}
+
+function active(record) {
+  return (record.active ?? true) === true && (record.status ?? 'active').toLowerCase() === 'active';
+}
+
+function safeId(value) {
+  return typeof value === 'string' && /^[^/]{1,512}$/.test(value) && !['.', '..'].includes(value);
+}
+
+async function read(table, key) {
+  if (!safeId(key)) throw problem('This assignment is missing a valid reference.');
+  const {db, fs} = client;
+  return (await fs.getDocFromServer(fs.doc(db, table, key))).data();
+}
+
+async function search(table, key, value) {
+  const {db, fs} = client;
+  const query = fs.query(fs.collection(db, table), fs.where(key, '==', value));
+  const snapshot = await fs.getDocsFromServer(query);
+  return snapshot.docs.map(doc => ({...doc.data(), id:doc.id}));
+}
+
+async function candidate() {
+  const rows = await search('candidates', 'electionType', election.electionType);
+  const known = rows.filter(row => {
+    const name = String(row.candidateName ?? row.name ?? '').trim().replace(/\s+/g, ' ');
+    return /^(?:(?:gov|dr)\.? *|governor )?dauda lawal$/i.test(name);
+  });
+  if (!known.length) {
+    return {...election, candidateId:defaultId, registrationCandidateId:defaultId, candidateName:candidateTitle};
+  }
+  const matches = known.filter(active);
+  if (matches.length !== 1) throw problem('A single active gubernatorial record for Gov. Dauda Lawal is required.');
+  const c = matches[0];
+  return {...election, candidateId:c.candidateId ?? c.id, registrationCandidateId:c.id,
+    candidateName:c.candidateName ?? c.name};
+}
+
+function stateName(name) {
+  const short = name.replace(/\s+state$/i,'');
+  return /^(abuja|fct|abuja fct|fct abuja|federal capital territory( \(?fct\)?| abuja)?)$/i.test(short) ? 'FCT' : short;
+}
+function lgaName(name) {
+  return name.replace(/\s+(lga|local government area)$/i,'');
+}
+function sameName(a, b) {
+  const normal = name => String(name).normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return normal(a) === normal(b);
+}
+
+// Prove membership in the embedded national roster without uploading the directory.
+async function directoryAssignment(code) {
+  const encoder = new TextEncoder();
+  async function digest(value) {
+    const bytes = await crypto.subtle.digest('SHA-256',encoder.encode(value));
+    return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
+  }
+  const proof = [];
+  async function ascend(nodes, offset, levels) {
+    for (let level = 0; level < levels; level++) {
+      const parents = [];
+      for (let i = 0; i < nodes.length; i += 8) {
+        const group = nodes.slice(i,i+8);
+        while (group.length < 8) group.push(group.at(-1));
+        if (offset >= i && offset < i+8) {
+          proof.push(group.slice(0,offset-i).join(''),group.slice(offset-i+1).join(''));
+        }
+        parents.push(digest('B'+group.join('')));
+      }
+      nodes = await Promise.all(parents);
+      offset = Math.floor(offset/8);
+    }
+    return nodes[0];
+  }
+  const position = area.lgas.findIndex(local => area.code + '/' + local.code === code);
+  const hashes = await Promise.all(area.lgas.map(local =>
+    digest('L' + area.code + '/' + local.code + '~' + area.name + '~' + local.name)));
+  const stateRoot = await ascend(hashes,position,2);
+  const roots = JSON.parse($('stateRoots').textContent);
+  const stateIndex = roots.indexOf(stateRoot);
+  if (position < 0 || stateIndex < 0) throw problem('Refresh this page to reload the LGA directory.');
+  await ascend(roots,stateIndex,2);
+  const key = 'INEC_' + lgaKey(code);
+  return {proof,geo:{
+    state:area.name, stateCode:key.slice(0,7), lga:selectedLga.name, lgaCode:key, inecCode:code
+  }};
+}
+
+async function locate(code) {
+  const results = await Promise.all(['inecCode','code'].map(field => search('geographyLGAs',field,code)));
+  const rows = new Map(results.flat().map(record => [record.id,record]));
+  const key = 'INEC_' + lgaKey(code);
+  if (!rows.has(key)) {
+    const record = await read('geographyLGAs',key);
+    if (record) rows.set(key,{...record,id:key});
+  }
+  if (!rows.size) return directoryAssignment(code);
+  if (rows.size !== 1) throw problem('More than one LGA record has this code. Your details are still here.');
+  const district = rows.values().next().value;
+  const stateCode = district.stateCode ?? district.parentCode;
+  const region = await read('geographyStates',stateCode);
+  const geo = {
+    state:region?.name ?? region?.stateName, stateCode,
+    lga:district.name ?? district.lgaName, lgaCode:district.id, inecCode:code
+  };
+  if (!region || !active(region) || !active(district) ||
+      (region.inecCode ?? area.code) !== area.code || (district.inecCode ?? code) !== code ||
+      (district.parentCode ?? stateCode) !== stateCode ||
+      !sameName(stateName(String(geo.state)),stateName(area.name)) ||
+      !sameName(lgaName(String(geo.lga)),lgaName(selectedLga.name))) {
+    throw problem('The saved LGA details differ from your selection. Check the LGA code and try again.');
+  }
+  return {geo};
+}
+
+function lgaKey(code) {
+  return code.replaceAll('/', '_');
+}
+
+function alreadyRegistered(code) {
+  return Object.assign(new Error('This LGA is already registered for the gubernatorial election.'), {
+    code:'portal/lga-taken', lgaCode:code
+  });
+}
+
+async function checkLga(code) {
+  const reservation = await read(reservations, lgaKey(code));
+  if (reservation) throw alreadyRegistered(code);
+}
+
+function showDuplicate(code) {
+  taken.add(code);
+  markTaken();
+  lga.setAttribute('aria-invalid', 'true');
+  lga.setAttribute('aria-describedby', 'agentNotice');
+  notice('This LGA is already registered for the gubernatorial election.');
+  const info = document.createElement('div');
+  info.textContent = code + ' · ' + selectedLga.name;
+  $('agentNotice').append(info);
+  const edit = document.createElement('a');
+  edit.href = '#lgaSelect';
+  edit.textContent = 'Change LGA';
+  edit.onclick = event => {
+    event.preventDefault();
+    lga.focus({preventScroll:true});
+    lga.scrollIntoView({block:'center'});
+  };
+  $('agentNotice').append(edit);
+  $('agentNotice').scrollIntoView({block:'nearest'});
+}
+
+async function saveAssignment(user) {
+  const {fs, db} = client;
+  const uid = user.uid;
+  const [account, agent] = await Promise.all([read('users', uid), read('electionAgents', uid)]);
+  if (account || agent) {
+    if (account && agent && active(account) && active(agent) &&
+        ['lga_linked_v1','lga_directory_v1'].includes(agent.registrationSource) && agent.uid === uid &&
+        agent.agentRole === 'local_government_collation_agent' && agent.electionType === 'gubernatorial' &&
+        account.electionType === agent.electionType && account.candidateId === agent.candidateId &&
+        account.inecCode === agent.inecCode &&
+        agent.inecCode === selectedLga.code && agent.username === $('username').value.trim() &&
+        agent.fullName === $('fullName').value.trim() && agent.phone === $('phone').value.trim()) return;
+    await client.authSDK.signOut(client.auth);
+    email.readOnly = false;
+    password.disabled = false;
+
+    throw problem('This email already has an assignment. Sign in with the account you already have.');
+  }
+  const [{geo, proof}, election] = await Promise.all([locate(selectedLga.code), candidate()]);
+  const scope = {stateCode:geo.stateCode, lgaCode:geo.lgaCode};
+  const profile = {
+    uid, email:user.email, username:$('username').value.trim(),
+    phone:$('phone').value.trim(), fullName:$('fullName').value.trim(),
+    role:'agent', agentRole:'local_government_collation_agent', agentRoleLabel:'Local Government Collation Agent',
+    status:'active', active:true, registrationSource:proof ? 'lga_directory_v1' : 'lga_linked_v1',
+    createdBy:uid, createdAt:fs.serverTimestamp(), updatedAt:fs.serverTimestamp(),
+    ...election, inecCode:geo.inecCode, geography:geo, assignedScope:scope
+  };
+  // The reservation and the assignment must commit together, even on a simultaneous submission.
+  const batch = fs.writeBatch(db);
+  const code = profile.inecCode;
+  batch.set(fs.doc(db,reservations,lgaKey(code)), {code});
+  batch.set(fs.doc(db,'users',uid), proof ? {...profile,directoryProof:proof} : profile);
+  batch.set(fs.doc(db,'electionAgents',uid), profile);
+  const delay = setTimeout(() => {
+    notice('Waiting for Firebase to confirm your assignment. Keep this page open and check your connection.', 'info');
+  }, 10000);
+  try {
+    await batch.commit();
+  } catch (error) {
+    if (['permission-denied','already-exists','aborted'].includes(error.code)) {
+      // Distinguish another completed registration from a general permission error.
+      await checkLga(code);
+    }
+    throw error;
+  } finally {
+    clearTimeout(delay);
+  }
+}
+
+async function clear() {
+  if (client?.auth.currentUser) await client.authSDK.signOut(client.auth);
+
+  email.readOnly = false;
+  password.disabled = false;
+  form.reset();
+  choose();
+}
+
+$('clearBtn').onclick = async event => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  update();
+  try { await clear(); }
+  finally { busy = false; update(); }
+};
+
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (busy || submit.disabled || !selectedLga) return;
+  busy = true;
+  update();
+  notice('Checking your account and LGA…','info');
+  try {
+    if (!navigator.onLine) throw problem('You’re offline. Reconnect and try again while this page is open.');
+    const {auth, authSDK} = await connect();
+    // Check the full official code before creating a Firebase login.
+    const reservation = await read(reservations,lgaKey(selectedLga.code));
+    if (reservation) {
+      // A retry after an interrupted response may already own this reservation.
+      const current = auth.currentUser;
+      if (!current) throw alreadyRegistered(selectedLga.code);
+      const agent = await read('electionAgents', current.uid);
+      if (agent?.inecCode !== selectedLga.code) throw alreadyRegistered(selectedLga.code);
+    }
+    if (!auth.currentUser) {
+      const address = email.value.trim().toLowerCase();
+      try {
+        await authSDK.createUserWithEmailAndPassword(auth,address,password.value);
+      } catch (error) {
+        if (error.code !== 'auth/email-already-in-use') throw error;
+        // Only the owner of the original login can complete an interrupted registration.
+        await authSDK.signInWithEmailAndPassword(auth,address,password.value);
+      }
+      password.value = '';
+      password.disabled = true;
+      email.readOnly = true;
+    }
+    const selected = selectedLga.code + ' · ' + selectedLga.name;
+    await saveAssignment(auth.currentUser);
+    taken.add(selectedLga.code);
+    markTaken();
+    await clear();
+    notice('Your LGA collation account is active for ' + selected + '.', 'success');
+    const link = document.createElement('a');
+    link.href = './index.html?role=local_government_collation_agent';
+    link.textContent = 'Sign in to THE EYES';
+    $('agentNotice').append(link);
+  } catch (error) {
+    if (error.code === 'portal/lga-taken') {
+      showDuplicate(error.lgaCode);
+      return;
+    }
+    const errors = {
+      'auth/invalid-email':'Check your email address.',
+      'auth/operation-not-allowed':'Email and password registration is unavailable.',
+      'auth/weak-password':'Choose a stronger password.',
+      'auth/invalid-credential':'Check the email and original password you entered.',
+      'auth/wrong-password':'Check your original password.',
+      'auth/too-many-requests':'Please wait a few minutes before trying again.',
+      'permission-denied':'Firebase could not confirm your LGA assignment. Your details are still here.',
+      'resource-exhausted':'Firebase is busy. Please try again later.'
+    };
+    const reason = error.code === 'portal/assignment' ? error.message :
+      errors[error.code] || 'We could not confirm registration. Check your connection and try again.';
+    notice(reason + (client?.auth.currentUser ? ' Your login is saved. Retry here with the same account.' : ''));
+  } finally {
+    busy = false;
+    update();
+    $('agentNotice').scrollIntoView({block:'nearest'});
+  }
+};
+for (const district of area.lgas) {
+  lga.add(new Option(district.name, district.id));
+}
+lga.disabled = false;
+form.reset();
+choose();
+if (location.protocol !== 'file:') watchLgas();
+</script>
+<script type="application/json" id="geo-Zamfara">{"name":"Zamfara","code":"36","lgas":[{"id":"Anka","name":"Anka","code":"01"},{"id":"Bakura","name":"Bakura","code":"02"},{"id":"Birnin Magaji","name":"Birnin Magaji","code":"03"},{"id":"Bukkuyum","name":"Bukkuyum","code":"04"},{"id":"Bungudu","name":"Bungudu","code":"05"},{"id":"Gummi","name":"Gummi","code":"06"},{"id":"Gusau","name":"Gusau","code":"07"},{"id":"Kaura Namoda","name":"Kaura Namoda","code":"08"},{"id":"Maradun","name":"Maradun","code":"09"},{"id":"Maru","name":"Maru","code":"10"},{"id":"Shinkafi","name":"Shinkafi","code":"11"},{"id":"Talata Mafara","name":"Talata Mafara","code":"12"},{"id":"Tsafe","name":"Tsafe","code":"13"},{"id":"Zurmi","name":"Zurmi","code":"14"}]}</script>
+</body>
+</html>
